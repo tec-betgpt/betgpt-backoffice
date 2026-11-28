@@ -3,6 +3,7 @@ import DefaultLayout from "@/layouts/default.vue";
 import Projects from "@/views/dashboard/Projects.vue";
 import Insights from "@/views/dashboard/Insights.vue";
 import Users from "@/views/dashboard/Users.vue";
+import ProjectTeam from "@/views/dashboard/ProjectTeam.vue";
 import Integrations from "@/views/dashboard/Integrations.vue";
 import DnsRecords from "@/views/dashboard/DnsRecords.vue";
 import Webhooks from "@/views/dashboard/Webhooks.vue";
@@ -83,6 +84,18 @@ export default [
           roles: "member",
           permissions: "access-to-motivational-texts",
           title: "Textos",
+        },
+      },
+      {
+        path: "team",
+        name: "project-team",
+        component: ProjectTeam,
+        meta: {
+          layout: DefaultLayout,
+          requiresAuth: true,
+          roles: "member|client",
+          permissions: "access-to-users",
+          title: "Equipe",
         },
       },
       {
