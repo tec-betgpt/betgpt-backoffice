@@ -141,24 +141,11 @@ export const ADMIN_NAV: NavGroup[] = [
     ],
   },
   {
-    id: "operacao",
-    label: "Operação",
-    icon: Activity,
-    items: [
-      { id: "webhook-logs", label: "Logs de webhooks", icon: Webhook, to: { name: "webhook-logs" }, perm: ["access-to-webhook-logs"] },
-      { id: "webhook-inspector", label: "Webhook Inspector", icon: RadioReceiver, to: { name: "webhook-inspector" }, roles: WEBHOOK_INSPECTOR_ROLES, activeFor: ["webhook-inspector-detail"] },
-      { id: "protection-dashboard", label: "Proteção", icon: HeartPulse, to: { name: "protection-list-dashboard" }, perm: ["access-to-protection-lists"], roles: LEADS },
-      { id: "protection-lists", label: "Listas de proteção", icon: ShieldAlert, to: { name: "protection-lists" }, perm: ["access-to-protection-lists"], roles: LEADS },
-      { id: "protection-reports", label: "Relatórios de proteção", icon: FileText, to: { name: "protection-list-reports" }, perm: ["protection-list-report-view"], roles: LEADS },
-    ],
-  },
-  {
     id: "ia",
     label: "IA e conteúdo",
     icon: Sparkles,
     items: [
       { id: "ai-controller", label: "Controlador IA", icon: SlidersHorizontal, to: { name: "ai-controller" }, roles: TECH_LEADS },
-      { id: "insight-ia", label: "Insights IA", icon: Bot, to: { name: "insightIA" }, roles: TECH_LEADS },
       { id: "texts", label: "MyElevate Insights", icon: Album, to: { name: "texts" }, perm: ["access-to-motivational-texts"], roles: LEADS },
     ],
   },
@@ -243,6 +230,8 @@ export const WORKSPACE_NAV: NavGroup[] = [
       { id: "sms-insights", label: "SMS", icon: Send, to: { name: "sms-insights" }, perm: ["access-to-reports"] },
       { id: "calls", label: "Ligações", icon: PhoneCall, to: { name: "calls" }, perm: ["access-to-reports"] },
       { id: "risk", label: "Risco", icon: ShieldAlert, to: { name: "risk" }, perm: ["access-to-reports"] },
+      { id: "annotations", label: "Marcos", icon: PencilLine, to: { name: "annotations" }, perm: ["access-to-dashboard"] },
+      { id: "elevate-api", label: "Elevate API", icon: Logs, to: { name: "elevate-api" }, perm: ["access-to-postback-logs"] },
     ],
   },
   {
@@ -253,6 +242,16 @@ export const WORKSPACE_NAV: NavGroup[] = [
       { id: "conversions", label: "Conversões", icon: ChartBarBig, to: { name: "conversions" }, perm: ["view-efficiency"] },
       { id: "reports", label: "Relatórios", icon: ChartArea, to: { name: "reports" }, perm: ["view-efficiency"] },
       { id: "results", label: "Resultados", icon: Goal, to: { name: "ConversionAnalytics" }, perm: ["view-efficiency"] },
+    ],
+  },
+  {
+    id: "protecao",
+    label: "Proteção",
+    icon: HeartPulse,
+    items: [
+      { id: "protection-dashboard", label: "Dashboard", icon: LayoutDashboard, to: { name: "protection-list-dashboard" }, perm: ["access-to-protection-lists"], roles: LEADS },
+      { id: "protection-lists", label: "Listas de proteção", icon: ShieldAlert, to: { name: "protection-lists" }, perm: ["access-to-protection-lists"], roles: LEADS },
+      { id: "protection-reports", label: "Relatórios", icon: FileText, to: { name: "protection-list-reports" }, perm: ["protection-list-report-view"], roles: LEADS },
     ],
   },
   {
@@ -301,6 +300,7 @@ export const WORKSPACE_NAV: NavGroup[] = [
         workspaceType: "group",
       },
       { id: "groups", label: "Grupos", icon: LayoutList, to: { name: "groups" }, perm: ["access-to-project-groups"] },
+      { id: "ws-roles", label: "Perfis", icon: UserCog, to: { name: "workspace.roles" }, perm: ["access-to-roles"] },
     ],
   },
   {
@@ -318,8 +318,9 @@ export const WORKSPACE_NAV: NavGroup[] = [
     icon: ShieldCheck,
     internal: true,
     items: [
-      { id: "postbacks", label: "Postbacks (Elevate API)", icon: Logs, to: { name: "elevate-api" }, perm: ["access-to-postback-logs"], internal: true },
-      { id: "annotations", label: "Marcos", icon: PencilLine, to: { name: "annotations" }, perm: ["access-to-dashboard"], internal: true },
+      { id: "webhook-logs", label: "Logs de webhooks", icon: Webhook, to: { name: "webhook-logs" }, perm: ["access-to-webhook-logs"], internal: true },
+      { id: "webhook-inspector", label: "Webhook Inspector", icon: RadioReceiver, to: { name: "webhook-inspector" }, roles: WEBHOOK_INSPECTOR_ROLES, internal: true, activeFor: ["webhook-inspector-detail"] },
+      { id: "insight-ia", label: "Insights IA", icon: Bot, to: { name: "insightIA" }, roles: TECH_LEADS, internal: true },
     ],
   },
 ];

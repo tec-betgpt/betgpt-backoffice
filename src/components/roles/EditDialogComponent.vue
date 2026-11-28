@@ -38,7 +38,7 @@
 
               <div class="space-y-2 h-40 max-h-40 overflow-y-auto col-span-3">
                 <div
-                  v-for="permission in permissions"
+                  v-for="permission in grantablePermissions"
                   :key="permission.id"
                   class="flex items-center"
                 >
@@ -80,6 +80,7 @@ import { PenLine, Search } from "lucide-vue-next";
 import { Loader2 as LucideSpinner } from "lucide-vue-next";
 import { useWorkspaceStore } from "@/stores/workspace";
 import { usePermissionLabel } from "@/composables/usePermissionLabel";
+import { useGrantablePermissions } from "@/composables/useGrantablePermissions";
 import { Spinner } from "@/components/ui/spinner";
 import { watchDebounced } from "@vueuse/core/index";
 import Roles from '@/services/roles'
@@ -94,6 +95,7 @@ const props = defineProps<{
 const role = ref();
 const search = ref("");
 const permissions = ref([]);
+const grantablePermissions = useGrantablePermissions(permissions);
 const isLoading = ref(true);
 const isProcessing = ref(false);
 const showModal = ref(false);

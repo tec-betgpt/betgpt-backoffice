@@ -27,6 +27,8 @@ const FINANCE_SCOPES: Record<string, FixedFinanceScope> = {
   "financial.resource-usage": "all",
   "financial.ledger": "all",
 };
+// Perfis: no Admin, os globais; no workspace, os do projeto (o cliente também cria os dele).
+const WORKSPACE_TWINS = new Set(["roles", ...Object.keys(FINANCE_SCOPES)]);
 export const workspaceTwin = (name: string) => `workspace.${name}`;
 
 interface BuildOptions {
@@ -125,9 +127,9 @@ export function buildV2Routes(routes: RouteRecordRaw[], opts: BuildOptions): Rou
   }
 
   for (const record of [...out]) {
-    const scope = typeof record.name === "string" ? FINANCE_SCOPES[record.name] : undefined;
-    if (!scope) continue;
-    record.meta = { ...record.meta, financeScope: scope };
+    if (typeof record.name !== "string" || !WORKSPACE_TWINS.has(record.name)) continue;
+    const scope = FINANCE_SCOPES[record.name];
+    if (scope) record.meta = { ...record.meta, financeScope: scope };
     out.push({
       ...record,
       name: workspaceTwin(record.name as string),
