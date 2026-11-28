@@ -3,12 +3,22 @@
     <div class="grid gap-4 md:grid-cols-2 sm:grid-cols-1 mb-10">
       <div class="space-y-0.5">
         <h2 class="text-2xl font-bold tracking-tight">Perfis</h2>
-        <p class="text-muted-foreground">
+        <p v-if="!clientView" class="text-muted-foreground">
           Liste, edite e gerencie perfis e suas permissões.
+        </p>
+        <p v-else class="text-muted-foreground">
+          Perfis de acesso a este projeto. Os marcados como padrão são definidos pela Elevate e valem para todas as contas.
+          <router-link
+            v-if="isMember && !simulateClient"
+            :to="{ name: 'roles' }"
+            class="whitespace-nowrap font-medium text-primary hover:underline"
+          >
+            Editar padrões no Admin
+          </router-link>
         </p>
       </div>
       <div class="flex flex-col justify-end sm:flex-row gap-2 w-full">
-        <CreateDialogComponent :reload="fetchRoles" :client-scope="clientView" />
+        <CreateDialogComponent :reload="fetchRoles" :client-scope="clientView" :simulate-client="simulateClient" />
       </div>
     </div>
 
@@ -55,7 +65,13 @@
               </TableCell>
               <TableCell v-if="columnVisibility.acoes !== false" class="text-right">
                 <div class="gap-1 flex flex-nowrap justify-end">
-                  <EditDialogComponent v-if="!clientView || !isDefaultRole(row)" :row="row" :reload="fetchRoles" />
+                  <EditDialogComponent
+                    v-if="!clientView || !isDefaultRole(row)"
+                    :row="row"
+                    :reload="fetchRoles"
+                    :project-scope="clientView || row.scope_access === 'client'"
+                    :simulate-client="simulateClient"
+                  />
                 </div>
               </TableCell>
             </TableRow>
@@ -102,14 +118,16 @@ import EditDialogComponent from "@/components/roles/EditDialogComponent.vue";
 import {Card, CardContent} from "@/components/ui/card";
 import ColumnVisibilityToggle from "@/components/custom/ColumnVisibilityToggle.vue";
 import { useAuthStore } from "@/stores/auth";
+import { useShellStore } from "@/stores/shell";
 
 const route = useRoute();
 const authStore = useAuthStore();
+const shell = useShellStore();
 
-// Para o cliente, e nos perfis do workspace, tudo é perfil de cliente; a divisão membro/cliente é só da Elevate.
-const clientView = computed(
-  () => authStore.user?.access_type !== "member" || route.name === "workspace.roles",
-);
+const isMember = computed(() => authStore.user?.access_type === "member");
+// No workspace (e para o cliente) só existem perfis de projeto; perfis e permissões de membro ficam no Admin.
+const clientView = computed(() => !isMember.value || route.name === "workspace.roles");
+const simulateClient = computed(() => isMember.value && route.name === "workspace.roles" && shell.viewAsClient);
 const isDefaultRole = (role: Role) => Boolean(role.scope_default) || role.project_id == null;
 
 const tableColumns = computed(() =>

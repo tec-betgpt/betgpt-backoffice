@@ -121,6 +121,8 @@ const props = defineProps<{
   reload: () => void
   /** Perfil do projeto: sem a escolha entre membro e cliente. */
   clientScope?: boolean
+  /** "Ver como cliente": oferece só o que o Proprietário do projeto tem. */
+  simulateClient?: boolean
 }>()
 
 const { permissionLabel } = usePermissionLabel();
@@ -134,7 +136,12 @@ const isCreatorMember = computed(
 
 const search = ref("");
 const permissions = ref([]);
-const grantablePermissions = useGrantablePermissions(permissions);
+const grantablePermissions = useGrantablePermissions(permissions, {
+  projectScope: computed(
+    () => Boolean(props.clientScope) || !isCreatorMember.value || form.value.scope_access === "client",
+  ),
+  simulateClient: computed(() => Boolean(props.simulateClient)),
+});
 const isProcessing = ref(false);
 const showModal = ref(false);
 const form = ref({
@@ -217,7 +224,7 @@ const onSubmit = async () => {
     showModal.value = false;
     toast("Sucesso", { description: "Perfil criado com sucesso." });
   } catch (error) {
-    toast.error("Erro", { description: "Erro ao criar perfil." });
+    toast.error("Erro", { description: (error as any)?.response?.data?.message || "Erro ao criar perfil." });
   }
 
   isProcessing.value = false;

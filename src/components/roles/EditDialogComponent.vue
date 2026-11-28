@@ -74,7 +74,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, defineProps } from "vue";
+import { ref, computed, defineProps } from "vue";
 import { toast } from "vue-sonner";
 import { PenLine, Search } from "lucide-vue-next";
 import { Loader2 as LucideSpinner } from "lucide-vue-next";
@@ -89,13 +89,18 @@ import Permissions from '@/services/permissions'
 const { permissionLabel } = usePermissionLabel();
 const props = defineProps<{
   reload: () => void,
-  row: any
+  row: any,
+  projectScope?: boolean,
+  simulateClient?: boolean,
 }>()
 
 const role = ref();
 const search = ref("");
 const permissions = ref([]);
-const grantablePermissions = useGrantablePermissions(permissions);
+const grantablePermissions = useGrantablePermissions(permissions, {
+  projectScope: computed(() => Boolean(props.projectScope)),
+  simulateClient: computed(() => Boolean(props.simulateClient)),
+});
 const isLoading = ref(true);
 const isProcessing = ref(false);
 const showModal = ref(false);
@@ -181,7 +186,7 @@ const onSubmit = async () => {
     toast("Sucesso", { description: "Perfil atualizado com sucesso." });
     showModal.value = false;
   } catch (error) {
-    toast.error("Erro", { description: "Erro ao atualizar o perfil." });
+    toast.error("Erro", { description: (error as any)?.response?.data?.message || "Erro ao atualizar o perfil." });
   }
 
   isProcessing.value = false;
