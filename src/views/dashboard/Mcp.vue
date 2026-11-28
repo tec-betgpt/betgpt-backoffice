@@ -118,7 +118,7 @@ onMounted(loadAudit);
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-5xl space-y-6 p-10 pb-16 max-[450px]:p-2">
+  <div class="space-y-6 p-10 max-[450px]:p-2 pb-16 w-full">
     <div class="space-y-0.5">
       <div class="flex items-center gap-2">
         <ServerCogIcon class="size-6" />
@@ -132,7 +132,7 @@ onMounted(loadAudit);
     <div class="space-y-4">
       <div class="grid items-start gap-4 lg:grid-cols-3">
         <!-- URL do servidor -->
-        <section class="rounded-xl border bg-muted/30 p-5 lg:col-span-2">
+        <section class="min-w-0 rounded-xl border bg-muted/30 p-5 lg:col-span-2">
           <div class="flex items-center gap-2">
             <Link2Icon class="size-4 text-muted-foreground" />
             <h4 class="text-sm font-medium">{{ t("mcp.server_url_title") }}</h4>
@@ -183,166 +183,49 @@ onMounted(loadAudit);
         </div>
       </div>
 
-      <!-- Como conectar -->
-      <section class="pt-4">
-        <h4 class="text-base font-semibold">{{ t("mcp.how_title") }}</h4>
-        <p class="mt-1 text-sm text-muted-foreground">
-          {{ t("mcp.how_description") }}
-        </p>
-
-        <Tabs default-value="claude" class="mt-4">
-          <TabsList>
-            <TabsTrigger value="claude">{{ t("mcp.tab_claude") }}</TabsTrigger>
-            <TabsTrigger value="chatgpt">
-              {{ t("mcp.tab_chatgpt") }}
-            </TabsTrigger>
-            <TabsTrigger value="other">{{ t("mcp.tab_other") }}</TabsTrigger>
-          </TabsList>
-
-          <TabsContent
-            v-for="(steps, key) in guideSteps"
-            :key="key"
-            :value="key"
-            class="mt-3 rounded-xl border bg-muted/20 p-5"
-          >
-            <ol class="space-y-3">
-              <li
-                v-for="(step, index) in steps"
-                :key="index"
-                class="flex items-start gap-3 text-sm"
-              >
-                <span
-                  class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-medium text-primary"
-                >
-                  {{ index + 1 }}
-                </span>
-                <span class="pt-0.5">{{ step }}</span>
-              </li>
-            </ol>
-            <p class="mt-4 text-xs text-muted-foreground">
-              {{ t("mcp.how_footnote") }}
-            </p>
-          </TabsContent>
-        </Tabs>
-      </section>
-
-      <!-- Auditoria + informações -->
-      <div class="grid items-start gap-4 lg:grid-cols-3">
-        <!-- Auditoria de uso -->
+      <!-- Como conectar + informações -->
+      <div class="grid items-start gap-4 pt-4 lg:grid-cols-3">
+        <!-- Como conectar -->
         <section class="lg:col-span-2">
-          <div class="flex items-start justify-between gap-4">
-            <div>
-              <h4 class="text-base font-semibold">{{ t("mcp.audit_title") }}</h4>
-              <p class="mt-1 text-sm text-muted-foreground">
-                {{ t("mcp.audit_description") }}
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              :disabled="auditLoading"
-              @click="loadAudit"
+          <h4 class="text-base font-semibold">{{ t("mcp.how_title") }}</h4>
+          <p class="mt-1 text-sm text-muted-foreground">
+            {{ t("mcp.how_description") }}
+          </p>
+
+          <Tabs default-value="claude" class="mt-4">
+            <TabsList>
+              <TabsTrigger value="claude">{{ t("mcp.tab_claude") }}</TabsTrigger>
+              <TabsTrigger value="chatgpt">
+                {{ t("mcp.tab_chatgpt") }}
+              </TabsTrigger>
+              <TabsTrigger value="other">{{ t("mcp.tab_other") }}</TabsTrigger>
+            </TabsList>
+
+            <TabsContent
+              v-for="(steps, key) in guideSteps"
+              :key="key"
+              :value="key"
+              class="mt-3 rounded-xl border bg-muted/20 p-5"
             >
-              <RefreshCwIcon
-                class="size-4"
-                :class="auditLoading ? 'animate-spin' : ''"
-              />
-            </Button>
-          </div>
-
-          <div v-if="auditLoading" class="mt-4 space-y-2">
-            <Skeleton v-for="n in 3" :key="n" class="h-11 w-full rounded-lg" />
-          </div>
-
-          <div
-            v-else-if="auditError"
-            class="mt-4 rounded-xl border border-dashed p-8 text-center"
-          >
-            <TriangleAlertIcon class="mx-auto size-5 text-destructive" />
-            <p class="mt-2 text-sm font-medium">{{ t("mcp.audit_error") }}</p>
-            <Button variant="outline" size="sm" class="mt-3" @click="loadAudit">
-              {{ t("mcp.audit_retry") }}
-            </Button>
-          </div>
-
-          <div
-            v-else-if="auditEntries.length === 0"
-            class="mt-4 rounded-xl border border-dashed p-8 text-center"
-          >
-            <PlugIcon class="mx-auto size-5 text-muted-foreground" />
-            <p class="mt-2 text-sm font-medium">{{ t("mcp.audit_empty") }}</p>
-            <p class="mt-1 text-xs text-muted-foreground">
-              {{ t("mcp.audit_empty_hint") }}
-            </p>
-          </div>
-
-          <div v-else class="mt-4 overflow-x-auto rounded-xl border">
-            <table class="w-full text-sm">
-              <thead class="bg-muted/40 text-xs text-muted-foreground">
-                <tr>
-                  <th class="px-4 py-2 text-left font-medium">
-                    {{ t("mcp.audit_column_date") }}
-                  </th>
-                  <th class="px-4 py-2 text-left font-medium">
-                    {{ t("mcp.audit_column_tool") }}
-                  </th>
-                  <th class="px-4 py-2 text-left font-medium">
-                    {{ t("mcp.audit_column_status") }}
-                  </th>
-                  <th class="px-4 py-2 text-left font-medium">
-                    {{ t("mcp.audit_column_duration") }}
-                  </th>
-                  <th class="px-4 py-2 text-left font-medium">
-                    {{ t("mcp.audit_column_client") }}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  v-for="entry in auditEntries"
-                  :key="entry.id"
-                  class="border-t"
+              <ol class="space-y-3">
+                <li
+                  v-for="(step, index) in steps"
+                  :key="index"
+                  class="flex items-start gap-3 text-sm"
                 >
-                  <td
-                    class="whitespace-nowrap px-4 py-2 text-xs text-muted-foreground"
+                  <span
+                    class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-medium text-primary"
                   >
-                    {{ formatDate(entry.occurred_at) }}
-                  </td>
-                  <td class="px-4 py-2">
-                    <span class="font-medium">{{ entry.tool }}</span>
-                    <span
-                      v-if="entry.filter_id"
-                      class="ml-2 text-xs text-muted-foreground"
-                    >
-                      {{ entry.filter_id }}
-                    </span>
-                  </td>
-                  <td class="px-4 py-2">
-                    <Badge
-                      :variant="
-                        entry.status === 'success' ? 'secondary' : 'destructive'
-                      "
-                    >
-                      {{
-                        entry.status === "success"
-                          ? t("mcp.audit_status_success")
-                          : t("mcp.audit_status_error")
-                      }}
-                    </Badge>
-                  </td>
-                  <td
-                    class="whitespace-nowrap px-4 py-2 text-xs text-muted-foreground"
-                  >
-                    {{ entry.duration_ms }} ms
-                  </td>
-                  <td class="px-4 py-2 text-xs text-muted-foreground">
-                    {{ entry.client || "—" }}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+                    {{ index + 1 }}
+                  </span>
+                  <span class="pt-0.5">{{ step }}</span>
+                </li>
+              </ol>
+              <p class="mt-4 text-xs text-muted-foreground">
+                {{ t("mcp.how_footnote") }}
+              </p>
+            </TabsContent>
+          </Tabs>
         </section>
 
         <!-- Permissões e boas práticas -->
@@ -398,6 +281,123 @@ onMounted(loadAudit);
           </section>
         </div>
       </div>
+
+      <!-- Auditoria de uso -->
+      <section>
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <h4 class="text-base font-semibold">{{ t("mcp.audit_title") }}</h4>
+            <p class="mt-1 text-sm text-muted-foreground">
+              {{ t("mcp.audit_description") }}
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            :disabled="auditLoading"
+            @click="loadAudit"
+          >
+            <RefreshCwIcon
+              class="size-4"
+              :class="auditLoading ? 'animate-spin' : ''"
+            />
+          </Button>
+        </div>
+
+        <div v-if="auditLoading" class="mt-4 space-y-2">
+          <Skeleton v-for="n in 3" :key="n" class="h-11 w-full rounded-lg" />
+        </div>
+
+        <div
+          v-else-if="auditError"
+          class="mt-4 rounded-xl border border-dashed p-8 text-center"
+        >
+          <TriangleAlertIcon class="mx-auto size-5 text-destructive" />
+          <p class="mt-2 text-sm font-medium">{{ t("mcp.audit_error") }}</p>
+          <Button variant="outline" size="sm" class="mt-3" @click="loadAudit">
+            {{ t("mcp.audit_retry") }}
+          </Button>
+        </div>
+
+        <div
+          v-else-if="auditEntries.length === 0"
+          class="mt-4 rounded-xl border border-dashed p-8 text-center"
+        >
+          <PlugIcon class="mx-auto size-5 text-muted-foreground" />
+          <p class="mt-2 text-sm font-medium">{{ t("mcp.audit_empty") }}</p>
+          <p class="mt-1 text-xs text-muted-foreground">
+            {{ t("mcp.audit_empty_hint") }}
+          </p>
+        </div>
+
+        <div v-else class="mt-4 overflow-x-auto rounded-xl border">
+          <table class="w-full text-sm">
+            <thead class="bg-muted/40 text-xs text-muted-foreground">
+              <tr>
+                <th class="px-4 py-2 text-left font-medium">
+                  {{ t("mcp.audit_column_date") }}
+                </th>
+                <th class="px-4 py-2 text-left font-medium">
+                  {{ t("mcp.audit_column_tool") }}
+                </th>
+                <th class="px-4 py-2 text-left font-medium">
+                  {{ t("mcp.audit_column_status") }}
+                </th>
+                <th class="px-4 py-2 text-left font-medium">
+                  {{ t("mcp.audit_column_duration") }}
+                </th>
+                <th class="px-4 py-2 text-left font-medium">
+                  {{ t("mcp.audit_column_client") }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="entry in auditEntries"
+                :key="entry.id"
+                class="border-t"
+              >
+                <td
+                  class="whitespace-nowrap px-4 py-2 text-xs text-muted-foreground"
+                >
+                  {{ formatDate(entry.occurred_at) }}
+                </td>
+                <td class="px-4 py-2">
+                  <span class="font-medium">{{ entry.tool }}</span>
+                  <span
+                    v-if="entry.filter_id"
+                    class="ml-2 text-xs text-muted-foreground"
+                  >
+                    {{ entry.filter_id }}
+                  </span>
+                </td>
+                <td class="px-4 py-2">
+                  <Badge
+                    :variant="
+                      entry.status === 'success' ? 'secondary' : 'destructive'
+                    "
+                  >
+                    {{
+                      entry.status === "success"
+                        ? t("mcp.audit_status_success")
+                        : t("mcp.audit_status_error")
+                    }}
+                  </Badge>
+                </td>
+                <td
+                  class="whitespace-nowrap px-4 py-2 text-xs text-muted-foreground"
+                >
+                  {{ entry.duration_ms }} ms
+                </td>
+                <td class="px-4 py-2 text-xs text-muted-foreground">
+                  {{ entry.client || "—" }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   </div>
 </template>
