@@ -193,15 +193,12 @@
                   </div>
                 </TableCell>
               </TableRow>
-              <TableRow v-else-if="!records.length">
-                <TableCell :colspan="columnCount" class="h-24 text-center">
-                  {{
-                    cloudflareConnected
-                      ? "Nenhum registro encontrado nesta zona."
-                      : "Conecte a Cloudflare para visualizar os registros."
-                  }}
-                </TableCell>
-              </TableRow>
+              <CustomTableEmpty
+                v-else-if="!records.length"
+                :colspan="columnCount"
+                :title="cloudflareConnected ? 'Nenhum registro encontrado nesta zona' : 'Cloudflare não conectada'"
+                :description="cloudflareConnected ? undefined : 'Conecte a Cloudflare para visualizar os registros.'"
+              />
               <TableRow v-for="record in records" :key="record.id">
                 <TableCell>
                   <Badge variant="outline" class="font-mono">
@@ -492,6 +489,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import CustomPagination from "@/components/custom/CustomPagination.vue";
 
 const workspaceStore = useWorkspaceStore();

@@ -108,11 +108,7 @@
                   Carregando links...
                 </TableCell>
               </TableRow>
-              <TableRow v-else-if="links.length === 0">
-                <TableCell :colspan="visibleTableColumns.length" class="py-8 text-center text-muted-foreground">
-                  Nenhum link encontrado para os filtros selecionados.
-                </TableCell>
-              </TableRow>
+              <CustomTableEmpty v-else-if="links.length === 0" :colspan="visibleTableColumns.length" title="Nenhum link encontrado para os filtros selecionados" />
               <TableRow v-for="link in links" :key="link.id">
                 <TableCell v-if="columnVisibility.status !== false">
                   <LinkStatusIndicator :status="link.status" />
@@ -253,6 +249,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue"
 import { toast } from "vue-sonner";
 import linksService from "@/services/links";
 import ProjectPreferencesService from "@/services/projectPreferences";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import CustomPagination from "@/components/custom/CustomPagination.vue";
 import ColumnVisibilityToggle from "@/components/custom/ColumnVisibilityToggle.vue";
 import ProjectAvatar from "@/components/custom/ProjectAvatar.vue";

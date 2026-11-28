@@ -79,11 +79,7 @@
           </template>
 
           <template v-if="!isLoading && (!services || !services.length)">
-            <TableRow>
-              <TableCell :colspan="visibleTableColumns.length" class="text-center py-5">
-                Nenhum serviço encontrado.
-              </TableCell>
-            </TableRow>
+            <CustomTableEmpty :colspan="visibleTableColumns.length" title="Nenhum serviço encontrado" />
           </template>
         </TableBody>
       </Table>
@@ -102,6 +98,7 @@
 import { ref, computed, onMounted } from "vue";
 import { toast } from "vue-sonner";
 import ServiceConsumeds from "@/services/serviceConsumeds";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import CustomPagination from "@/components/custom/CustomPagination.vue";
 import ColumnVisibilityToggle from "@/components/custom/ColumnVisibilityToggle.vue";
 import SettingsHeader from "@/views/configurations/components/SettingsHeader.vue";

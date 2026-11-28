@@ -154,11 +154,7 @@
               </TableCell>
             </TableRow>
 
-            <TableRow v-if="!transactions.length">
-              <TableCell :colspan="visibleTableColumns.length" class="h-24 text-center text-muted-foreground">
-                Nenhuma transação financeira encontrada.
-              </TableCell>
-            </TableRow>
+            <CustomTableEmpty v-if="!transactions.length" :colspan="visibleTableColumns.length" title="Nenhuma transação financeira encontrada" />
 
             <TableRow class="font-medium bg-muted/30">
               <TableCell v-if="columnVisibility.costCenter !== false">Subtotal da Página</TableCell>
@@ -185,6 +181,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import DestroyDialogComponent from "@/components/custom/DestroyDialogComponent.vue";
 import EditDialogComponent from "@/components/financial/EditDialogComponent.vue";
 import FinancialImportHistoriesDialog from "@/components/financial/FinancialImportHistoriesDialog.vue";

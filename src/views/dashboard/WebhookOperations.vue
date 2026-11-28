@@ -174,11 +174,7 @@
                     Carregando outbox...
                   </TableCell>
                 </TableRow>
-                <TableRow v-else-if="outboxRows.length === 0">
-                  <TableCell :colspan="visibleOutboxColumns.length + 1" class="py-8 text-center text-muted-foreground">
-                    Nenhuma linha no outbox para os filtros selecionados.
-                  </TableCell>
-                </TableRow>
+                <CustomTableEmpty v-else-if="outboxRows.length === 0" :colspan="visibleOutboxColumns.length + 1" title="Nenhuma linha no outbox para os filtros selecionados" />
                 <TableRow v-for="row in outboxRows" :key="row.id" :class="row.dlq ? 'bg-destructive/5' : ''">
                   <TableCell>
                     <Checkbox
@@ -262,11 +258,7 @@
                     Carregando logs...
                   </TableCell>
                 </TableRow>
-                <TableRow v-else-if="deliveryLogRows.length === 0">
-                  <TableCell :colspan="visibleDeliveryLogsColumns.length" class="py-8 text-center text-muted-foreground">
-                    Nenhum log de entrega registrado.
-                  </TableCell>
-                </TableRow>
+                <CustomTableEmpty v-else-if="deliveryLogRows.length === 0" :colspan="visibleDeliveryLogsColumns.length" title="Nenhum log de entrega registrado" />
                 <TableRow v-for="row in deliveryLogRows" :key="row.id">
                   <TableCell v-if="deliveryLogsColumnVisibility.id !== false" class="font-medium">#{{ row.id }}</TableCell>
                   <TableCell v-if="deliveryLogsColumnVisibility.evento !== false">{{ row.event_type || "—" }}</TableCell>
@@ -390,11 +382,7 @@
                     Carregando postbacks...
                   </TableCell>
                 </TableRow>
-                <TableRow v-else-if="incomingLogRows.length === 0">
-                  <TableCell :colspan="visibleIncomingColumns.length" class="py-8 text-center text-muted-foreground">
-                    Nenhum postback para os filtros selecionados.
-                  </TableCell>
-                </TableRow>
+                <CustomTableEmpty v-else-if="incomingLogRows.length === 0" :colspan="visibleIncomingColumns.length" title="Nenhum postback para os filtros selecionados" />
                 <TableRow v-for="row in incomingLogRows" :key="row.id">
                   <TableCell v-if="incomingColumnVisibility.id !== false" class="font-medium">#{{ row.id }}</TableCell>
                   <TableCell v-if="incomingColumnVisibility.projeto !== false">{{ row.project?.name ?? `#${row.project_id}` }}</TableCell>
@@ -512,6 +500,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import CustomPagination from "@/components/custom/CustomPagination.vue";
 import ColumnVisibilityToggle from "@/components/custom/ColumnVisibilityToggle.vue";
 import WebhooksService from "@/services/webhooks";

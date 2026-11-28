@@ -37,11 +37,7 @@
             <TableRow v-if="isLoading">
               <TableCell :colspan="visibleListsColumns.length" class="py-8 text-center text-muted-foreground">Carregando listas...</TableCell>
             </TableRow>
-            <TableRow v-else-if="lists.length === 0">
-              <TableCell :colspan="visibleListsColumns.length" class="py-8 text-center text-muted-foreground">
-                Nenhuma lista encontrada no SMS Funnel.
-              </TableCell>
-            </TableRow>
+            <CustomTableEmpty v-else-if="lists.length === 0" :colspan="visibleListsColumns.length" title="Nenhuma lista encontrada no SMS Funnel" />
             <TableRow v-for="list in lists" :key="list.id">
               <TableCell v-if="listsColumnVisibility.nome !== false">
                 <div class="font-medium">{{ list.name }}</div>
@@ -158,9 +154,7 @@
               <TableRow v-if="isLoadingLeads">
                 <TableCell :colspan="visibleLeadsColumns.length" class="py-6 text-center text-muted-foreground">Carregando leads...</TableCell>
               </TableRow>
-              <TableRow v-else-if="leads.length === 0">
-                <TableCell :colspan="visibleLeadsColumns.length" class="py-6 text-center text-muted-foreground">Nenhum lead nesta lista.</TableCell>
-              </TableRow>
+              <CustomTableEmpty v-else-if="leads.length === 0" :colspan="visibleLeadsColumns.length" title="Nenhum lead nesta lista" />
               <TableRow v-for="lead in leads" :key="lead.id">
                 <TableCell v-if="leadsColumnVisibility.lead !== false">
                   <div class="font-medium">{{ lead.name }}</div>
@@ -240,6 +234,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import ColumnVisibilityToggle from "@/components/custom/ColumnVisibilityToggle.vue";
 import { toast } from "vue-sonner";
 import type { SmsLead, SmsLeadPayload, SmsList } from "@/contracts/smsProvider";

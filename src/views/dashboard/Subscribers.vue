@@ -54,6 +54,7 @@
                 <ServiceDialogComponent :reload="fetchUsers" :row="row" />
               </TableCell>
             </TableRow>
+            <CustomTableEmpty v-if="!isLoading && !users.length" :colspan="visibleTableColumns.length" title="Nenhum assinante encontrado" />
           </TableBody>
         </Table>
 
@@ -74,6 +75,7 @@ import { useScreenContext } from "@/composables/useScreenContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table } from "@/components/ui/table";
 import Users from "@/services/users";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import CustomPagination from "@/components/custom/CustomPagination.vue";
 import ServiceDialogComponent from "@/components/subscribers/ServiceDialogComponent.vue";
 import SettingsDialogComponent from "@/components/subscribers/SettingsDialogComponent.vue";
@@ -129,6 +131,8 @@ const fetchUsers = async (params = {}) => {
     };
   } catch (e) {
     console.error(e)
+  } finally {
+    isLoading.value = false;
   }
 }
 

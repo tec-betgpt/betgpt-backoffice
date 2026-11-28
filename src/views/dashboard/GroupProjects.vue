@@ -72,11 +72,7 @@
             </TableBody>
 
             <TableBody v-else>
-              <TableRow>
-                <TableCell :colspan="visibleTableColumns.length" class="text-center py-5">
-                  Nenhum grupo encontrado.
-                </TableCell>
-              </TableRow>
+              <CustomTableEmpty :colspan="visibleTableColumns.length" title="Nenhum grupo encontrado" />
             </TableBody>
           </Table>
         </CardContent>
@@ -93,6 +89,7 @@ import { Trash } from "lucide-vue-next";
 import { useWorkspaceStore } from "@/stores/workspace";
 import { Card, CardContent } from "@/components/ui/card";
 import { TableBody } from "@/components/ui/table";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import DestroyDialogComponent from "@/components/custom/DestroyDialogComponent.vue";
 import CreateDialogComponent from "@/components/projects/CreateDialogComponent.vue";
 import EditDialogComponent from "@/components/projects/EditDialogComponent.vue";

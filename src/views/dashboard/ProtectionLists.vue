@@ -181,11 +181,7 @@
             <template
               v-if="!isLoading && (!protectionLists || !protectionLists.length)"
             >
-              <TableRow>
-                <TableCell :colspan="visibleTableColumns.length" class="text-center py-5">
-                  Nenhum registro encontrado.
-                </TableCell>
-              </TableRow>
+              <CustomTableEmpty :colspan="visibleTableColumns.length" title="Nenhum registro encontrado" />
             </template>
           </TableBody>
         </Table>
@@ -221,6 +217,7 @@ import { useWorkspaceScope } from "@/composables/useWorkspaceScope";
 import { useScreenContext } from "@/composables/useScreenContext";
 import { useAuthStore } from "@/stores/auth";
 import ProtectionLists from "@/services/protectionLists";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import CustomPagination from "@/components/custom/CustomPagination.vue";
 import ColumnVisibilityToggle from "@/components/custom/ColumnVisibilityToggle.vue";
 import CreateDialogComponent from "@/components/protection-lists/CreateDialogComponent.vue";

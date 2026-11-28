@@ -75,11 +75,7 @@
             <TableRow v-if="isLoading">
               <TableCell :colspan="visibleBroadcastsColumns.length" class="py-8 text-center text-muted-foreground">Carregando broadcasts...</TableCell>
             </TableRow>
-            <TableRow v-else-if="broadcasts.length === 0">
-              <TableCell :colspan="visibleBroadcastsColumns.length" class="py-8 text-center text-muted-foreground">
-                Nenhum broadcast encontrado com os filtros atuais.
-              </TableCell>
-            </TableRow>
+            <CustomTableEmpty v-else-if="broadcasts.length === 0" :colspan="visibleBroadcastsColumns.length" title="Nenhum broadcast encontrado com os filtros atuais" />
             <TableRow v-for="item in broadcasts" :key="item.id">
               <TableCell v-if="broadcastsColumnVisibility.broadcast !== false" class="max-w-[320px]">
                 <div class="font-medium">{{ item.name || "Sem nome" }}</div>
@@ -192,9 +188,7 @@
               <TableRow v-if="isLoadingContacts">
                 <TableCell :colspan="visibleContactsColumns.length" class="py-6 text-center text-muted-foreground">Carregando contatos...</TableCell>
               </TableRow>
-              <TableRow v-else-if="contacts.length === 0">
-                <TableCell :colspan="visibleContactsColumns.length" class="py-6 text-center text-muted-foreground">Nenhum contato encontrado.</TableCell>
-              </TableRow>
+              <CustomTableEmpty v-else-if="contacts.length === 0" :colspan="visibleContactsColumns.length" title="Nenhum contato encontrado" />
               <TableRow v-for="contact in contacts" :key="contact.id">
                 <TableCell v-if="contactsColumnVisibility.telefone !== false" class="font-mono text-sm">{{ contact.phone }}</TableCell>
                 <TableCell v-if="contactsColumnVisibility.status !== false">
@@ -262,6 +256,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import ColumnVisibilityToggle from "@/components/custom/ColumnVisibilityToggle.vue";
 import { toast } from "vue-sonner";
 import {

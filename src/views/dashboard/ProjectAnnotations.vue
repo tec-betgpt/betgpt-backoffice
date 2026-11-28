@@ -83,11 +83,7 @@
                   </div>
                 </TableCell>
               </TableRow>
-              <TableRow v-if="projectAnnotations.length === 0">
-                <TableCell :colspan="tableColumnCount" class="text-center py-10 text-muted-foreground">
-                  Nenhuma anotação encontrada.
-                </TableCell>
-              </TableRow>
+              <CustomTableEmpty v-if="projectAnnotations.length === 0" :colspan="tableColumnCount" title="Nenhuma anotação encontrada" />
             </template>
           </TableBody>
         </Table>
@@ -130,6 +126,7 @@ import { useScreenContext } from "@/composables/useScreenContext";
 import { toast } from "vue-sonner";
 import ProjectAnnotations from "@/services/projectAnnotations";
 import { useWorkspaceStore } from "@/stores/workspace";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import CustomSimplePagination from "@/components/custom/CustomSimplePagination.vue";
 import ColumnVisibilityToggle from "@/components/custom/ColumnVisibilityToggle.vue";
 import DestroyDialogComponent from "@/components/custom/DestroyDialogComponent.vue";

@@ -145,11 +145,7 @@
                   Carregando histórico...
                 </TableCell>
               </TableRow>
-              <TableRow v-else-if="store.items.length === 0">
-                <TableCell :colspan="visibleHistoryColumns.length" class="h-24 text-center text-muted-foreground">
-                  Nenhuma mensagem encontrada.
-                </TableCell>
-              </TableRow>
+              <CustomTableEmpty v-else-if="store.items.length === 0" :colspan="visibleHistoryColumns.length" title="Nenhuma mensagem encontrada" />
 
               <TableRow v-for="item in store.items" :key="item.id">
                 <TableCell
@@ -257,6 +253,7 @@ import {
 } from "@/components/ui/table";
 import SmsMessageDetailDialog from "@/components/sms/SmsMessageDetailDialog.vue";
 import SmsStatusBadge from "@/components/sms/SmsStatusBadge.vue";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import ColumnVisibilityToggle from "@/components/custom/ColumnVisibilityToggle.vue";
 import {
   SMS_MESSAGE_STATUS_LABELS,

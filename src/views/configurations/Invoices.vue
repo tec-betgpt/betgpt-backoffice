@@ -54,11 +54,7 @@
           </TableRow>
         </TableBody>
         <TableBody v-else>
-          <TableRow>
-            <TableCell :colspan="visibleInvoicesColumns.length" class="text-center py-5">
-              Nenhuma fatura encontrada.
-            </TableCell>
-          </TableRow>
+          <CustomTableEmpty :colspan="visibleInvoicesColumns.length" title="Nenhuma fatura encontrada" />
         </TableBody>
       </Table>
     </div>
@@ -76,6 +72,7 @@
 import { ref, computed, onMounted } from "vue";
 import { toast } from "vue-sonner";
 import Invoices from "@/services/invoices";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import CustomPagination from "@/components/custom/CustomPagination.vue";
 import ShowComponent from "@/components/invoices/ShowComponent.vue";
 import currencyFilter from "@/filters/currencyFilter";

@@ -177,11 +177,7 @@
             </template>
 
             <template v-if="!isLoading && (!players || !players.length)">
-              <TableRow>
-                <TableCell :colspan="visibleTableColumns.length" class="text-center py-5">
-                  Nenhum cliente encontrado.
-                </TableCell>
-              </TableRow>
+              <CustomTableEmpty :colspan="visibleTableColumns.length" title="Nenhum cliente encontrado" />
             </template>
           </TableBody>
         </Table>
@@ -210,6 +206,7 @@ import Players from "@/services/players";
 import TagsService from "@/services/tags";
 import { Tag } from "@/contracts/tag";
 import EditDialogComponent from "@/components/players/EditDialogComponent.vue";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import CustomSimplePagination from "@/components/custom/CustomSimplePagination.vue";
 import SearchableCombobox from "@/components/custom/SearchableCombobox.vue";
 import ColumnVisibilityToggle from "@/components/custom/ColumnVisibilityToggle.vue";

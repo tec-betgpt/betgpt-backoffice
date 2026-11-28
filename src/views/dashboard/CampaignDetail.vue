@@ -156,9 +156,7 @@
                   <TableRow v-if="isLoading && dispatches.length === 0">
                     <TableCell :colspan="visibleDispatchesColumns.length" class="py-8 text-center text-muted-foreground">Carregando disparos...</TableCell>
                   </TableRow>
-                  <TableRow v-else-if="dispatches.length === 0">
-                    <TableCell :colspan="visibleDispatchesColumns.length" class="py-8 text-center text-muted-foreground">Nenhum disparo criado ainda.</TableCell>
-                  </TableRow>
+                  <CustomTableEmpty v-else-if="dispatches.length === 0" :colspan="visibleDispatchesColumns.length" title="Nenhum disparo criado ainda" />
                   <TableRow v-for="dispatch in dispatches" :key="dispatch.id">
                     <TableCell v-if="dispatchesColumnVisibility.occurrence !== false">
                       <div class="font-medium">{{ dispatch.occurrence_key }}</div>
@@ -300,6 +298,7 @@ import CampaignTemplatesPopover from "@/components/campaigns/CampaignTemplatesPo
 import CampaignMonitorOverview from "@/components/campaigns/monitor/CampaignMonitorOverview.vue";
 import { monitorLeads, monitorProgress } from "@/components/campaigns/monitor/campaignMonitorView";
 import FlowSummaryPanel from "@/components/campaign-flow/FlowSummaryPanel.vue";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import ColumnVisibilityToggle from "@/components/custom/ColumnVisibilityToggle.vue";
 import {
   cancelCampaign,

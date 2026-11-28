@@ -116,11 +116,7 @@
                 </template>
               </TableRow>
 
-              <TableRow v-if="!previewRows.length">
-                <TableCell :colspan="visiblePreviewColumns.length" class="h-24 text-center text-muted-foreground">
-                  Nenhuma linha encontrada no arquivo.
-                </TableCell>
-              </TableRow>
+              <CustomTableEmpty v-if="!previewRows.length" :colspan="visiblePreviewColumns.length" title="Nenhuma linha encontrada no arquivo" />
             </TableBody>
           </Table>
         </div>
@@ -161,6 +157,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import ColumnVisibilityToggle from "@/components/custom/ColumnVisibilityToggle.vue";
 import { toast } from "vue-sonner";
 import { useWorkspaceStore } from "@/stores/workspace";
