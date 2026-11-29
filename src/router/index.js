@@ -11,6 +11,7 @@ import AccountRecovery from "@/views/auth/AccountRecovery.vue";
 import SecurityQuestions from "@/views/auth/SecurityQuestions.vue";
 import InviteLanding from "@/views/auth/InviteLanding.vue";
 import McpAuthorize from "@/views/mcp/McpAuthorize.vue";
+import NotFound from "@/views/NotFound.vue";
 import configurations from "@/router/configurations.js";
 import elevate_ia from "@/router/elevate_ia.js";
 import performances from "@/router/performances.js";
@@ -118,8 +119,19 @@ const activeRoutes = isV2
       homeWorkspace: () => import("@/views/v2/HomeWorkspace.vue"),
       homeClassic: Home,
       empty: Empty,
+      notFound: NotFound,
     })
-  : [...routes, ...v1FallbackRoutes];
+  : [
+      ...routes,
+      ...v1FallbackRoutes,
+      {
+        path: "/:pathMatch(.*)*",
+        name: "not-found",
+        component: NotFound,
+        props: { standalone: true },
+        meta: { layout: BlankLayout, title: "Página não encontrada" },
+      },
+    ];
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
