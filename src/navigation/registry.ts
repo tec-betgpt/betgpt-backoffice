@@ -300,6 +300,7 @@ export const WORKSPACE_NAV: NavGroup[] = [
         workspaceType: "group",
       },
       { id: "groups", label: "Grupos", icon: LayoutList, to: { name: "groups" }, perm: ["access-to-project-groups"] },
+      { id: "team", label: "Equipe", icon: Users2, to: { name: "project-team" }, perm: ["access-to-users"], workspaceType: "project" },
       { id: "ws-roles", label: "Perfis", icon: UserCog, to: { name: "workspace.roles" }, perm: ["access-to-roles"] },
     ],
   },

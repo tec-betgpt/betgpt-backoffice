@@ -424,6 +424,8 @@ const groupItems = computed(() =>
   workspaceStore.group_projects.filter((item: any) => item.type === "group"),
 );
 
+const isMember = computed(() => (authStore.user as any)?.access_type === "member");
+
 const isGroupWorkspace = computed(
   () => activeGroupProject.value?.type === "group",
 );
@@ -784,7 +786,15 @@ const navMenu = computed(() => {
           name: "Usuários",
           url: { name: "users" },
           icon: Users2,
-          show: canAccess("access-to-users"),
+          show: isMember.value && canAccess("access-to-users"),
+        },
+        {
+          name: "Equipe",
+          url: { name: "project-team" },
+          icon: Users2,
+          show:
+            canAccess("access-to-users") &&
+            activeGroupProject.value?.type === "project",
         },
         {
           name: "Acessos",
@@ -818,7 +828,8 @@ const navMenu = computed(() => {
       type: "governance",
       show:
         canAccess("access-to-client-governance") ||
-        canAccess("access-to-member-governance"),
+        canAccess("access-to-member-governance") ||
+        canAccess("access-to-roles"),
       children: [
         {
           name: "Perfis",
