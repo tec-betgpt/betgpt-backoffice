@@ -39,6 +39,7 @@ interface BuildOptions {
   homeWorkspace: Component;
   homeClassic: Component;
   empty: Component;
+  notFound: Component;
 }
 
 const joinPath = (base: string, child: string) => {
@@ -148,7 +149,7 @@ export function buildV2Routes(routes: RouteRecordRaw[], opts: BuildOptions): Rou
       meta: { requiresAuth: true, title: "Minha conta" },
       children: [{ path: "", redirect: { name: "configurations.profile" } }, ...accountChildren],
     },
-    { path: "/:pathMatch(.*)*", name: LEGACY_ROUTE, component: opts.empty, meta: authMeta("") },
+    { path: "/:pathMatch(.*)*", name: LEGACY_ROUTE, component: opts.notFound, meta: authMeta("Página não encontrada") },
   );
 
   return out;
@@ -237,7 +238,7 @@ export function installV2Navigation(router: Router) {
           return { path, query: to.query, hash: to.hash, replace: true };
         }
       }
-      return { name: "home", replace: true };
+      return true;
     }
 
     const area = areaOfRoute(to.name as string);
