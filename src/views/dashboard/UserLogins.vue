@@ -82,11 +82,7 @@
             </template>
 
             <template v-if="!isLoading && (!userLogins || !userLogins.length)">
-              <TableRow>
-                <TableCell :colspan="visibleTableColumns.length" class="text-center pt-5">
-                  Nenhum histórico de login encontrado.
-                </TableCell>
-              </TableRow>
+              <CustomTableEmpty :colspan="visibleTableColumns.length" title="Nenhum histórico de login encontrado" />
             </template>
           </TableBody>
         </Table>
@@ -108,6 +104,7 @@ import { ref, computed, onMounted } from "vue";
 import { useScreenContext } from "@/composables/useScreenContext";
 import FilterDialogComponent from "@/components/user_logins/FilterDialogComponent.vue";
 import UserLogins from '@/services/userLogins';
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import CustomSimplePagination from "@/components/custom/CustomSimplePagination.vue";
 import ColumnVisibilityToggle from "@/components/custom/ColumnVisibilityToggle.vue";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-vue-next'

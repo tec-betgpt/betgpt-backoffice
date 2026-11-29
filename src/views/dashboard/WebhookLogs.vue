@@ -118,11 +118,7 @@
             </template>
 
             <template v-if="!isLoading && (!logs || !logs.length)">
-              <TableRow>
-                <TableCell :colspan="visibleTableColumns.length" class="text-center py-5">
-                  Nenhum log encontrado.
-                </TableCell>
-              </TableRow>
+              <CustomTableEmpty :colspan="visibleTableColumns.length" title="Nenhum log encontrado" />
             </template>
           </TableBody>
         </Table>
@@ -144,6 +140,7 @@ import { toast } from "vue-sonner";
 import { useWorkspaceStore } from "@/stores/workspace";
 import { useScreenContext } from "@/composables/useScreenContext";
 import WebhookLogs from "@/services/webhooks";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import CustomPagination from "@/components/custom/CustomPagination.vue";
 import ColumnVisibilityToggle from "@/components/custom/ColumnVisibilityToggle.vue";
 import ProjectAvatar from "@/components/custom/ProjectAvatar.vue";

@@ -106,11 +106,7 @@
                   Carregando extrato...
                 </TableCell>
               </TableRow>
-              <TableRow v-else-if="entries.length === 0">
-                <TableCell :colspan="visibleLedgerColumns.length + 1" class="py-8 text-center text-muted-foreground">
-                  Nenhum movimento para os filtros selecionados.
-                </TableCell>
-              </TableRow>
+              <CustomTableEmpty v-else-if="entries.length === 0" :colspan="visibleLedgerColumns.length + 1" title="Nenhum movimento para os filtros selecionados" />
               <template v-for="entry in entries" :key="entry.id">
                 <TableRow class="cursor-pointer" @click="toggleExpanded(entry.id)">
                   <TableCell>
@@ -233,6 +229,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import CustomPagination from "@/components/custom/CustomPagination.vue";
 import ColumnVisibilityToggle from "@/components/custom/ColumnVisibilityToggle.vue";
 import {

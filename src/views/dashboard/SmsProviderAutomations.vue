@@ -37,11 +37,7 @@
             <TableRow v-if="isLoading">
               <TableCell :colspan="visibleCampaignsColumns.length" class="py-8 text-center text-muted-foreground">Carregando automações...</TableCell>
             </TableRow>
-            <TableRow v-else-if="campaigns.length === 0">
-              <TableCell :colspan="visibleCampaignsColumns.length" class="py-8 text-center text-muted-foreground">
-                Nenhuma automação encontrada no SMS Funnel.
-              </TableCell>
-            </TableRow>
+            <CustomTableEmpty v-else-if="campaigns.length === 0" :colspan="visibleCampaignsColumns.length" title="Nenhuma automação encontrada no SMS Funnel" />
             <TableRow v-for="item in campaigns" :key="item.id">
               <TableCell v-if="campaignsColumnVisibility.automacao !== false">
                 <div class="font-medium">{{ item.name }}</div>
@@ -310,6 +306,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import ColumnVisibilityToggle from "@/components/custom/ColumnVisibilityToggle.vue";
 import { toast } from "vue-sonner";
 import {

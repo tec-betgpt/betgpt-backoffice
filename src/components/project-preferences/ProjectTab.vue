@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from "vue";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -384,11 +385,7 @@ onMounted(async () => {
                 </div>
               </TableCell>
             </TableRow>
-            <TableRow v-else-if="!domains.length">
-              <TableCell colspan="6" class="h-24 text-center">
-                Nenhum domínio cadastrado.
-              </TableCell>
-            </TableRow>
+            <CustomTableEmpty v-else-if="!domains.length" :colspan="6" title="Nenhum domínio cadastrado" />
             <TableRow v-for="domain in domains" :key="domain.id">
               <TableCell>
                 <code class="relative rounded bg-muted px-[0.3rem] py-[0.2rem] font-mono text-xs font-semibold">

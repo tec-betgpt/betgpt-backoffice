@@ -77,11 +77,7 @@
             </template>
 
             <template v-if="!isLoading && (!reports || !reports.length)">
-              <TableRow>
-                <TableCell :colspan="visibleTableColumns.length" class="text-center py-5">
-                  Nenhum relatório encontrado.
-                </TableCell>
-              </TableRow>
+              <CustomTableEmpty :colspan="visibleTableColumns.length" title="Nenhum relatório encontrado" />
             </template>
           </TableBody>
         </Table>
@@ -106,6 +102,7 @@ import { useWorkspaceStore } from "@/stores/workspace";
 import { useWorkspaceScope } from "@/composables/useWorkspaceScope";
 import { useScreenContext } from "@/composables/useScreenContext";
 import { usePagination } from "@/composables/usePagination";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import CustomPagination from "@/components/custom/CustomPagination.vue";
 import ColumnVisibilityToggle from "@/components/custom/ColumnVisibilityToggle.vue";
 import DestroyDialogComponent from "@/components/custom/DestroyDialogComponent.vue";

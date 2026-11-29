@@ -62,11 +62,7 @@
                 feedback.suggestions
               }}</TableCell>
           </TableRow>
-          <TableRow v-if="feedbackHistory.length === 0">
-            <TableCell :colspan="visibleTableColumns.length" class="text-center py-4"
-            >Nenhum feedback registrado ainda.</TableCell
-            >
-          </TableRow>
+          <CustomTableEmpty v-if="feedbackHistory.length === 0" :colspan="visibleTableColumns.length" title="Nenhum feedback registrado ainda" />
         </TableBody>
       </Table>
     </div>
@@ -229,6 +225,7 @@ import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTr
 import {Label} from "@/components/ui/label";
 import {Input} from "@/components/ui/input";
 import {Checkbox} from "@/components/ui/checkbox";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import ColumnVisibilityToggle from "@/components/custom/ColumnVisibilityToggle.vue";
 
 

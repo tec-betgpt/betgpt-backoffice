@@ -173,6 +173,12 @@
                   <ShowDialogComponent :row="row" />
                 </TableCell>
               </TableRow>
+              <CustomTableEmpty
+                v-if="!logs.length"
+                :colspan="visibleTableColumns.length"
+                title="Nenhum postback encontrado"
+                description="Ajuste o período ou os filtros."
+              />
             </TableBody>
           </Table>
         </CardContent>
@@ -197,6 +203,7 @@ import { useWorkspaceStore } from "@/stores/workspace";
 import { useScreenContext } from "@/composables/useScreenContext";
 import { ArrowDown, ArrowUp, Check, Hourglass, Mail, Search, CircleX, ChevronsUpDown } from 'lucide-vue-next'
 import "moment/dist/locale/pt-br";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import CustomDatePicker from "@/components/custom/CustomDatePicker.vue";
 import PostbackLogService from "@/services/postbackLog";
 import CustomSimplePagination from "@/components/custom/CustomSimplePagination.vue";

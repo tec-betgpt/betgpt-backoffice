@@ -414,7 +414,7 @@
             </template>
 
             <template v-else>
-              <TableRow class="font-bold">
+              <TableRow v-if="recharges.length" class="font-bold">
                 <TableCell v-if="rechargesColumnVisibility.data !== false"></TableCell>
                 <TableCell v-if="rechargesColumnVisibility.descricao !== false"></TableCell>
                 <TableCell v-if="rechargesColumnVisibility.servico !== false"></TableCell>
@@ -471,6 +471,7 @@
                   <span v-else>-</span>
                 </TableCell>
               </TableRow>
+              <CustomTableEmpty v-if="!recharges.length" :colspan="visibleRechargesColumns.length" title="Nenhuma recarga encontrada" />
             </template>
           </TableBody>
         </Table>
@@ -507,6 +508,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import SmsFunnel from "@/services/smsFunnel";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import CustomPagination from "@/components/custom/CustomPagination.vue";
 import CustomDataTable from "@/components/custom/CustomDataTable.vue";
 import CustomDatePicker from "@/components/custom/CustomDatePicker.vue";

@@ -391,11 +391,7 @@
                     <LinkTrackingBadge :tracking="link.tracking" />
                   </TableCell>
                 </TableRow>
-                <TableRow v-if="!isLoadingLastClicks && lastClicksLinks.length === 0">
-                  <TableCell :colspan="visibleLastClicksColumns.length" class="py-8 text-center text-muted-foreground">
-                    Nenhum link com cliques encontrado.
-                  </TableCell>
-                </TableRow>
+                <CustomTableEmpty v-if="!isLoadingLastClicks && lastClicksLinks.length === 0" :colspan="visibleLastClicksColumns.length" title="Nenhum link com cliques encontrado" />
                 <TableRow v-if="isLoadingLastClicks && lastClicksLinks.length === 0">
                   <TableCell :colspan="visibleLastClicksColumns.length" class="py-8 text-center text-muted-foreground">
                     Carregando links...
@@ -443,11 +439,7 @@
                   <TableCell v-if="campaignsColumnVisibility.link !== false">#{{ item.link_id }}</TableCell>
                   <TableCell v-if="campaignsColumnVisibility.cliques !== false" class="text-right font-medium">{{ formatInteger(item.clicks) }}</TableCell>
                 </TableRow>
-                <TableRow v-if="monitor.canonical_clicks.by_campaign.length === 0">
-                  <TableCell :colspan="visibleCampaignsColumns.length" class="py-8 text-center text-muted-foreground">
-                    Nenhum clique canonico registrado.
-                  </TableCell>
-                </TableRow>
+                <CustomTableEmpty v-if="monitor.canonical_clicks.by_campaign.length === 0" :colspan="visibleCampaignsColumns.length" title="Nenhum clique canônico registrado" />
               </TableBody>
             </Table>
           </div>
@@ -505,11 +497,7 @@
                     {{ formatNullableDateTime(link.checked_at) }}
                   </TableCell>
                 </TableRow>
-                <TableRow v-if="monitor.unhealthy_links.length === 0">
-                  <TableCell :colspan="visibleUnhealthyColumns.length" class="py-8 text-center text-muted-foreground">
-                    Nenhum link degradado encontrado.
-                  </TableCell>
-                </TableRow>
+                <CustomTableEmpty v-if="monitor.unhealthy_links.length === 0" :colspan="visibleUnhealthyColumns.length" title="Nenhum link degradado encontrado" />
               </TableBody>
             </Table>
           </div>
@@ -569,6 +557,7 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import ColumnVisibilityToggle from "@/components/custom/ColumnVisibilityToggle.vue";
 import CopyableCell from "@/components/custom/CopyableCell.vue";
 import CustomPagination from "@/components/custom/CustomPagination.vue";

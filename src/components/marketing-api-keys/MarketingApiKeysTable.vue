@@ -35,6 +35,7 @@ import type {
   MarketingApiKey,
   MarketingApiKeyStatus,
 } from "@/contracts/marketingApiKeys";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import ColumnVisibilityToggle from "@/components/custom/ColumnVisibilityToggle.vue";
 
 const props = defineProps<{
@@ -251,14 +252,7 @@ function hasAnyAction(apiKey: MarketingApiKey): boolean {
           </TableRow>
         </template>
 
-        <TableRow v-else>
-          <TableCell
-            :colspan="visibleTableColumns.length + (canManage ? 1 : 0)"
-            class="text-center py-8 text-muted-foreground"
-          >
-            {{ t("marketing_api_keys.empty") }}
-          </TableCell>
-        </TableRow>
+        <CustomTableEmpty v-else :colspan="visibleTableColumns.length + (canManage ? 1 : 0)" :title="t('marketing_api_keys.empty')" />
       </TableBody>
     </Table>
   </div>

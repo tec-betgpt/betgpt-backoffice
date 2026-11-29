@@ -60,11 +60,7 @@
               <TableRow v-else-if="!activeProjectId">
                 <TableCell colspan="4" class="py-8 text-center text-muted-foreground">Selecione um projeto para continuar.</TableCell>
               </TableRow>
-              <TableRow v-else-if="assets.length === 0">
-                <TableCell colspan="4" class="py-8 text-center text-muted-foreground">
-                  Nenhum template de {{ channelLabel }} encontrado.
-                </TableCell>
-              </TableRow>
+              <CustomTableEmpty v-else-if="assets.length === 0" :colspan="4" :title="`Nenhum template de ${channelLabel} encontrado`" />
               <TableRow v-for="asset in assets" :key="asset.id">
                 <TableCell class="min-w-[240px]">
                   <div class="font-medium">{{ asset.name }}</div>
@@ -168,6 +164,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import CustomPagination from "@/components/custom/CustomPagination.vue";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";

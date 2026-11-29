@@ -77,11 +77,7 @@
             </template>
 
             <template v-if="!isLoading && (!permissions || !permissions.length)">
-              <TableRow>
-                <TableCell :colspan="visibleTableColumns.length" class="text-center py-5">
-                  Nenhum serviço encontrado.
-                </TableCell>
-              </TableRow>
+              <CustomTableEmpty :colspan="visibleTableColumns.length" title="Nenhum serviço encontrado" />
             </template>
           </TableBody>
         </Table>
@@ -106,6 +102,7 @@ import { toast } from "vue-sonner";
 import { Search } from "lucide-vue-next";
 import { Card } from "@/components/ui/card";
 import Permissions from "@/services/permissions";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import CustomPagination from "@/components/custom/CustomPagination.vue";
 import CreateDialogComponent from "@/components/permissions/CreateDialogComponent.vue";
 import EditDialogComponent from "@/components/permissions/EditDialogComponent.vue";

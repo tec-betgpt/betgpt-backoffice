@@ -25,7 +25,7 @@
           </div>
 
           <div
-            v-if="isCreatorMember"
+            v-if="isCreatorMember && !clientScope"
             class="grid grid-cols-4 items-center gap-4"
           >
             <Label for="scope_access">Tipo de perfil</Label>
@@ -57,7 +57,7 @@
 
               <div class="space-y-2 h-40 max-h-40 overflow-y-auto col-span-3">
                 <div
-                  v-for="permission in permissions"
+                  v-for="permission in grantablePermissions"
                   :key="permission.id"
                   class="flex items-center"
                 >
@@ -106,6 +106,7 @@ import { Loader2 as LucideSpinner } from "lucide-vue-next";
 import { useWorkspaceStore } from "@/stores/workspace";
 import { useAuthStore } from "@/stores/auth";
 import { usePermissionLabel } from "@/composables/usePermissionLabel";
+import { useGrantablePermissions } from "@/composables/useGrantablePermissions";
 import {
   Select,
   SelectContent,
@@ -118,6 +119,10 @@ import Permissions from '@/services/permissions'
 
 const props = defineProps<{
   reload: () => void
+  /** Perfil do projeto: sem a escolha entre membro e cliente. */
+  clientScope?: boolean
+  /** "Ver como cliente": oferece só o que o Proprietário do projeto tem. */
+  simulateClient?: boolean
 }>()
 
 const { permissionLabel } = usePermissionLabel();
@@ -131,6 +136,12 @@ const isCreatorMember = computed(
 
 const search = ref("");
 const permissions = ref([]);
+const grantablePermissions = useGrantablePermissions(permissions, {
+  projectScope: computed(
+    () => Boolean(props.clientScope) || !isCreatorMember.value || form.value.scope_access === "client",
+  ),
+  simulateClient: computed(() => Boolean(props.simulateClient)),
+});
 const isProcessing = ref(false);
 const showModal = ref(false);
 const form = ref({
@@ -186,7 +197,7 @@ const onSubmit = async () => {
 
   try {
     const wantsClientScope =
-      !isCreatorMember.value || form.value.scope_access === "client";
+      !isCreatorMember.value || props.clientScope || form.value.scope_access === "client";
     const filterId = form.value.filter_id ?? activeGroupProjectId;
 
     if (wantsClientScope && (filterId == null || filterId === "")) {
@@ -201,7 +212,7 @@ const onSubmit = async () => {
     };
 
     if (isCreatorMember.value) {
-      payload.scope_access = form.value.scope_access;
+      payload.scope_access = props.clientScope ? "client" : form.value.scope_access;
     }
 
     if (wantsClientScope && filterId != null && filterId !== "") {
@@ -213,7 +224,7 @@ const onSubmit = async () => {
     showModal.value = false;
     toast("Sucesso", { description: "Perfil criado com sucesso." });
   } catch (error) {
-    toast.error("Erro", { description: "Erro ao criar perfil." });
+    toast.error("Erro", { description: (error as any)?.response?.data?.message || "Erro ao criar perfil." });
   }
 
   isProcessing.value = false;

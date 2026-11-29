@@ -72,11 +72,7 @@
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  <TableRow v-if="batchesSorted(wave).length === 0">
-                    <TableCell :colspan="visibleBatchesColumns.length" class="py-6 text-center text-muted-foreground">
-                      Nenhum batch.
-                    </TableCell>
-                  </TableRow>
+                  <CustomTableEmpty v-if="batchesSorted(wave).length === 0" :colspan="visibleBatchesColumns.length" title="Nenhum batch" />
 
                   <TableRow v-for="batch in batchesSorted(wave)" :key="batch.id">
                     <TableCell v-if="batchesColumnVisibility.batch !== false">
@@ -132,6 +128,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import ColumnVisibilityToggle from "@/components/custom/ColumnVisibilityToggle.vue";
 import type { CampaignBatch, CampaignWave } from "@/contracts/campaignExecution";
 

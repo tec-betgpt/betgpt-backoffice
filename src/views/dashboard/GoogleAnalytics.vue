@@ -641,18 +641,10 @@
                   </TableRow>
                 </template>
                 <template v-else>
-                  <TableRow>
-                    <TableCell
-                      :colspan="
-                        Object.keys(columnVisibility).filter(
-                          (k) => columnVisibility[k],
-                        ).length
-                      "
-                      class="h-24 text-center"
-                    >
-                      Sem resultados.
-                    </TableCell>
-                  </TableRow>
+                  <CustomTableEmpty
+                    :colspan="Object.keys(columnVisibility).filter((k) => columnVisibility[k]).length"
+                    title="Nenhum dado no período"
+                  />
                 </template>
               </TableBody>
               <TableFooter>
@@ -875,6 +867,7 @@ import {
 } from "@/filters/formatNumbers";
 import "moment/dist/locale/pt-br";
 import GoogleAnalytics from "@/services/googleAnalytics";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import CustomDatePicker from "@/components/custom/CustomDatePicker.vue";
 import PeriodComponent from "@/components/google_analytics/PeriodComponent.vue";
 import CustomPagination from "@/components/custom/CustomPagination.vue";

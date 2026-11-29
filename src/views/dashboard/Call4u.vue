@@ -222,7 +222,7 @@
               </TableRow>
             </TableHeader>
             <TableBody>
-              <TableRow class="font-bold">
+              <TableRow v-if="recharges.length" class="font-bold">
                 <TableCell v-if="rechargesColumnVisibility.data !== false" />
                 <TableCell v-if="rechargesColumnVisibility.descricao !== false" />
                 <TableCell v-if="rechargesColumnVisibility.servico !== false" />
@@ -275,6 +275,7 @@
                   <span v-else>-</span>
                 </TableCell>
               </TableRow>
+              <CustomTableEmpty v-if="!loading && !recharges.length" :colspan="visibleRechargesColumns.length" title="Nenhuma recarga encontrada" />
             </TableBody>
           </Table>
         </CardContent>
@@ -415,14 +416,7 @@
               </TableHeader>
               <TableBody>
                 <template v-if="calls.length === 0 && !loadingCalls">
-                  <TableRow>
-                    <TableCell
-                      :colspan="visibleCallsColumns.length"
-                      class="text-center text-muted-foreground py-8"
-                    >
-                      Nenhuma ligação encontrada.
-                    </TableCell>
-                  </TableRow>
+                  <CustomTableEmpty :colspan="visibleCallsColumns.length" title="Nenhuma ligação encontrada" />
                 </template>
                 <TableRow v-for="call in calls" :key="call.call_id">
                   <TableCell v-if="callsColumnVisibility.cliente !== false" class="whitespace-nowrap">{{ call.client_name || "—" }}</TableCell>
@@ -533,6 +527,7 @@ import {
 } from "@/components/ui/card";
 import { Avatar } from "@/components/ui/avatar";
 import Call4u from "@/services/call4u.js";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import CustomPagination from "@/components/custom/CustomPagination.vue";
 import CustomDataTable from "@/components/custom/CustomDataTable.vue";
 import CustomDatePicker from "@/components/custom/CustomDatePicker.vue";

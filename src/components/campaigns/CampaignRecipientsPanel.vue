@@ -125,11 +125,7 @@
                 Carregando recipients...
               </TableCell>
             </TableRow>
-            <TableRow v-else-if="store.recipients.length === 0">
-              <TableCell :colspan="visibleRecipientsColumns.length" class="h-24 text-center text-muted-foreground">
-                Nenhum recipient encontrado.
-              </TableCell>
-            </TableRow>
+            <CustomTableEmpty v-else-if="store.recipients.length === 0" :colspan="visibleRecipientsColumns.length" title="Nenhum recipient encontrado" />
 
             <TableRow v-for="recipient in store.recipients" :key="recipient.id">
               <TableCell v-if="recipientsColumnVisibility.playerId !== false" class="font-mono text-xs">{{ recipient.player_id || "—" }}</TableCell>
@@ -409,6 +405,7 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import RecipientStatusBadge from "@/components/campaigns/RecipientStatusBadge.vue";
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import ColumnVisibilityToggle from "@/components/custom/ColumnVisibilityToggle.vue";
 import type { CampaignRunRecipient, CampaignRunRecipientStatus, CampaignRunRecipientsFilters } from "@/contracts/campaignExecution";
 import {

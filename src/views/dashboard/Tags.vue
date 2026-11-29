@@ -55,11 +55,7 @@
               </div>
             </TableCell>
           </TableRow>
-          <TableRow v-else-if="!tags.length">
-            <TableCell :colspan="visibleTableColumns.length" class="h-24 text-center">
-              Nenhuma tag encontrada.
-            </TableCell>
-          </TableRow>
+          <CustomTableEmpty v-else-if="!tags.length" :colspan="visibleTableColumns.length" title="Nenhuma tag encontrada" />
           <TableRow v-for="tag in tags" :key="tag.id">
             <TableCell v-if="columnVisibility.nome !== false">
               <div class="flex items-center gap-2">
@@ -205,6 +201,7 @@ import { cn } from '@/lib/utils';
 import TagsService from '@/services/tags';
 import TagDialog from '@/components/tags/TagDialog.vue';
 import ImportTagsDialog from '@/components/tags/ImportTagsDialog.vue';
+import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import ColumnVisibilityToggle from "@/components/custom/ColumnVisibilityToggle.vue";
 import ProjectAvatar from "@/components/custom/ProjectAvatar.vue";
 import { Tag } from '@/contracts/tag';
