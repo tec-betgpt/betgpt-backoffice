@@ -100,6 +100,7 @@ export default [
           requiresAuth: true,
           title: "Consumo",
           roles: "member|client",
+          permissions: "access-to-invoices",
         },
       },
       {
@@ -111,6 +112,7 @@ export default [
           requiresAuth: true,
           title: "Faturas",
           roles: "member|client",
+          permissions: "access-to-invoices",
         },
       },
       {
@@ -122,6 +124,7 @@ export default [
           requiresAuth: true,
           title: "Fatura",
           roles: "member|client",
+          permissions: "access-to-invoices",
           navRoute: "invoices.index",
         },
       },
