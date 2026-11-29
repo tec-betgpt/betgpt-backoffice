@@ -1,72 +1,64 @@
 <template>
-  <Button variant="outline" size="sm" @click="open()">
+  <Button variant="outline" size="sm" :disabled="loading" @click="open()">
     Ver consumo
   </Button>
 
-  <Dialog :open="dialog" @update:open="dialog = false">
-    <DialogContent class="sm:max-w-[425px]">
+  <Dialog v-model:open="dialog">
+    <DialogContent class="sm:max-w-lg">
       <DialogHeader>
-        <DialogTitle>Detalhes do Consumo</DialogTitle>
+        <DialogTitle>Itens da fatura</DialogTitle>
         <DialogDescription>
-          Detalhes do consumo para a fatura {{ invoice?.name }}.
+          {{ invoice?.name }}
+          <template v-if="invoice?.period_started_at">
+            · {{ formatDate(invoice.period_started_at) }} a {{ formatDate(invoice.period_ended_at) }}
+          </template>
         </DialogDescription>
       </DialogHeader>
-      <div v-if="invoice" class="grid gap-4 pt-4 text-sm">
-        <p><strong>Período:</strong> {{ $moment(invoice.period_started_at).format('DD/MM/YYYY') }} a {{ $moment(invoice.period_ended_at).format('DD/MM/YYYY') }}</p>
-        <p><strong>Valor:</strong> {{ formatCurrency(invoice.amount) }}</p>
-        <p><strong>Status:</strong> {{ invoice.status }}</p>
-      </div>
-
-      <div v-if="invoice.service_consumed" class="grid gap-4 pb-4 text-sm">
-        <p><strong>ActiveCampaign®:</strong> {{ invoice.service_consumed.active_campaign }}</p>
-        <p><strong>AI Tokens:</strong> {{ invoice.service_consumed.ai_token }}</p>
-        <p><strong>Entradas:</strong> {{ invoice.service_consumed.deposits }}</p>
-        <p><strong>E-mails:</strong> {{ invoice.service_consumed.email }}</p>
-        <p><strong>Google Analytics®:</strong> {{ invoice.service_consumed.google_analytics }}</p>
-        <p><strong>Projetos:</strong> {{ invoice.service_consumed.project }}</p>
-        <p><strong>SMS Funnel®:</strong> {{ invoice.service_consumed.sms_funnel }}</p>
-        <p><strong>Usuários:</strong> {{ invoice.service_consumed.user }}</p>
-      </div>
+      <InvoiceItemsTable
+        v-if="invoice"
+        :items="invoice.items ?? []"
+        :subtotal="invoice.subtotal"
+        :discount-total="invoice.discount_total"
+        :total="invoice.amount"
+      />
       <DialogFooter>
         <Button @click="dialog = false">Fechar</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>
 </template>
+
 <script setup lang="ts">
+import { ref } from "vue";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle
+  DialogTitle,
 } from "@/components/ui/dialog";
-import { ref, defineProps } from "vue";
+import InvoiceItemsTable from "@/components/billing/InvoiceItemsTable.vue";
 import Invoices from "@/services/invoices";
+import { formatDate } from "@/lib/billing";
+import type { ClientInvoice } from "@/services/billing";
 
-const props = defineProps<{ row: any }>()
+const props = defineProps<{ row: ClientInvoice }>();
 
 const dialog = ref(false);
-const invoice = ref();
+const loading = ref(false);
+const invoice = ref<ClientInvoice | null>(null);
 
 const open = async () => {
-  await show();
-  dialog.value = true;
-};
-
-const show = async () => {
+  loading.value = true;
   try {
     invoice.value = await Invoices.show(props.row.id);
-  } catch(e) {
+    dialog.value = true;
+  } catch (e) {
     console.error(e);
+  } finally {
+    loading.value = false;
   }
-};
-
-const formatCurrency = (value: number) => {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  }).format(value);
 };
 </script>

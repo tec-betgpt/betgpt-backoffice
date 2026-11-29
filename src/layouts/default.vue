@@ -97,7 +97,8 @@
         class="grid flex-1 items-start gap-4 p-4 pt-0 sm:px-6 sm:py-0"
       >
         <div class="mx-auto w-full min-w-0">
-          <router-view v-if="activeGroupProject" :isShowValues="isShowValues"></router-view>
+          <SuspendedAccountState v-if="billingBlocked" />
+          <router-view v-else-if="activeGroupProject" :isShowValues="isShowValues"></router-view>
         </div>
       </main>
       <InviteBanner />
@@ -157,6 +158,8 @@ import IAAnaliseButton from "@/components/custom/IAAnaliseButton.vue";
 import InviteBanner from "@/components/groups/InviteBanner.vue";
 import { useGroupsStore } from "@/stores/groups";
 import { canUseV2, switchUiVersion } from "@/navigation/uiVersion";
+import SuspendedAccountState from "@/components/billing/SuspendedAccountState.vue";
+import { useBillingSuspension } from "@/composables/useBillingSuspension";
 
 interface BreadcrumbItem {
   name: string;
@@ -185,6 +188,7 @@ const { isImpersonating } = storeToRefs(authStore);
 const configStore = useConfigStore();
 const route = useRoute();
 const router = useRouter();
+const { blocked: billingBlocked } = useBillingSuspension();
 
 const exitImpersonation = async () => {
   try {

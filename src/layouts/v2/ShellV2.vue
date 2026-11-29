@@ -109,8 +109,9 @@
               <component :is="financeBanner.icon" class="size-4 shrink-0 text-primary" />
               <span><b>{{ financeBanner.title }}</b> · <span class="text-muted-foreground">{{ financeBanner.text }}</span></span>
             </div>
+            <SuspendedAccountState v-if="billingBlocked" />
             <router-view
-              v-if="activeWorkspace || area !== 'workspace'"
+              v-else-if="activeWorkspace || area !== 'workspace'"
               :key="area === 'workspace' ? activeWorkspace?.id : 'admin'"
               :is-show-values="isShowValues"
             />
@@ -147,6 +148,8 @@ import IAAnaliseButton from "@/components/custom/IAAnaliseButton.vue";
 import RightMenuComponent from "@/components/layout/RightMenuComponent.vue";
 import InviteBanner from "@/components/groups/InviteBanner.vue";
 import ShellSidebar from "@/layouts/v2/ShellSidebar.vue";
+import SuspendedAccountState from "@/components/billing/SuspendedAccountState.vue";
+import { useBillingSuspension } from "@/composables/useBillingSuspension";
 import CommandPalette from "@/layouts/v2/CommandPalette.vue";
 import { useAuthStore } from "@/stores/auth";
 import { useConfigStore } from "@/stores/config";
@@ -167,6 +170,7 @@ const shell = useShellStore();
 const workspace = useWorkspaceStore();
 const { isImpersonating } = storeToRefs(auth);
 const { isMember, visibleGroups, resolveTo } = useNavAccess();
+const { blocked: billingBlocked } = useBillingSuspension();
 
 const mobileNavOpen = ref(false);
 const sidebarAi = ref(false);

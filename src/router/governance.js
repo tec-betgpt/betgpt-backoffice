@@ -3,12 +3,16 @@ import DefaultLayout from "@/layouts/default.vue";
 import Roles from "@/views/dashboard/Roles.vue";
 import Services from "@/views/dashboard/Services.vue";
 import Permissions from "@/views/dashboard/Permissions.vue";
-import Subscribers from "@/views/dashboard/Subscribers.vue";
+import BillingAccounts from "@/views/dashboard/BillingAccounts.vue";
+import BillingInvoices from "@/views/dashboard/BillingInvoices.vue";
+import BillingInvoice from "@/views/dashboard/BillingInvoice.vue";
 import Users from "@/views/dashboard/Users.vue";
 import UserLogins from "@/views/dashboard/UserLogins.vue";
 import InsightIA from "@/views/dashboard/InsightIA.vue";
 import AIController from "@/views/dashboard/AIController.vue";
 import WebhookLogs from "@/views/dashboard/WebhookLogs.vue";
+
+const BILLING_PERMISSIONS = ["access-to-subscribers", "access-to-services"];
 
 export default [
   {
@@ -72,13 +76,37 @@ export default [
       {
         path: "subscribers",
         name: "subscribers",
-        component: Subscribers,
+        component: BillingAccounts,
         meta: {
           layout: DefaultLayout,
           requiresAuth: true,
-          title: "Assinantes",
+          title: "Contas e cobrança",
           roles: "member",
-          permissions: "access-to-subscribers",
+          permissions: BILLING_PERMISSIONS,
+        },
+      },
+      {
+        path: "billing/invoices",
+        name: "billing.invoices",
+        component: BillingInvoices,
+        meta: {
+          layout: DefaultLayout,
+          requiresAuth: true,
+          title: "Faturas",
+          roles: "member",
+          permissions: BILLING_PERMISSIONS,
+        },
+      },
+      {
+        path: "billing/invoices/:id",
+        name: "billing.invoice",
+        component: BillingInvoice,
+        meta: {
+          layout: DefaultLayout,
+          requiresAuth: true,
+          title: "Fatura",
+          roles: "member",
+          permissions: BILLING_PERMISSIONS,
         },
       },
       {

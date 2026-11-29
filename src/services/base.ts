@@ -2,6 +2,14 @@ import axios from "axios";
 import qs from "qs";
 import i18n from "@/i18n";
 import { toast } from "vue-sonner";
+import { useBillingSuspensionStore } from "@/stores/billingSuspension";
+
+declare module "axios" {
+  interface AxiosRequestConfig {
+    /** A tela trata o erro; o interceptor não mostra toast. */
+    silent?: boolean;
+  }
+}
 
 const api = axios.create({
   baseURL: `${import.meta.env.VITE_PUBLIC_API_URL}/v1`,
@@ -15,6 +23,19 @@ const api = axios.create({
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    if (error.response?.status === 402 && error.response.data?.data?.code === "account_suspended") {
+      try {
+        useBillingSuspensionStore().flag();
+      } catch {
+        // sem pinia ativo (ex.: testes)
+      }
+      return Promise.reject(error);
+    }
+
+    if (error.config?.silent) {
+      return Promise.reject(error);
+    }
+
     if (error.response && error.response.status === 500) {
       toast.error(i18n.global.t("internal_error"), { description: i18n.global.t("try_again_later") });
     }

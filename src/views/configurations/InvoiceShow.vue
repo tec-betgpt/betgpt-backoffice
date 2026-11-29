@@ -75,15 +75,37 @@
           <div class="rounded-md bg-muted/60 p-3 text-sm">
             <div class="mb-1 font-medium">Observações</div>
             <p class="text-muted-foreground">{{ invoice.name }}</p>
-            <p class="text-muted-foreground">
+            <p v-if="invoice.period_started_at" class="text-muted-foreground">
               Período: {{ formatDate(invoice.period_started_at) }} a {{ formatDate(invoice.period_ended_at) }}
             </p>
           </div>
         </CardContent>
       </Card>
 
+      <Card v-if="invoice.items?.length">
+        <CardHeader class="pb-2">
+          <CardTitle class="text-base">Itens da fatura</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <InvoiceItemsTable
+            :items="invoice.items"
+            :subtotal="invoice.subtotal"
+            :discount-total="invoice.discount_total"
+            :total="invoice.amount"
+          />
+        </CardContent>
+      </Card>
+
+      <div v-if="canceled" class="flex items-start gap-3 rounded-lg border p-4">
+        <Ban class="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+        <div>
+          <div class="font-medium">Fatura cancelada</div>
+          <p class="text-sm text-muted-foreground">Esta fatura não precisa ser paga.</p>
+        </div>
+      </div>
+
       <div
-        v-if="paid"
+        v-else-if="paid"
         class="flex items-start gap-3 rounded-lg border border-emerald-500/40 bg-emerald-50 p-4 dark:bg-emerald-950/40"
       >
         <CircleCheck class="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -126,7 +148,7 @@
           </div>
 
           <div
-            v-if="!hasCustomer"
+            v-if="needsProfile"
             class="rounded-md border border-amber-500/50 bg-amber-500/10 p-4 text-sm text-amber-700 dark:text-amber-300"
           >
             <div class="font-medium">Ops! Conta incompleta</div>
@@ -227,6 +249,7 @@ import { toast } from "vue-sonner";
 import moment from "moment";
 import { useClipboard } from "@vueuse/core";
 import {
+  Ban,
   CalendarDays,
   Check,
   CircleCheck,
@@ -252,18 +275,20 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import InvoiceItemsTable from "@/components/billing/InvoiceItemsTable.vue";
 import Invoices from "@/services/invoices";
 import { useAuthStore } from "@/stores/auth";
 import currencyFilter from "@/filters/currencyFilter";
-import { INVOICE_STATUS_CLASSES, invoiceStatusInfo, isInvoicePaid } from "@/lib/invoiceStatus";
-import type { Invoice, InvoicePix } from "@/contracts/invoice";
+import { INVOICE_STATUS_CLASSES, invoiceStateInfo, isInvoicePaid } from "@/lib/invoiceStatus";
+import type { InvoicePix } from "@/contracts/invoice";
+import type { ClientInvoice } from "@/services/billing";
 
 const STATUS_POLL_MS = 15_000;
 
 const route = useRoute();
 const authStore = useAuthStore();
 
-const invoice = ref<Invoice | null>(null);
+const invoice = ref<ClientInvoice | null>(null);
 const loading = ref(true);
 const pix = ref<InvoicePix | null>(null);
 const pixLoading = ref(false);
@@ -282,11 +307,17 @@ const paymentSteps = [
   "O pagamento é confirmado automaticamente em alguns instantes",
 ];
 
-const status = computed(() => invoiceStatusInfo(invoice.value ?? {}));
-const paid = computed(() => isInvoicePaid(invoice.value?.status));
-const hasCustomer = computed(() => {
-  const user = authStore.user as { asaas_costumer?: string | null } | null;
-  return !!user?.asaas_costumer;
+const isPaid = (value: ClientInvoice) => value.state === "paid" || isInvoicePaid(value.status);
+
+const status = computed(() => invoiceStateInfo(invoice.value ?? {}));
+const paid = computed(() => !!invoice.value && isPaid(invoice.value));
+const canceled = computed(() => invoice.value?.state === "canceled" || invoice.value?.status === "CANCELED");
+// O cadastro no Asaas é do dono da conta; quem só cuida do financeiro depende da resposta do PIX.
+const needsProfile = computed(() => {
+  const user = authStore.user as { id?: number; asaas_costumer?: string | null } | null;
+  const payerId = invoice.value?.account?.id;
+  if (payerId && user?.id !== payerId) return false;
+  return !user?.asaas_costumer;
 });
 
 const whatsappUrl = computed(() => {
@@ -311,7 +342,7 @@ const loadInvoice = async () => {
 };
 
 const loadPix = async () => {
-  if (!invoice.value || paid.value || !hasCustomer.value) return;
+  if (!invoice.value || paid.value || canceled.value || needsProfile.value) return;
 
   pixLoading.value = true;
   pixError.value = null;
@@ -330,7 +361,7 @@ const startPolling = () => {
   pollTimer = setInterval(async () => {
     try {
       const fresh = await Invoices.show(String(route.params.id));
-      if (isInvoicePaid(fresh.status)) {
+      if (isPaid(fresh)) {
         invoice.value = fresh;
         stopPolling();
         toast.success("Pagamento confirmado", { description: "Obrigado! Sua fatura foi paga." });

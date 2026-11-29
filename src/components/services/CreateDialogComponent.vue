@@ -21,7 +21,47 @@
           </div>
 
           <NumberField
-            :model-value="form.price_user_project"
+            id="monthly_fee"
+            class="grid grid-cols-2 items-center gap-4 my-2"
+            :step="0.01"
+            :min="0"
+            :format-options="{
+              style: 'currency',
+              currency: 'BRL',
+              minimumFractionDigits: 2
+            }"
+            v-model="form.monthly_fee"
+          >
+            <Label for="monthly_fee" class="mb-2">Valor fixo sugerido (R$)</Label>
+            <NumberFieldContent>
+              <NumberFieldDecrement />
+              <NumberFieldInput />
+              <NumberFieldIncrement />
+            </NumberFieldContent>
+          </NumberField>
+
+          <NumberField
+            id="included_usage"
+            class="grid grid-cols-2 items-center gap-4 my-2"
+            :step="0.01"
+            :min="0"
+            :format-options="{
+              style: 'currency',
+              currency: 'BRL',
+              minimumFractionDigits: 2
+            }"
+            v-model="form.included_usage"
+          >
+            <Label for="included_usage" class="mb-2">Franquia sugerida (R$)</Label>
+            <NumberFieldContent>
+              <NumberFieldDecrement />
+              <NumberFieldInput />
+              <NumberFieldIncrement />
+            </NumberFieldContent>
+          </NumberField>
+          <p class="-mt-2 text-xs text-muted-foreground">Preenchem o contrato quando este plano é escolhido para uma conta.</p>
+
+          <NumberField
             class="grid grid-cols-2 items-center gap-4 my-2"
             id="price_user_project"
             :step="0.01"
@@ -191,6 +231,8 @@ const isDialog = ref(false);
 const form = ref({
   name: '',
   is_active: 1,
+  monthly_fee: 0,
+  included_usage: 0,
   price_project: 0,
   price_user_project: 0,
   price_ai_token: 0,
@@ -208,7 +250,7 @@ const onSubmit = async () => {
     await props.reload();
     isDialog.value = false;
     toast("Sucesso", { description: "Serviço salvo com sucesso." });
-  } catch (error) {
+  } catch (error: any) {
     toast.error("Ops!", { description: error.response.data.message, duration: 3000 });
   }
 
@@ -219,6 +261,8 @@ const openDialog = async () => {
   form.value = {
     name: '',
     is_active: 1,
+    monthly_fee: 0,
+    included_usage: 0,
     price_user_project: 0,
     price_project: 0,
     price_ai_token: 0,
