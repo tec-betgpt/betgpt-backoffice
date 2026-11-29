@@ -50,9 +50,8 @@ export function useNavAccess() {
     if (item.when && !item.when(ctx.value)) return false;
 
     if (!item.perm && !item.roles) return true;
-    return Boolean(
-      (item.perm && allowedByPermission(item.perm, area)) || (item.roles && hasRole(item.roles)),
-    );
+    const byPermission = item.perm && (item.anyProject ? hasPermission(item.perm) : allowedByPermission(item.perm, area));
+    return Boolean(byPermission || (item.roles && hasRole(item.roles)));
   };
 
   const resolveTo = (item: NavItem) => (typeof item.to === "function" ? item.to(ctx.value) : item.to);
@@ -66,5 +65,5 @@ export function useNavAccess() {
       }))
       .filter((g) => g.items.length > 0);
 
-  return { isMember, ctx, canSee, resolveTo, visibleGroups, hasRole };
+  return { isMember, ctx, canSee, resolveTo, visibleGroups, hasRole, hasPermission };
 }

@@ -1170,6 +1170,7 @@ watch(
       return;
     }
 
+    const required = route.meta.permissions as string | string[] | undefined;
     const is = authStore.user?.roles
       .filter(
         (role: any) =>
@@ -1177,9 +1178,7 @@ watch(
       )
       .some(
         (role: any) =>
-          route.meta.permissions?.includes?.(
-            role.permissions.map((p: any) => p.name),
-          ) ?? true,
+          !required || role.permissions.some((p: any) => required.includes(p.name)),
       );
 
     const hasAccess = authStore.user?.access_type === "member" || is;

@@ -68,6 +68,9 @@ import { WEBHOOK_INSPECTOR_ROLES } from "@/services/webhookInspector";
 
 export type Area = "admin" | "workspace" | "account";
 
+/** Ver as faturas da conta, em qualquer projeto dela. */
+export const INVOICES_PERMISSION = "access-to-invoices";
+
 export interface NavItem {
   id: string;
   label: string;
@@ -77,6 +80,8 @@ export interface NavItem {
   perm?: string[];
   /** Alternativa à permissão, para telas que hoje são liberadas por perfil. */
   roles?: string[];
+  /** A permissão vale em qualquer projeto, não só no aberto (telas da conta, como as faturas). */
+  anyProject?: boolean;
   /** Só aparece para membros da Elevate (marcado "Só Elevate" no workspace). */
   internal?: boolean;
   workspaceType?: "project" | "group";
@@ -311,8 +316,8 @@ export const WORKSPACE_NAV: NavGroup[] = [
     label: "Conta e cobrança",
     icon: Wallet,
     items: [
-      { id: "invoices", label: "Faturas", icon: ReceiptText, to: { name: "invoices.index" }, roles: ["member", "client-proprietor", "client-financial"], activeFor: ["invoices.show"] },
-      { id: "consumption", label: "Consumo", icon: Gauge, to: { name: "service-consumeds.index" }, roles: ["member", "client-proprietor", "client-financial"] },
+      { id: "invoices", label: "Faturas", icon: ReceiptText, to: { name: "invoices.index" }, perm: [INVOICES_PERMISSION], anyProject: true, activeFor: ["invoices.show"] },
+      { id: "consumption", label: "Consumo", icon: Gauge, to: { name: "service-consumeds.index" }, perm: [INVOICES_PERMISSION], anyProject: true },
     ],
   },
   {

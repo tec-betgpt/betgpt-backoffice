@@ -15,6 +15,8 @@ import { useRoute, RouterView } from "vue-router";
 import { useWorkspaceStore } from "@/stores/workspace";
 import { useMarketingApiKeysStore } from "@/stores/marketingApiKeys";
 import { resolveGroupIdFromWorkspaceKey } from "@/services/marketingApiKeys";
+import { useNavAccess } from "@/navigation/access";
+import { INVOICES_PERMISSION } from "@/navigation/registry";
 
 type NavItem = { title: string; route: string; icon: Component; show: boolean };
 type NavGroup = { title: string; items: NavItem[] };
@@ -22,6 +24,8 @@ type NavGroup = { title: string; items: NavItem[] };
 const route = useRoute();
 const workspaceStore = useWorkspaceStore();
 const marketingApiKeysStore = useMarketingApiKeysStore();
+const { hasPermission } = useNavAccess();
+const canSeeInvoices = computed(() => hasPermission([INVOICES_PERMISSION]));
 
 // Capability administrativa (dono do grupo ou `manage-marketing-api-keys`)
 // sobre o workspace atualmente selecionado.
@@ -45,8 +49,8 @@ const navGroups = computed<NavGroup[]>(() =>
     {
       title: "Cobrança",
       items: [
-        { title: "Faturas", route: "invoices.index", icon: ReceiptTextIcon, show: true },
-        { title: "Consumo", route: "service-consumeds.index", icon: GaugeIcon, show: true },
+        { title: "Faturas", route: "invoices.index", icon: ReceiptTextIcon, show: canSeeInvoices.value },
+        { title: "Consumo", route: "service-consumeds.index", icon: GaugeIcon, show: canSeeInvoices.value },
       ],
     },
     {

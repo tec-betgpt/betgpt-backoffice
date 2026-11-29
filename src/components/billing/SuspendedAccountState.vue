@@ -6,23 +6,32 @@
       </span>
       <h2 class="text-xl font-semibold tracking-tight">Conta suspensa</h2>
       <p class="text-sm text-muted-foreground">Esta conta está suspensa por falta de pagamento.</p>
-      <Button as-child class="mt-1">
-        <router-link :to="{ name: 'invoices.index' }">
-          <ReceiptText />
-          Ver faturas
-        </router-link>
-      </Button>
-      <p class="text-xs text-muted-foreground">Se não é você quem paga, fale com o dono da conta.</p>
-      <InvoiceDueNoticeComponent class="mt-4 w-full text-left" @released="suspension.clear()" />
+      <template v-if="canSeeInvoices">
+        <Button as-child class="mt-1">
+          <router-link :to="{ name: 'invoices.index' }">
+            <ReceiptText />
+            Ver faturas
+          </router-link>
+        </Button>
+        <InvoiceDueNoticeComponent class="mt-4 w-full text-left" @released="suspension.clear()" />
+      </template>
+      <p v-else class="text-xs text-muted-foreground">
+        Fale com o proprietário, o administrador ou o financeiro da conta para regularizar.
+      </p>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 import { Lock, ReceiptText } from "lucide-vue-next";
 import { Button } from "@/components/ui/button";
 import InvoiceDueNoticeComponent from "@/components/invoices/InvoiceDueNoticeComponent.vue";
 import { useBillingSuspensionStore } from "@/stores/billingSuspension";
+import { useNavAccess } from "@/navigation/access";
+import { INVOICES_PERMISSION } from "@/navigation/registry";
 
 const suspension = useBillingSuspensionStore();
+const { hasPermission } = useNavAccess();
+const canSeeInvoices = computed(() => hasPermission([INVOICES_PERMISSION]));
 </script>
