@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   dueNoticeState,
   formatDueDistance,
+  invoiceStateInfo,
   invoiceStatusInfo,
+  isInvoiceOverdue,
+  isInvoicePaid,
+  isInvoiceSettled,
+  overdueLabel,
 } from "@/lib/invoiceStatus";
 
 const NOW = new Date("2026-11-24T15:00:00-03:00");
@@ -58,5 +63,41 @@ describe("invoiceStatusInfo", () => {
       tone: "amber",
     });
     expect(invoiceStatusInfo({ status: "PENDING", due_at: "2026-11-24T00:00:00-03:00" }, NOW).label).toBe("Vencida");
+  });
+});
+
+describe("invoiceStateInfo", () => {
+  it("usa a situação derivada pela API", () => {
+    expect(invoiceStateInfo({ state: "open", status: "PENDING" }, NOW)).toEqual({ label: "Em aberto", tone: "amber" });
+    expect(invoiceStateInfo({ state: "overdue" }, NOW)).toEqual({ label: "Vencida", tone: "red" });
+    expect(invoiceStateInfo({ state: "paid", status: "PAID_MANUALLY" }, NOW)).toEqual({ label: "Paga", tone: "green" });
+    expect(invoiceStateInfo({ state: "canceled" }, NOW)).toEqual({ label: "Cancelada", tone: "muted" });
+  });
+
+  it("sem state, cai no status do Asaas", () => {
+    expect(invoiceStateInfo({ status: "RECEIVED" }, NOW).label).toBe("Paga");
+    expect(invoiceStateInfo({ status: "CANCELED" }, NOW).label).toBe("Cancelada");
+  });
+
+  it("baixa manual conta como paga e cancelada como encerrada", () => {
+    expect(isInvoicePaid("PAID_MANUALLY")).toBe(true);
+    expect(isInvoiceSettled({ state: "canceled" })).toBe(true);
+    expect(isInvoiceSettled({ state: "overdue", status: "OVERDUE" })).toBe(false);
+    expect(isInvoiceSettled({ status: "CANCELED" })).toBe(true);
+  });
+
+  it("descreve os dias de atraso", () => {
+    expect(overdueLabel(1)).toBe("há 1 dia");
+    expect(overdueLabel(5)).toBe("há 5 dias");
+    expect(overdueLabel(0)).toBeNull();
+  });
+});
+
+describe("vencimento só com data", () => {
+  it("vale até o fim do dia do vencimento", () => {
+    const morning = new Date(2026, 10, 24, 9);
+    expect(isInvoiceOverdue({ status: "PENDING", due_at: "2026-11-24" }, morning)).toBe(false);
+    expect(isInvoiceOverdue({ status: "PENDING", due_at: "2026-11-23" }, morning)).toBe(true);
+    expect(dueNoticeState("2026-11-24", morning)).toEqual({ overdue: false, distance: "14 horas 59 minutos" });
   });
 });

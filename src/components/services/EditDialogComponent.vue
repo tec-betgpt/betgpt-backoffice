@@ -20,7 +20,47 @@
           </div>
 
           <NumberField
-            :model-value="form.price_user_project"
+            id="monthly_fee"
+            class="grid grid-cols-2 items-center gap-4 my-2"
+            :step="0.01"
+            :min="0"
+            :format-options="{
+              style: 'currency',
+              currency: 'BRL',
+              minimumFractionDigits: 2
+            }"
+            v-model="form.monthly_fee"
+          >
+            <Label for="monthly_fee" class="mb-2">Valor fixo sugerido (R$)</Label>
+            <NumberFieldContent>
+              <NumberFieldDecrement />
+              <NumberFieldInput />
+              <NumberFieldIncrement />
+            </NumberFieldContent>
+          </NumberField>
+
+          <NumberField
+            id="included_usage"
+            class="grid grid-cols-2 items-center gap-4 my-2"
+            :step="0.01"
+            :min="0"
+            :format-options="{
+              style: 'currency',
+              currency: 'BRL',
+              minimumFractionDigits: 2
+            }"
+            v-model="form.included_usage"
+          >
+            <Label for="included_usage" class="mb-2">Franquia sugerida (R$)</Label>
+            <NumberFieldContent>
+              <NumberFieldDecrement />
+              <NumberFieldInput />
+              <NumberFieldIncrement />
+            </NumberFieldContent>
+          </NumberField>
+          <p class="-mt-2 text-xs text-muted-foreground">Preenchem o contrato quando este plano é escolhido para uma conta.</p>
+
+          <NumberField
             class="grid grid-cols-2 items-center gap-4 my-2"
             id="price_user_project"
             :step="0.01"
@@ -197,6 +237,8 @@ const isDialog = ref(false);
 const form = ref({
   name: '',
   is_active: 1,
+  monthly_fee: 0,
+  included_usage: 0,
   price_project: 0,
   price_user_project: 0,
   price_ai_token: 0,
@@ -225,7 +267,12 @@ const show = async () => {
   isLoading.value.show = true
 
   try {
-    form.value = await Services.show(props.row.id)
+    const service = await Services.show(props.row.id)
+    form.value = {
+      ...service,
+      monthly_fee: Number(service.monthly_fee ?? 0),
+      included_usage: Number(service.included_usage ?? 0),
+    }
   } catch (e) {
     console.error(e)
   }

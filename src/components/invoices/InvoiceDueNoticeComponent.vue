@@ -8,20 +8,22 @@
     </div>
     <div class="min-w-0 flex-1">
       <AlertTitle class="font-medium text-amber-700 dark:text-amber-400">
-        {{ notice.overdue ? "Mensalidade vencida" : "Mensalidade próxima do vencimento" }}
+        {{ notice.overdue ? "Fatura vencida" : "Fatura próxima do vencimento" }}
       </AlertTitle>
       <AlertDescription class="text-amber-600 dark:text-amber-300">
         <div class="flex flex-col gap-3">
           <div class="flex items-center gap-2">
             <Clock class="size-4 shrink-0" />
-            <span v-if="notice.overdue">Sua mensalidade venceu há <strong>{{ notice.distance }}</strong></span>
-            <span v-else>Sua mensalidade vence em <strong>{{ notice.distance }}</strong></span>
+            <span v-if="notice.overdue">Sua fatura venceu há <strong>{{ notice.distance }}</strong></span>
+            <span v-else>Sua fatura vence em <strong>{{ notice.distance }}</strong></span>
           </div>
           <p class="text-sm opacity-80">
             {{
               suspended
                 ? "Seu acesso está suspenso até a regularização do pagamento."
-                : "Após o vencimento, seu acesso será suspenso até a regularização do pagamento."
+                : invoice.trust_released_at
+                  ? "Acesso liberado na confiança por 3 dias. Pague a fatura para não ser suspenso de novo."
+                  : "Sem pagamento até 7 dias após o vencimento, o acesso é suspenso até a regularização."
             }}
           </p>
           <div class="flex flex-wrap gap-2 pt-1">
@@ -64,23 +66,32 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import Invoices from "@/services/invoices";
 import { useAuthStore } from "@/stores/auth";
-import { dueNoticeState } from "@/lib/invoiceStatus";
-import type { Invoice } from "@/contracts/invoice";
+import { useWorkspaceStore } from "@/stores/workspace";
+import { dueNoticeState, isInvoiceSettled } from "@/lib/invoiceStatus";
+import { isWorkspaceSuspended } from "@/lib/billingSuspension";
+import type { ClientInvoice } from "@/services/billing";
 
 const emit = defineEmits<{ released: [] }>();
 
 const authStore = useAuthStore();
-const invoice = ref<Invoice | null>(null);
+const workspace = useWorkspaceStore();
+const invoice = ref<ClientInvoice | null>(null);
 const releasing = ref(false);
 const now = ref(new Date());
 let timer: ReturnType<typeof setInterval> | undefined;
 
 const suspended = computed(() => {
-  const user = authStore.user as { is_available?: boolean | number } | null;
-  return !!user && !user.is_available;
+  const user = authStore.user as { is_available?: boolean | number; group_projects?: any[] } | null;
+  if (!user) return false;
+  return !user.is_available || isWorkspaceSuspended(workspace.activeGroupProject, user.group_projects);
 });
 
-const notice = computed(() => dueNoticeState(invoice.value?.due_at, now.value));
+const notice = computed(() => {
+  if (!invoice.value || isInvoiceSettled(invoice.value)) return null;
+  const state = dueNoticeState(invoice.value.due_at, now.value);
+  if (state && invoice.value.state === "overdue") return { ...state, overdue: true };
+  return state;
+});
 
 const load = async () => {
   try {

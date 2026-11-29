@@ -103,6 +103,7 @@ export interface NavContext {
 
 const LEADS = ["member-proprietor", "member-admin", "member-developer"];
 const TECH_LEADS = ["member-proprietor", "member-developer"];
+const BILLING_PERMS = ["access-to-subscribers", "access-to-services"];
 
 export const ADMIN_NAV: NavGroup[] = [
   {
@@ -116,7 +117,8 @@ export const ADMIN_NAV: NavGroup[] = [
     label: "Contas",
     icon: Landmark,
     items: [
-      { id: "subscribers", label: "Assinantes", icon: UserCheck, to: { name: "subscribers" }, perm: ["access-to-subscribers"], roles: LEADS },
+      { id: "subscribers", label: "Contas e cobrança", icon: UserCheck, to: { name: "subscribers" }, perm: BILLING_PERMS },
+      { id: "billing-invoices", label: "Faturas", icon: ReceiptText, to: { name: "billing.invoices" }, perm: BILLING_PERMS, activeFor: ["billing.invoice"] },
       { id: "projects", label: "Projetos", icon: Building2, to: { name: "projects" }, perm: ["view-projects", "access-to-project-groups"] },
       { id: "services", label: "Planos e serviços", icon: Briefcase, to: { name: "services" }, perm: ["access-to-services"], roles: LEADS },
     ],

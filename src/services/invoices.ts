@@ -1,10 +1,19 @@
 import api from './base';
+import type { ClientInvoice } from './billing';
+
+export interface ClientInvoicePage {
+  data: ClientInvoice[]
+  current_page: number
+  last_page: number
+  per_page: number
+  total: number
+}
 
 export default {
   /**
    * GET /v1/invoices
    */
-  async index(params = {}) {
+  async index(params = {}): Promise<ClientInvoicePage> {
     const { data } = await api.get('/invoices', { params })
     return data
   },
@@ -12,9 +21,9 @@ export default {
   /**
    * GET /v1/invoices/:id
    */
-  async show(id: number | string) {
+  async show(id: number | string): Promise<ClientInvoice> {
     const { data } = await api.get(`/invoices/${id}`)
-    return data
+    return data?.data && !data.id ? data.data : data
   },
 
   /**

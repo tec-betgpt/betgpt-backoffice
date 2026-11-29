@@ -2,7 +2,7 @@
   <div class="space-y-6">
     <SettingsHeader
       title="Faturas"
-      description="Suas faturas, com status e pagamento."
+      description="Suas faturas, com vencimento e pagamento."
     />
 
     <div v-if="isLoading" class="flex justify-end mb-2">
@@ -26,28 +26,47 @@
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead v-if="invoicesColumnVisibility.nome !== false">Nome</TableHead>
+            <TableHead v-if="invoicesColumnVisibility.nome !== false">Fatura</TableHead>
             <TableHead v-if="invoicesColumnVisibility.periodo !== false">Período</TableHead>
+            <TableHead v-if="invoicesColumnVisibility.vencimento !== false">Vencimento</TableHead>
             <TableHead v-if="invoicesColumnVisibility.valor !== false" class="text-right">Valor</TableHead>
-            <TableHead v-if="invoicesColumnVisibility.status !== false">Status</TableHead>
+            <TableHead v-if="invoicesColumnVisibility.status !== false">Situação</TableHead>
             <TableHead v-if="invoicesColumnVisibility.acoes !== false" class="text-right">Ações</TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody v-if="services && services.data && services.data.length > 0">
-          <TableRow v-for="row in services.data" :key="row.id">
-            <TableCell v-if="invoicesColumnVisibility.nome !== false">{{ row.name }}</TableCell>
-            <TableCell v-if="invoicesColumnVisibility.periodo !== false">{{ formatDate(row.period_started_at) }} - {{ formatDate(row.period_ended_at) }}</TableCell>
-            <TableCell v-if="invoicesColumnVisibility.valor !== false" class="text-right">{{ currencyFilter(row.amount) }}</TableCell>
+        <TableBody v-if="invoices.length > 0">
+          <TableRow v-for="row in invoices" :key="row.id">
+            <TableCell v-if="invoicesColumnVisibility.nome !== false">
+              <div>{{ row.name }}</div>
+              <div v-if="row.account" class="text-xs text-muted-foreground">{{ row.account.name }}</div>
+            </TableCell>
+            <TableCell v-if="invoicesColumnVisibility.periodo !== false" class="whitespace-nowrap">
+              <template v-if="row.period_started_at">
+                {{ formatDate(row.period_started_at) }} a {{ formatDate(row.period_ended_at) }}
+              </template>
+              <span v-else class="text-muted-foreground">—</span>
+            </TableCell>
+            <TableCell v-if="invoicesColumnVisibility.vencimento !== false" class="whitespace-nowrap">
+              {{ formatDate(row.due_at) }}
+            </TableCell>
+            <TableCell v-if="invoicesColumnVisibility.valor !== false" class="text-right tabular-nums">
+              {{ formatMoney(row.amount) }}
+            </TableCell>
             <TableCell v-if="invoicesColumnVisibility.status !== false">
-              <Badge variant="outline" :class="INVOICE_STATUS_CLASSES[invoiceStatusInfo(row).tone]">
-                {{ invoiceStatusInfo(row).label }}
-              </Badge>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <Badge variant="outline" :class="INVOICE_STATUS_CLASSES[invoiceStateInfo(row).tone]">
+                  {{ invoiceStateInfo(row).label }}
+                </Badge>
+                <span v-if="row.state === 'overdue' && overdueLabel(row.days_overdue)" class="text-xs text-red-600 dark:text-red-400">
+                  {{ overdueLabel(row.days_overdue) }}
+                </span>
+              </div>
             </TableCell>
             <TableCell v-if="invoicesColumnVisibility.acoes !== false" class="flex items-center justify-end space-x-2">
               <ShowComponent :row="row" />
               <Button variant="outline" size="sm" as-child>
                 <router-link :to="{ name: 'invoices.show', params: { id: row.id } }">
-                  {{ isInvoicePaid(row.status) ? "Ver fatura" : "Pagar" }}
+                  {{ isInvoiceSettled(row) ? "Ver fatura" : "Pagar" }}
                 </router-link>
               </Button>
             </TableCell>
@@ -75,17 +94,19 @@ import Invoices from "@/services/invoices";
 import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
 import CustomPagination from "@/components/custom/CustomPagination.vue";
 import ShowComponent from "@/components/invoices/ShowComponent.vue";
-import currencyFilter from "@/filters/currencyFilter";
 import ColumnVisibilityToggle from "@/components/custom/ColumnVisibilityToggle.vue";
 import SettingsHeader from "@/views/configurations/components/SettingsHeader.vue";
-import { INVOICE_STATUS_CLASSES, invoiceStatusInfo, isInvoicePaid } from "@/lib/invoiceStatus";
+import { INVOICE_STATUS_CLASSES, invoiceStateInfo, isInvoiceSettled, overdueLabel } from "@/lib/invoiceStatus";
+import { formatDate, formatMoney } from "@/lib/billing";
+import type { ClientInvoice } from "@/services/billing";
 
 
 const loadingColumns = [
-  { id: "nome", label: "Nome" },
+  { id: "nome", label: "Fatura" },
   { id: "periodo", label: "Período" },
+  { id: "vencimento", label: "Vencimento" },
   { id: "valor", label: "Valor" },
-  { id: "status", label: "Status" },
+  { id: "status", label: "Situação" },
   { id: "acoes", label: "Ações" },
 ];
 const loadingColumnVisibility = ref<Record<string, boolean>>({});
@@ -94,10 +115,11 @@ const visibleLoadingColumns = computed(() =>
 );
 
 const invoicesColumns = [
-  { id: "nome", label: "Nome" },
+  { id: "nome", label: "Fatura" },
   { id: "periodo", label: "Período" },
+  { id: "vencimento", label: "Vencimento" },
   { id: "valor", label: "Valor" },
-  { id: "status", label: "Status" },
+  { id: "status", label: "Situação" },
   { id: "acoes", label: "Ações" },
 ];
 const invoicesColumnVisibility = ref<Record<string, boolean>>({});
@@ -105,7 +127,7 @@ const visibleInvoicesColumns = computed(() =>
   invoicesColumns.filter((c) => invoicesColumnVisibility.value[c.id] !== false)
 );
 
-const services = ref<any>(null);
+const invoices = ref<ClientInvoice[]>([]);
 const isLoading = ref(true);
 const currentPage = ref(1);
 const perPage = ref(15);
@@ -124,7 +146,7 @@ const fetchInvoices = async (page = 1) => {
       per_page: perPage.value
     });
 
-    services.value = response;
+    invoices.value = response.data ?? [];
     currentPage.value = response.current_page;
     pages.value = {
       current: response.current_page,
@@ -136,12 +158,6 @@ const fetchInvoices = async (page = 1) => {
   }
 
   isLoading.value = false;
-};
-
-const formatDate = (dateString: string) => {
-  if (!dateString) return '';
-  const date = new Date(dateString);
-  return date.toLocaleDateString('pt-BR', { timeZone: 'UTC' });
 };
 
 onMounted(async () => {

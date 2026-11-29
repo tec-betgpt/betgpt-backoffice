@@ -348,6 +348,7 @@ import {
   Square,
   LucideLockOpen,
   LucideUserCheck,
+  ReceiptText,
   ChartArea,
   ChartBarBig,
   ChartNoAxesColumnIncreasing,
@@ -844,14 +845,16 @@ const navMenu = computed(() => {
           show: canAccess("access-to-permissions"),
         },
         {
-          name: "Assinantes",
+          name: "Contas e cobrança",
           url: { name: "subscribers" },
           icon: LucideUserCheck,
-          show:
-            hasRole("member-proprietor") ||
-            hasRole("member-admin") ||
-            hasRole("member-developer") ||
-            canAccess("access-to-subscribers"),
+          show: canAccess("access-to-subscribers") || canAccess("access-to-services"),
+        },
+        {
+          name: "Faturas",
+          url: { name: "billing.invoices" },
+          icon: ReceiptText,
+          show: canAccess("access-to-subscribers") || canAccess("access-to-services"),
         },
         {
           name: "Serviços",

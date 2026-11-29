@@ -26,4 +26,5 @@ export interface WorkspaceFilterItem {
   logo: string | null
   name: string
   type: "group" | "project"
+  billing_suspended?: boolean
 }
