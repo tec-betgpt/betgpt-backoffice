@@ -39,7 +39,17 @@
               </TableCell>
               <TableCell><Badge variant="outline">{{ eventTypeLabel(event.event_type) }}</Badge></TableCell>
               <TableCell class="max-w-56 truncate" :title="event.contact || undefined">{{ event.contact || "—" }}</TableCell>
-              <TableCell>{{ event.player_id || "—" }}</TableCell>
+              <TableCell>
+                <RouterLink
+                  v-if="event.player_id"
+                  :to="{ name: 'clients.show', params: { id: String(event.player_id) } }"
+                  class="font-mono text-xs text-primary hover:underline"
+                  :title="`Jogador #${event.player_id}`"
+                >
+                  {{ event.player_external_id || `#${event.player_id}` }}
+                </RouterLink>
+                <span v-else>—</span>
+              </TableCell>
               <TableCell class="whitespace-nowrap text-xs text-muted-foreground">{{ formatDateTime(event.occurred_at) }}</TableCell>
             </TableRow>
           </TableBody>
@@ -65,6 +75,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { RouterLink } from "vue-router";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

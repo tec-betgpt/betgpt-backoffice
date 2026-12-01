@@ -82,6 +82,7 @@ export type CampaignMonitorEventItem = {
   channel: MarketingChannel;
   contact: string | null;
   player_id: number | null;
+  player_external_id?: string | null;
   occurred_at: string | null;
 };
 

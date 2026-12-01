@@ -102,7 +102,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, watch } from "vue";
 import {
   AlertCircle,
   CalendarDays,
@@ -167,6 +167,14 @@ const groupedEvents = computed<TimelineGroup[]>(() => {
     items,
   }));
 });
+
+watch(
+  () => [props.contact, props.projectId] as const,
+  ([contact, projectId]) => {
+    if (contact && projectId > 0) load(false).catch(() => undefined);
+  },
+  { immediate: true },
+);
 
 function load(append: boolean) {
   return store.fetchContactTimeline(
