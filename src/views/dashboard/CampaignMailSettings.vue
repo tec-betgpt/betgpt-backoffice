@@ -1,9 +1,9 @@
 <template>
   <div class="space-y-6 p-10 max-[450px]:p-2 pb-16 w-full">
     <div>
-      <h1 class="text-2xl font-semibold">E-mail SMTP (Campanhas)</h1>
+      <h1 class="text-2xl font-semibold">E-mail de campanhas</h1>
       <p class="mt-1 text-sm text-muted-foreground">
-        Configuração global Elevate para disparo de campanhas por e-mail.
+        Servidor de envio da Elevate, usado pelas campanhas de e-mail de todas as contas.
       </p>
     </div>
 

@@ -807,6 +807,15 @@ const navMenu = computed(() => {
             hasRole("member-developer"),
         },
         {
+          name: "E-mail de campanhas",
+          url: { name: "campaign-mail-settings" },
+          icon: Mail,
+          show:
+            hasRole("member-proprietor") ||
+            hasRole("member-admin") ||
+            hasRole("member-developer"),
+        },
+        {
           name: "Controlador IA",
           url: { name: "ai-controller" },
           icon: SlidersHorizontal,

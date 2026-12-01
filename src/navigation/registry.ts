@@ -167,6 +167,14 @@ export const ADMIN_NAV: NavGroup[] = [
       { id: "user-logins", label: "Histórico de acesso", icon: History, to: { name: "user-logins" }, roles: LEADS },
     ],
   },
+  {
+    id: "plataforma",
+    label: "Plataforma",
+    icon: ServerCog,
+    items: [
+      { id: "campaign-mail", label: "E-mail de campanhas", icon: Mail, to: { name: "campaign-mail-settings" }, roles: LEADS },
+    ],
+  },
 ];
 
 export const WORKSPACE_NAV: NavGroup[] = [
