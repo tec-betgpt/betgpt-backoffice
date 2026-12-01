@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import routes from "./marketing";
+import { areaOfRoute } from "@/navigation/registry";
 
 const children = (routes as any)[0].children;
 
@@ -41,13 +42,14 @@ describe("marketing routes", () => {
     }
   });
 
-  it("redireciona monitor e SMTP legados", () => {
+  it("redireciona o monitor legado e libera o SMTP por perfil", () => {
     expect(children.find((item: any) => item.path === "monitor/de-campanha").redirect).toEqual({
       name: "campaign-drafts.index",
     });
-    expect(children.find((item: any) => item.path === "campaign-mail-settings").redirect).toEqual({
-      name: "marketing.emails",
-      query: { tab: "smtp" },
-    });
+    const smtp = children.find((item: any) => item.path === "campaign-mail-settings");
+    expect(smtp.redirect).toBeUndefined();
+    expect(smtp.meta.anyRole).toEqual(["member-proprietor", "member-admin", "member-developer"]);
+    expect(areaOfRoute("campaign-mail-settings")).toBe("admin");
+    expect(areaOfRoute("marketing.emails")).toBe("workspace");
   });
 });

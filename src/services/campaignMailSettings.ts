@@ -1,5 +1,8 @@
 import api from "./base.js";
 
+// Mesmos perfis que a API aceita em /campaign-mail-settings.
+export const CAMPAIGN_MAIL_ROLES = ["member-proprietor", "member-admin", "member-developer"];
+
 export type CampaignMailSettings = {
   is_enabled: boolean;
   host: string | null;

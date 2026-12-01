@@ -10,6 +10,8 @@ import PopupsPage from "@/views/dashboard/marketing/PopupsPage.vue";
 import CallcenterPage from "@/views/dashboard/marketing/CallcenterPage.vue";
 import WhatsappPage from "@/views/dashboard/marketing/WhatsappPage.vue";
 import RcsPage from "@/views/dashboard/marketing/RcsPage.vue";
+import CampaignMailSettings from "@/views/dashboard/CampaignMailSettings.vue";
+import { CAMPAIGN_MAIL_ROLES } from "@/services/campaignMailSettings";
 
 const marketingMeta = {
   layout: DefaultLayout,
@@ -90,8 +92,8 @@ export default [
       {
         path: "campaign-mail-settings",
         name: "campaign-mail-settings",
-        redirect: { name: "marketing.emails", query: { tab: "smtp" } },
-        meta: { ...marketingMeta, title: "E-mail SMTP (Campanhas)" },
+        component: CampaignMailSettings,
+        meta: { ...marketingMeta, anyRole: CAMPAIGN_MAIL_ROLES, title: "E-mail de campanhas" },
       },
     ],
   },
