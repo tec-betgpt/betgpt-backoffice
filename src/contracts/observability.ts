@@ -29,6 +29,7 @@ export interface CanonicalEvent {
   };
   correlation_id: string | null;
   causation_id: string | null;
+  campaign_name?: string | null;
   dedup_key?: string | null;
   created_at?: string;
   updated_at?: string;

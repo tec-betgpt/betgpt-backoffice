@@ -55,6 +55,9 @@
                 >
                   {{ campaignRef(event) }}
                 </span>
+                <span v-if="depositValue(event)" class="text-xs font-medium">
+                  {{ depositValue(event) }}
+                </span>
               </div>
 
               <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -110,6 +113,8 @@ import {
   Flag,
   Hash,
   Loader2,
+  LogIn,
+  MailOpen,
   MousePointerClick,
   Play,
   Send,
@@ -175,9 +180,28 @@ function load(append: boolean) {
   );
 }
 
+// Eventos de e-mail e conversões atribuídas, que não são tipos de webhook.
+const EXTRA_EVENTS: Record<string, { label: string; icon: typeof AlertCircle; class: string }> = {
+  "email.sent": { label: "E-mail enviado", icon: Send, class: "bg-indigo-500/10 text-indigo-600 border-indigo-200" },
+  "email.delivered": { label: "E-mail entregue", icon: CheckCheck, class: "bg-emerald-500/10 text-emerald-600 border-emerald-200" },
+  "email.opened": { label: "Abriu o e-mail", icon: MailOpen, class: "bg-sky-500/10 text-sky-600 border-sky-200" },
+  "email.bounced": { label: "E-mail não entregue", icon: AlertCircle, class: "bg-red-500/10 text-red-600 border-red-200" },
+  "conversion.login": { label: "Entrou na plataforma", icon: LogIn, class: "bg-teal-500/10 text-teal-600 border-teal-200" },
+  "conversion.deposit_generated": { label: "Gerou um Pix", icon: TrendingUp, class: "bg-amber-500/10 text-amber-600 border-amber-200" },
+  "conversion.deposit_approved": { label: "Pix aprovado", icon: TrendingUp, class: "bg-teal-500/10 text-teal-600 border-teal-200" },
+};
+
 function labelFor(eventType: string) {
+  if (EXTRA_EVENTS[eventType]) return EXTRA_EVENTS[eventType].label;
+  if (eventType === "link.clicked") return "Clicou no link";
   if (isEventType(eventType)) return EVENT_TYPE_LABELS[eventType];
   return humanizeEventType(eventType);
+}
+
+function depositValue(event: CanonicalEvent) {
+  const cents = event.data?.value;
+  if (!String(event.event_type).startsWith("conversion.deposit") || typeof cents !== "number") return null;
+  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
 }
 
 function humanizeEventType(value: string) {
@@ -191,6 +215,7 @@ function badgeVariantFor(eventType: string) {
 }
 
 function campaignRef(event: CanonicalEvent) {
+  if (event.campaign_name) return `Campanha ${event.campaign_name}`;
   const ref = event.references_data?.campaign_id;
   return ref ? `Campanha ${ref}` : null;
 }
@@ -201,6 +226,7 @@ function statusLabel(event: CanonicalEvent) {
 }
 
 function iconMeta(eventType: string) {
+  if (EXTRA_EVENTS[eventType]) return EXTRA_EVENTS[eventType];
   if (!isEventType(eventType)) {
     return { icon: AlertCircle, class: "bg-muted text-muted-foreground border-border" };
   }
