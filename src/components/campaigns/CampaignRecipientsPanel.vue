@@ -128,7 +128,16 @@
             <CustomTableEmpty v-else-if="store.recipients.length === 0" :colspan="visibleRecipientsColumns.length" title="Nenhum recipient encontrado" />
 
             <TableRow v-for="recipient in store.recipients" :key="recipient.id">
-              <TableCell v-if="recipientsColumnVisibility.playerId !== false" class="font-mono text-xs">{{ recipient.player_id || "—" }}</TableCell>
+              <TableCell v-if="recipientsColumnVisibility.playerId !== false" class="font-mono text-xs">
+                <RouterLink
+                  v-if="recipient.player_id"
+                  :to="{ name: 'clients.show', params: { id: String(recipient.player_id) } }"
+                  class="text-primary hover:underline"
+                >
+                  {{ recipient.player_id }}
+                </RouterLink>
+                <span v-else>—</span>
+              </TableCell>
               <TableCell v-if="recipientsColumnVisibility.phone !== false" class="font-mono text-xs">{{ recipient.phone || "—" }}</TableCell>
               <TableCell v-if="recipientsColumnVisibility.status !== false">
                 <RecipientStatusBadge :status="recipient.status" />
@@ -370,6 +379,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from "vue";
+import { RouterLink } from "vue-router";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
