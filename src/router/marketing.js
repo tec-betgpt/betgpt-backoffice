@@ -11,6 +11,7 @@ import CallcenterPage from "@/views/dashboard/marketing/CallcenterPage.vue";
 import WhatsappPage from "@/views/dashboard/marketing/WhatsappPage.vue";
 import RcsPage from "@/views/dashboard/marketing/RcsPage.vue";
 import CampaignMailSettings from "@/views/dashboard/CampaignMailSettings.vue";
+import ProjectMailSender from "@/views/dashboard/ProjectMailSender.vue";
 import { CAMPAIGN_MAIL_ROLES } from "@/services/campaignMailSettings";
 
 const marketingMeta = {
@@ -88,6 +89,12 @@ export default [
         name: "campaign-monitor",
         redirect: { name: "campaign-drafts.index" },
         meta: { ...marketingMeta, title: "Monitor de Campanha" },
+      },
+      {
+        path: "remetente",
+        name: "marketing.mail-sender",
+        component: ProjectMailSender,
+        meta: { ...marketingMeta, roles: "member|client", title: "Remetente de e-mail" },
       },
       {
         path: "campaign-mail-settings",

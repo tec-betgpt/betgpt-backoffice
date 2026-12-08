@@ -328,6 +328,7 @@ import {
   ChartNoAxesCombined,
   MailCheck,
   Mail,
+  AtSign,
   Album,
   SlidersHorizontal,
   View,
@@ -619,6 +620,14 @@ const navMenu = computed(() => {
           url: { name: "marketing.emails" },
           icon: Mail,
           show: canAccess("access-to-marketing"),
+        },
+        {
+          name: "Remetente de e-mail",
+          url: { name: "marketing.mail-sender" },
+          icon: AtSign,
+          show:
+            canAccess("access-to-marketing") &&
+            activeGroupProject.value?.type === "project",
         },
         {
           name: "Inbox",
