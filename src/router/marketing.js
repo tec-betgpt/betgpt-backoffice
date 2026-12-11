@@ -101,7 +101,7 @@ export default [
         path: "rastreamento",
         name: "marketing.site-tracking",
         component: SiteTrackingStatus,
-        meta: { ...marketingMeta, roles: "member|client", title: "Script de rastreamento" },
+        meta: { ...marketingMeta, roles: "member|client", title: "Pulse" },
       },
       {
         path: "campaign-mail-settings",
