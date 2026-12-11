@@ -20,6 +20,8 @@ export interface UserProjectGroup {
  */
 export interface WorkspaceFilterItem {
   id: string
+  /** Chave do workspace na URL (/w/{slug}); o `id` segue sendo o filtro da API. */
+  slug?: string | null
   project_id?: string
   is_selected: boolean
   label: string

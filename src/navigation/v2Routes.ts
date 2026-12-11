@@ -11,6 +11,7 @@ import { useWorkspaceStore } from "@/stores/workspace";
 import { useShellStore } from "@/stores/shell";
 import { canUseV2, switchUiVersion } from "@/navigation/uiVersion";
 import type { FixedFinanceScope } from "@/composables/useWorkspaceScope";
+import type { WorkspaceFilterItem } from "@/contracts/userProjectGroup";
 
 export const ADMIN_PREFIX = "/admin";
 export const WORKSPACE_PREFIX = "/w/:workspace";
@@ -167,10 +168,22 @@ function legacyPath(rest: unknown) {
   return path ? `/${path}` : "/home";
 }
 
+const urlKeyOf = (item: WorkspaceFilterItem) => item.slug || item.id;
+
+// Aceita o slug ou o id antigo (project_N / group_N), para links salvos continuarem valendo.
+const findWorkspace = (key: string) =>
+  useWorkspaceStore().group_projects.find((item) => item.slug === key || item.id === key);
+
+function toUrlKey(key: string): string {
+  const item = findWorkspace(key);
+  return item ? urlKeyOf(item) : key;
+}
+
 function activeWorkspaceKey(router: Router): string | null {
   const current = router.currentRoute.value.params.workspace;
   if (typeof current === "string" && current) return current;
-  return useWorkspaceStore().activeGroupProject?.id ?? null;
+  const active = useWorkspaceStore().activeGroupProject;
+  return active ? urlKeyOf(active) : null;
 }
 
 async function ensureWorkspaces() {
@@ -193,7 +206,9 @@ export function installV2Navigation(router: Router) {
   // Telas que navegam por nome a partir do Admin não sabem do :workspace.
   const fill = (to: RouteLocationRaw): RouteLocationRaw => {
     if (typeof to !== "object" || !("name" in to) || typeof to.name !== "string") return to;
-    if (!needsWorkspace.has(to.name) || (to.params as any)?.workspace) return to;
+    if (!needsWorkspace.has(to.name)) return to;
+    const given = (to.params as any)?.workspace;
+    if (typeof given === "string" && given) return { ...to, params: { ...to.params, workspace: toUrlKey(given) } };
     const workspace = activeWorkspaceKey(router);
     return workspace ? { ...to, params: { ...(to.params ?? {}), workspace } } : to;
   };
@@ -217,7 +232,8 @@ export function installV2Navigation(router: Router) {
     const workspace = useWorkspaceStore();
     const shell = useShellStore();
     const isMember = user.access_type === "member";
-    const fallbackKey = workspace.activeGroupProject?.id ?? workspace.group_projects[0]?.id ?? null;
+    const fallbackItem = workspace.activeGroupProject ?? workspace.group_projects[0] ?? null;
+    const fallbackKey = fallbackItem ? urlKeyOf(fallbackItem) : null;
 
     if (to.name === "home") {
       const wantsAdmin = isMember && shell.lastArea !== "workspace";
@@ -248,10 +264,13 @@ export function installV2Navigation(router: Router) {
 
     const key = to.params.workspace;
     if (typeof key === "string") {
-      const target = workspace.group_projects.find((item) => item.id === key);
+      const target = findWorkspace(key);
       if (!target) {
         if (!fallbackKey || fallbackKey === key) return { name: "home", replace: true };
         return { name: to.name as string, params: { ...to.params, workspace: fallbackKey }, query: to.query, replace: true };
+      }
+      if (urlKeyOf(target) !== key) {
+        return { name: to.name as string, params: { ...to.params, workspace: urlKeyOf(target) }, query: to.query, hash: to.hash, replace: true };
       }
       if (workspace.activeGroupProject?.id !== target.id) {
         await workspace.setActiveGroupProject(target);
