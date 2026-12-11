@@ -63,7 +63,7 @@
                     <FileChartColumn class="h-4 w-4 mr-1" />
                     XLS
                   </Button>
-                  <DestroyDialogComponent :destroy="destroy" :row="row" :reload="fetchReports" />
+                  <DestroyDialogComponent v-if="canDelete" :destroy="destroy" :row="row" :reload="fetchReports" />
                 </div>
               </TableCell>
             </TableRow>
@@ -97,6 +97,7 @@
 import { ref, computed, onMounted } from "vue";
 import { toast } from "vue-sonner";
 import ProtectionListReports from "@/services/protectionListReports";
+import { useAuthStore } from "@/stores/auth";
 import type { ProtectionListReport } from "@/contracts/protectionListReport";
 import { useWorkspaceStore } from "@/stores/workspace";
 import { useWorkspaceScope } from "@/composables/useWorkspaceScope";
@@ -157,6 +158,11 @@ const fetchReports = async (page = 1) => {
     isLoading.value = false;
   }
 }
+
+const authStore = useAuthStore();
+const canDelete = Boolean((authStore.user as any)?.roles?.some((role: any) =>
+  role.permissions?.some((permission: any) => permission.name === "protection-list-delete"),
+));
 
 const destroy = async (id: number) => {
   try {

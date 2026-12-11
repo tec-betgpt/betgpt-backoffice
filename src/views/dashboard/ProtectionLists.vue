@@ -7,7 +7,7 @@
       </div>
 
       <div class="flex flex-col justify-end sm:flex-row gap-2 w-full">
-        <CreateDialogComponent :reload="fetchProtectionLists" />
+        <CreateDialogComponent v-if="canCreate" :reload="fetchProtectionLists" />
       </div>
     </div>
 
@@ -153,12 +153,13 @@
                       Ver Jogador
                     </DropdownMenuItem>
 
-                    <DropdownMenuItem @click.prevent="openEdit(row)">
+                    <DropdownMenuItem v-if="canCreate" @click.prevent="openEdit(row)">
                       <Pencil class="mr-2 h-4 w-4" />
                       Editar
                     </DropdownMenuItem>
 
                     <DropdownMenuItem
+                      v-if="canDelete"
                       @click.prevent="openDestroy(row)"
                       class="text-red-600 focus:text-red-600 focus:bg-red-50"
                     >
@@ -274,6 +275,8 @@ const hasPermission = (permissionName: string) =>
 const canAccessClientManagement = ref(
   hasPermission("access-to-client-management"),
 );
+const canCreate = hasPermission("protection-list-create");
+const canDelete = hasPermission("protection-list-delete");
 const protectionLists = ref([]);
 const isLoading = ref(true);
 
