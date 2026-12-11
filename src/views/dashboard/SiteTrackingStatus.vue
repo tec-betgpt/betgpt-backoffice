@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6 p-10 max-[450px]:p-2 pb-16 w-full">
     <div class="space-y-0.5 mb-10">
-      <h2 class="text-2xl font-bold tracking-tight">Pulse</h2>
+      <h2 class="text-2xl font-bold tracking-tight">Elevate Pulse</h2>
       <p class="text-muted-foreground">
         Sessões, presença e navegação dos jogadores no site de {{ projectName }}.
       </p>
@@ -9,7 +9,7 @@
 
     <Card v-if="!projectId">
       <CardContent class="py-10 text-center text-muted-foreground">
-        O Pulse é por projeto. Abra um projeto para ver a situação.
+        O Elevate Pulse é por projeto. Abra um projeto para ver a situação.
       </CardContent>
     </Card>
 
@@ -216,7 +216,7 @@ const statusInfo = computed(() => {
         label: "Não instalado",
         icon: CircleSlash,
         badge: "bg-muted hover:bg-muted text-foreground",
-        description: "Este projeto ainda não tem o Pulse. Fale com a equipe da Elevate para ativar.",
+        description: "Este projeto ainda não tem o Elevate Pulse. Fale com a equipe da Elevate para ativar.",
       };
   }
 });
@@ -365,7 +365,7 @@ onMounted(load);
 onWorkspaceChange(load);
 
 useScreenContext(
-  "Pulse: situação do script, sessões e navegação do site do projeto",
+  "Elevate Pulse: situação do script, sessões e navegação do site do projeto",
   () => ({ project_id: projectId.value ?? "" }),
   "/v1/projects/{project}/site-tracking",
 );
