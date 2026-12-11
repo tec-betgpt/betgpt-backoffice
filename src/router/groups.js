@@ -14,7 +14,7 @@ export default [
     path: "/groups",
     name: "groups",
     component: Groups,
-    meta: { ...groupMeta, title: "Grupos" },
+    meta: { ...groupMeta, title: "Grupos", permissions: "access-to-project-groups" },
   },
   {
     path: "/groups/:id",
