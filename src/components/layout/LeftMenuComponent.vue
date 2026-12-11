@@ -926,9 +926,6 @@ const navMenu = computed(() => {
       icon: HeartPulse,
       type: "protection",
       show:
-        hasRole("member-proprietor") ||
-        hasRole("member-admin") ||
-        hasRole("member-developer") ||
         canAccess("access-to-protection-lists") ||
         canAccess("protection-list-report-view"),
       children: [
@@ -937,9 +934,6 @@ const navMenu = computed(() => {
           url: { name: "protection-list-dashboard" },
           icon: LayoutDashboard,
           show:
-            hasRole("member-proprietor") ||
-            hasRole("member-admin") ||
-            hasRole("member-developer") ||
             canAccess("access-to-protection-lists"),
         },
         {
@@ -947,9 +941,6 @@ const navMenu = computed(() => {
           url: { name: "protection-lists" },
           icon: ShieldAlert,
           show:
-            hasRole("member-proprietor") ||
-            hasRole("member-admin") ||
-            hasRole("member-developer") ||
             canAccess("access-to-protection-lists"),
         },
         {
@@ -957,9 +948,6 @@ const navMenu = computed(() => {
           url: { name: "protection-list-reports" },
           icon: FileText,
           show:
-            hasRole("member-proprietor") ||
-            hasRole("member-admin") ||
-            hasRole("member-developer") ||
             canAccess("protection-list-report-view"),
         },
       ],

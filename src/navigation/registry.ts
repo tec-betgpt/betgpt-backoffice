@@ -268,9 +268,9 @@ export const WORKSPACE_NAV: NavGroup[] = [
     label: "Proteção",
     icon: HeartPulse,
     items: [
-      { id: "protection-dashboard", label: "Dashboard", icon: LayoutDashboard, to: { name: "protection-list-dashboard" }, perm: ["access-to-protection-lists"], roles: LEADS },
-      { id: "protection-lists", label: "Listas de proteção", icon: ShieldAlert, to: { name: "protection-lists" }, perm: ["access-to-protection-lists"], roles: LEADS },
-      { id: "protection-reports", label: "Relatórios", icon: FileText, to: { name: "protection-list-reports" }, perm: ["protection-list-report-view"], roles: LEADS },
+      { id: "protection-dashboard", label: "Dashboard", icon: LayoutDashboard, to: { name: "protection-list-dashboard" }, perm: ["access-to-protection-lists"] },
+      { id: "protection-lists", label: "Listas de proteção", icon: ShieldAlert, to: { name: "protection-lists" }, perm: ["access-to-protection-lists"] },
+      { id: "protection-reports", label: "Relatórios", icon: FileText, to: { name: "protection-list-reports" }, perm: ["protection-list-report-view"] },
     ],
   },
   {
