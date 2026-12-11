@@ -547,7 +547,7 @@ const navMenu = computed(() => {
           show: canAccess("access-to-reports"),
         },
         {
-          name: "Pulse",
+          name: "Elevate Pulse",
           url: { name: "pulse" },
           icon: Radar,
           show:

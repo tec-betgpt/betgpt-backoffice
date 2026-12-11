@@ -62,7 +62,7 @@ export default [
         meta: {
           layout: DefaultLayout,
           requiresAuth: true,
-          title: "Pulse",
+          title: "Elevate Pulse",
           roles: "member|client",
           permissions: "access-to-pulse",
         },
