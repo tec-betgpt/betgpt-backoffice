@@ -47,6 +47,42 @@
         </CardContent>
       </Card>
 
+      <Card v-if="sessions">
+        <CardHeader>
+          <CardTitle class="text-base">Sessões</CardTitle>
+          <CardDescription>
+            Cada visita abre uma sessão. Ela vira identificada quando o jogador faz login, e o tempo vai do início até o
+            último sinal do site.
+          </CardDescription>
+        </CardHeader>
+        <CardContent class="space-y-6 pt-0">
+          <div class="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+            <div v-for="item in sessionMetrics" :key="item.label" class="rounded-lg border p-4">
+              <p class="text-xs text-muted-foreground">{{ item.label }}</p>
+              <p class="mt-1 text-2xl font-semibold tabular-nums">{{ item.value }}</p>
+              <p v-if="item.hint" class="mt-1 text-xs text-muted-foreground">{{ item.hint }}</p>
+            </div>
+          </div>
+
+          <div>
+            <p class="mb-2 text-sm font-medium">Últimos 14 dias</p>
+            <apexchart
+              v-if="sessions.daily.length"
+              type="line"
+              height="260"
+              :options="dailyChartOptions"
+              :series="dailyChartSeries"
+            />
+            <div
+              v-else
+              class="flex h-[260px] items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground"
+            >
+              Sem sessões no período
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       <Card v-if="topPages.length">
         <CardHeader>
           <CardTitle class="text-base">Páginas mais vistas nas últimas 24 horas</CardTitle>
@@ -107,6 +143,9 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
+import type { ApexOptions } from "apexcharts";
+import VueApexCharts from "vue3-apexcharts";
+import { useDark } from "@vueuse/core";
 import { toast } from "vue-sonner";
 import { CheckCircle2, CircleSlash, Clock, Copy, RefreshCw } from "lucide-vue-next";
 import { Badge } from "@/components/ui/badge";
@@ -120,6 +159,8 @@ import { useWorkspaceScope } from "@/composables/useWorkspaceScope";
 import { useScreenContext } from "@/composables/useScreenContext";
 import SiteTracking, { type SiteTrackingState } from "@/services/siteTracking";
 
+const apexchart = VueApexCharts;
+const isDark = useDark();
 const workspace = useWorkspaceStore();
 const { onWorkspaceChange } = useWorkspaceScope();
 
@@ -192,6 +233,98 @@ const metrics = computed(() => {
     { label: "Jogadores online agora", value: formatNumber(activity.online_now) },
   ];
 });
+
+const sessions = computed(() => state.value?.activity?.sessions ?? null);
+
+const formatDuration = (seconds: number | null | undefined) => {
+  if (seconds == null) return "—";
+  if (seconds < 60) return `${seconds} s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} min ${seconds % 60} s`;
+  return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+};
+
+const formatPercent = (rate: number | null | undefined) =>
+  rate == null ? "—" : new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 1 }).format(rate);
+
+const sessionMetrics = computed(() => {
+  const data = sessions.value;
+  if (!data) return [];
+
+  return [
+    { label: "Sessões (24 h)", value: formatNumber(data.last_24h.sessions) },
+    { label: "Sessões identificadas (24 h)", value: formatNumber(data.last_24h.identified_sessions) },
+    { label: "Taxa de identificação", value: formatPercent(data.last_24h.identification_rate), hint: "Sessões que chegaram ao login" },
+    {
+      label: "Sessões ativas agora",
+      value: formatNumber(data.active_now),
+      hint: `${formatNumber(data.identified_active_now)} identificadas`,
+    },
+    { label: "Tempo médio de sessão", value: formatDuration(data.last_24h.avg_duration_seconds), hint: "Últimas 24 h" },
+    {
+      label: "Tempo médio identificada",
+      value: formatDuration(data.last_24h.avg_identified_duration_seconds),
+      hint: "Últimas 24 h, com login",
+    },
+  ];
+});
+
+const toMinutes = (seconds: number | null) => (seconds == null ? null : Math.round((seconds / 60) * 10) / 10);
+
+const dailyChartSeries = computed(() => {
+  const days = sessions.value?.daily ?? [];
+
+  return [
+    { name: "Sessões", type: "bar", data: days.map((day) => day.sessions) },
+    { name: "Identificadas", type: "bar", data: days.map((day) => day.identified_sessions) },
+    { name: "Tempo médio (min)", type: "line", data: days.map((day) => toMinutes(day.avg_duration_seconds)) },
+    {
+      name: "Tempo médio identificada (min)",
+      type: "line",
+      data: days.map((day) => toMinutes(day.avg_identified_duration_seconds)),
+    },
+  ];
+});
+
+const axisLabels = { style: { colors: "hsl(var(--muted-foreground))", fontSize: "10px" } };
+
+const dailyChartOptions = computed<ApexOptions>(() => ({
+  chart: { background: "transparent", animations: { enabled: false }, toolbar: { show: false }, zoom: { enabled: false } },
+  theme: { mode: isDark.value ? "dark" : "light" },
+  colors: ["#3b82f6", "#22c55e", "#f59e0b", "#a855f7"],
+  dataLabels: { enabled: false },
+  plotOptions: { bar: { borderRadius: 4, columnWidth: "55%" } },
+  grid: { borderColor: "hsl(var(--border))", strokeDashArray: 4 },
+  legend: { position: "top", horizontalAlign: "left", fontSize: "11px", labels: { colors: "hsl(var(--muted-foreground))" } },
+  stroke: { width: [0, 0, 3, 3], curve: "smooth" },
+  markers: { size: [0, 0, 3, 3] },
+  tooltip: {
+    shared: true,
+    intersect: false,
+    y: {
+      formatter: (value, { seriesIndex }) =>
+        value == null ? "—" : seriesIndex >= 2 ? formatDuration(Math.round(value * 60)) : formatNumber(value),
+    },
+  },
+  xaxis: {
+    categories: (sessions.value?.daily ?? []).map((day) => day.date.slice(8, 10) + "/" + day.date.slice(5, 7)),
+    labels: axisLabels,
+    axisBorder: { color: "hsl(var(--border))" },
+    axisTicks: { color: "hsl(var(--border))" },
+  },
+  yaxis: [
+    { seriesName: "Sessões", min: 0, forceNiceScale: true, labels: { ...axisLabels, formatter: (v) => formatNumber(Math.round(Number(v))) } },
+    { seriesName: "Sessões", show: false },
+    {
+      seriesName: "Tempo médio (min)",
+      opposite: true,
+      min: 0,
+      forceNiceScale: true,
+      labels: { ...axisLabels, formatter: (v) => `${Math.round(Number(v))} min` },
+    },
+    { seriesName: "Tempo médio (min)", show: false },
+  ],
+}));
 
 const fetchState = async () => {
   if (!projectId.value) {
