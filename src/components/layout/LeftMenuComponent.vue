@@ -588,19 +588,19 @@ const navMenu = computed(() => {
       name: "Tráfego",
       icon: Waypoints,
       type: "traffic",
-      show: canAccess("access-to-marketing"),
+      show: canAccess("access-to-traffic"),
       children: [
         {
           name: "Monitoramento",
           url: { name: "link-engine" },
           icon: Activity,
-          show: canAccess("access-to-marketing"),
+          show: canAccess("access-to-traffic"),
         },
         {
           name: "Gestão de Links",
           url: { name: "links" },
           icon: Link2,
-          show: canAccess("access-to-marketing"),
+          show: canAccess("access-to-traffic"),
         },
       ],
     },

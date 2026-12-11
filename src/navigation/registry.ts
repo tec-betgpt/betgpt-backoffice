@@ -232,8 +232,8 @@ export const WORKSPACE_NAV: NavGroup[] = [
     label: "Tráfego",
     icon: Waypoints,
     items: [
-      { id: "link-engine", label: "Monitoramento", icon: Activity, to: { name: "link-engine" }, perm: ["access-to-marketing"] },
-      { id: "links", label: "Gestão de links", icon: Link2, to: { name: "links" }, perm: ["access-to-marketing"] },
+      { id: "link-engine", label: "Monitoramento", icon: Activity, to: { name: "link-engine" }, perm: ["access-to-traffic"] },
+      { id: "links", label: "Gestão de links", icon: Link2, to: { name: "links" }, perm: ["access-to-traffic"] },
     ],
   },
   {

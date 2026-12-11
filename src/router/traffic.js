@@ -6,7 +6,7 @@ const trafficMeta = {
   layout: DefaultLayout,
   requiresAuth: true,
   roles: "member",
-  permissions: "access-to-marketing",
+  permissions: "access-to-traffic",
 };
 
 export default [
@@ -26,7 +26,7 @@ export default [
       requiresAuth: true,
       title: "Tráfego",
       roles: "member",
-      permissions: "access-to-marketing",
+      permissions: "access-to-traffic",
     },
     children: [
       {
