@@ -11,7 +11,7 @@ export default [
       requiresAuth: true,
       title: "Proteção",
       roles: "member",
-      permissions: "protection-list-view",
+      permissions: "access-to-protection-lists",
     },
     children: [
       {
@@ -23,7 +23,7 @@ export default [
           requiresAuth: true,
           title: "Dashboard da Lista de Proteção",
           roles: "member",
-          permissions: "protection-list-view",
+          permissions: "access-to-protection-lists",
         },
       },
       {
@@ -35,7 +35,7 @@ export default [
           requiresAuth: true,
           title: "Listas de Proteção",
           roles: "member",
-          permissions: "protection-list-view",
+          permissions: "access-to-protection-lists",
         },
       },
       {
@@ -47,7 +47,7 @@ export default [
           requiresAuth: true,
           title: "Relatórios de Proteção",
           roles: "member",
-          permissions: "protection-list-view",
+          permissions: "protection-list-report-view",
         },
       },
     ],
