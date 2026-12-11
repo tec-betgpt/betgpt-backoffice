@@ -105,6 +105,8 @@
         </CardContent>
       </Card>
 
+      <PulseRulesCard v-if="state.tracker && projectId" :project-id="projectId" />
+
       <Card v-if="state.tracker">
         <CardHeader>
           <CardTitle class="text-base">Instalação</CardTitle>
@@ -158,6 +160,7 @@ import { useWorkspaceStore } from "@/stores/workspace";
 import { useWorkspaceScope } from "@/composables/useWorkspaceScope";
 import { useScreenContext } from "@/composables/useScreenContext";
 import SiteTracking, { type SiteTrackingState } from "@/services/siteTracking";
+import PulseRulesCard from "@/components/pulse/PulseRulesCard.vue";
 
 const apexchart = VueApexCharts;
 const isDark = useDark();
