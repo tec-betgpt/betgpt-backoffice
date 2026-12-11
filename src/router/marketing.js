@@ -12,7 +12,6 @@ import WhatsappPage from "@/views/dashboard/marketing/WhatsappPage.vue";
 import RcsPage from "@/views/dashboard/marketing/RcsPage.vue";
 import CampaignMailSettings from "@/views/dashboard/CampaignMailSettings.vue";
 import ProjectMailSender from "@/views/dashboard/ProjectMailSender.vue";
-import SiteTrackingStatus from "@/views/dashboard/SiteTrackingStatus.vue";
 import { CAMPAIGN_MAIL_ROLES } from "@/services/campaignMailSettings";
 
 const marketingMeta = {
@@ -99,9 +98,7 @@ export default [
       },
       {
         path: "rastreamento",
-        name: "marketing.site-tracking",
-        component: SiteTrackingStatus,
-        meta: { ...marketingMeta, roles: "member|client", permissions: "access-to-pulse", title: "Pulse" },
+        redirect: { name: "pulse" },
       },
       {
         path: "campaign-mail-settings",

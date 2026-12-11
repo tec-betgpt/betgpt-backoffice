@@ -532,7 +532,7 @@ const navMenu = computed(() => {
       name: "Performance",
       icon: LineChart,
       type: "performance",
-      show: canAccess("access-to-reports"),
+      show: canAccess("access-to-reports") || canAccess("access-to-pulse"),
       children: [
         {
           name: "Controles",
@@ -545,6 +545,14 @@ const navMenu = computed(() => {
           url: { name: "traffics" },
           icon: ChartNoAxesCombined,
           show: canAccess("access-to-reports"),
+        },
+        {
+          name: "Pulse",
+          url: { name: "pulse" },
+          icon: Radar,
+          show:
+            canAccess("access-to-pulse") &&
+            activeGroupProject.value?.type === "project",
         },
         {
           name: "Retenção",
@@ -608,7 +616,7 @@ const navMenu = computed(() => {
       name: "Marketing",
       icon: Megaphone,
       type: "marketing",
-      show: canAccess("access-to-marketing") || canAccess("access-to-pulse"),
+      show: canAccess("access-to-marketing"),
       children: [
         {
           name: "Campanhas",
@@ -628,14 +636,6 @@ const navMenu = computed(() => {
           icon: AtSign,
           show:
             canAccess("access-to-marketing") &&
-            activeGroupProject.value?.type === "project",
-        },
-        {
-          name: "Pulse",
-          url: { name: "marketing.site-tracking" },
-          icon: Radar,
-          show:
-            canAccess("access-to-pulse") &&
             activeGroupProject.value?.type === "project",
         },
         {

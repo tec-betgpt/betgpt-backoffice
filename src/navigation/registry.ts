@@ -217,7 +217,6 @@ export const WORKSPACE_NAV: NavGroup[] = [
       { id: "campaigns", label: "Campanhas", icon: MessageSquareText, to: { name: "campaign-drafts.index" }, perm: ["access-to-marketing"], activeFor: ["campaign-drafts.create", "campaign-drafts.edit", "campaign-drafts.show"] },
       { id: "mk-emails", label: "E-mails", icon: Mail, to: { name: "marketing.emails" }, perm: ["access-to-marketing"] },
       { id: "mk-mail-sender", label: "Remetente de e-mail", icon: AtSign, to: { name: "marketing.mail-sender" }, perm: ["access-to-marketing"], workspaceType: "project" },
-      { id: "mk-site-tracking", label: "Pulse", icon: Radar, to: { name: "marketing.site-tracking" }, perm: ["access-to-pulse"], workspaceType: "project" },
       { id: "mk-inbox", label: "Inbox", icon: MessageCircleMore, to: { name: "marketing.inbox" }, perm: ["access-to-marketing"] },
       { id: "mk-webpush", label: "Webpush", icon: Send, to: { name: "marketing.webpush" }, perm: ["access-to-marketing"] },
       { id: "mk-sms", label: "SMS", icon: ListChecks, to: { name: "marketing.sms" }, perm: ["access-to-marketing"] },
@@ -243,6 +242,7 @@ export const WORKSPACE_NAV: NavGroup[] = [
     items: [
       { id: "controls", label: "Controles", icon: SlidersHorizontal, to: { name: "controls" }, perm: ["access-to-reports"] },
       { id: "traffics", label: "Aquisição", icon: ChartNoAxesCombined, to: { name: "traffics" }, perm: ["access-to-reports"] },
+      { id: "pulse", label: "Pulse", icon: Radar, to: { name: "pulse" }, perm: ["access-to-pulse"], workspaceType: "project" },
       { id: "retention", label: "Retenção", icon: UserRoundCog, to: { name: "retention" }, perm: ["access-to-reports"] },
       { id: "emails", label: "E-mails", icon: MailCheck, to: { name: "emails" }, perm: ["access-to-reports"] },
       { id: "email-health", label: "Email Health", icon: HeartPulse, to: { name: "email-health" }, perm: ["access-to-reports"] },
