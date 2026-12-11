@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import groups from "./groups";
-import marketing from "./marketing";
+import performances from "./performances";
 import protection from "./protection";
 
 const metaOf = (routes: any[], name: string): any => {
@@ -24,6 +24,6 @@ describe("permissões das rotas", () => {
   });
 
   it("Pulse tem permissão própria", () => {
-    expect(metaOf(marketing as any, "marketing.site-tracking").permissions).toBe("access-to-pulse");
+    expect(metaOf(performances as any, "pulse").permissions).toBe("access-to-pulse");
   });
 });

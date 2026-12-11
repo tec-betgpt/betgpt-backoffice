@@ -6,6 +6,7 @@ import SmsFunnel from "@/views/dashboard/SmsFunnel.vue";
 import Call4u from "@/views/dashboard/Call4u.vue";
 import PostbackLogs from "@/views/dashboard/PostbackLogs.vue";
 import AnalyticsRetention from "@/views/dashboard/AnalyticsRetention.vue";
+import SiteTrackingStatus from "@/views/dashboard/SiteTrackingStatus.vue";
 
 export default [
   {
@@ -52,6 +53,18 @@ export default [
           title: "Tráfego",
           roles: "member|client",
           permissions: "access-to-reports",
+        },
+      },
+      {
+        path: "pulse",
+        name: "pulse",
+        component: SiteTrackingStatus,
+        meta: {
+          layout: DefaultLayout,
+          requiresAuth: true,
+          title: "Pulse",
+          roles: "member|client",
+          permissions: "access-to-pulse",
         },
       },
       {
