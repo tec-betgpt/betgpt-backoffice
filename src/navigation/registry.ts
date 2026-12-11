@@ -217,7 +217,7 @@ export const WORKSPACE_NAV: NavGroup[] = [
       { id: "campaigns", label: "Campanhas", icon: MessageSquareText, to: { name: "campaign-drafts.index" }, perm: ["access-to-marketing"], activeFor: ["campaign-drafts.create", "campaign-drafts.edit", "campaign-drafts.show"] },
       { id: "mk-emails", label: "E-mails", icon: Mail, to: { name: "marketing.emails" }, perm: ["access-to-marketing"] },
       { id: "mk-mail-sender", label: "Remetente de e-mail", icon: AtSign, to: { name: "marketing.mail-sender" }, perm: ["access-to-marketing"], workspaceType: "project" },
-      { id: "mk-site-tracking", label: "Pulse", icon: Radar, to: { name: "marketing.site-tracking" }, perm: ["access-to-marketing"], workspaceType: "project" },
+      { id: "mk-site-tracking", label: "Pulse", icon: Radar, to: { name: "marketing.site-tracking" }, perm: ["access-to-pulse"], workspaceType: "project" },
       { id: "mk-inbox", label: "Inbox", icon: MessageCircleMore, to: { name: "marketing.inbox" }, perm: ["access-to-marketing"] },
       { id: "mk-webpush", label: "Webpush", icon: Send, to: { name: "marketing.webpush" }, perm: ["access-to-marketing"] },
       { id: "mk-sms", label: "SMS", icon: ListChecks, to: { name: "marketing.sms" }, perm: ["access-to-marketing"] },

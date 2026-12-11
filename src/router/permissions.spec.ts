@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import groups from "./groups";
+import marketing from "./marketing";
 import protection from "./protection";
 
 const metaOf = (routes: any[], name: string): any => {
@@ -20,5 +21,9 @@ describe("permissões das rotas", () => {
     expect(metaOf(protection as any, "protection-list-dashboard").permissions).toBe("access-to-protection-lists");
     expect(metaOf(protection as any, "protection-lists").permissions).toBe("access-to-protection-lists");
     expect(metaOf(protection as any, "protection-list-reports").permissions).toBe("protection-list-report-view");
+  });
+
+  it("Pulse tem permissão própria", () => {
+    expect(metaOf(marketing as any, "marketing.site-tracking").permissions).toBe("access-to-pulse");
   });
 });

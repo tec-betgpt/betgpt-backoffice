@@ -608,7 +608,7 @@ const navMenu = computed(() => {
       name: "Marketing",
       icon: Megaphone,
       type: "marketing",
-      show: canAccess("access-to-marketing"),
+      show: canAccess("access-to-marketing") || canAccess("access-to-pulse"),
       children: [
         {
           name: "Campanhas",
@@ -635,7 +635,7 @@ const navMenu = computed(() => {
           url: { name: "marketing.site-tracking" },
           icon: Radar,
           show:
-            canAccess("access-to-marketing") &&
+            canAccess("access-to-pulse") &&
             activeGroupProject.value?.type === "project",
         },
         {
