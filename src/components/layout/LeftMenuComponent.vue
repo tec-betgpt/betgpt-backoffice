@@ -631,7 +631,7 @@ const navMenu = computed(() => {
             activeGroupProject.value?.type === "project",
         },
         {
-          name: "Script de rastreamento",
+          name: "Pulse",
           url: { name: "marketing.site-tracking" },
           icon: Radar,
           show:
