@@ -16,6 +16,8 @@ export type FlowNodeType =
   | "first_deposit"
   | "deposit_made"
   | "pix_generated"
+  | "site_page_viewed"
+  | "site_event"
   | "wait_for_deposit"
   | "delay"
   | "send_sms"
@@ -140,6 +142,8 @@ export const FLOW_NODE_TYPE_LABELS: Record<string, string> = {
   first_deposit: "Primeiro depósito",
   deposit_made: "Depósito realizado",
   pix_generated: "Pix gerado",
+  site_page_viewed: "Visitou uma página",
+  site_event: "Evento do site",
   wait_for_deposit: "Aguardar depósito",
   delay: "Aguardar",
   send_sms: "Enviar SMS",
@@ -153,6 +157,8 @@ export const FLOW_NODE_TYPE_CATEGORY: Record<string, FlowNodeCategory> = {
   first_deposit: "trigger",
   deposit_made: "trigger",
   pix_generated: "trigger",
+  site_page_viewed: "trigger",
+  site_event: "trigger",
   wait_for_deposit: "condition",
   delay: "condition",
   send_sms: "action",

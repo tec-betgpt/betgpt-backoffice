@@ -55,7 +55,8 @@ import {
   Mail,
   MessageSquare,
   Zap,
-} from "lucide-vue-next";
+  Radar,
+ } from "lucide-vue-next";
 import { Input } from "@/components/ui/input";
 import {
   FLOW_NODE_CATEGORY_LABELS,
@@ -90,6 +91,8 @@ const NODE_ICONS: Record<string, typeof Zap> = {
   user_registered: Zap,
   first_deposit: Zap,
   deposit_made: Zap,
+  site_page_viewed: Radar,
+  site_event: Radar,
   wait_for_deposit: DollarSign,
   delay: Clock,
   send_sms: MessageSquare,

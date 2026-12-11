@@ -125,6 +125,10 @@ export function createDefaultNodeConfig(nodeType: string): Record<string, unknow
       return { comparator: "any", amount: null, max_wait_value: 24, max_wait_unit: "hours" };
     case "delay":
       return { value: 1, unit: "hours" };
+    case "site_page_viewed":
+      return { url_contains: "" };
+    case "site_event":
+      return { event_name: "" };
     case "send_sms":
       return { message: "", link_id: null };
     case "send_email":
