@@ -55,6 +55,7 @@ export interface ChannelPayloadMap {
 export interface MarketingAsset<C extends MarketingChannel = MarketingChannel> {
   id: number;
   project_id: number;
+  project?: { id: number; name: string } | null;
   channel: C;
   name: string;
   subject: string | null;
@@ -83,7 +84,9 @@ export interface MarketingAssetInput<C extends MarketingChannel = MarketingChann
 export type MarketingAssetUpdateInput = Partial<Omit<MarketingAssetInput, "project_id" | "channel">>;
 
 export interface MarketingAssetListParams {
-  project_id: number;
+  /** Um projeto; ou `filter_id` ("group_N") para listar todos os projetos do grupo. */
+  project_id?: number | null;
+  filter_id?: string | null;
   channel?: MarketingChannel;
   search?: string | null;
   sorting?: string | null;
