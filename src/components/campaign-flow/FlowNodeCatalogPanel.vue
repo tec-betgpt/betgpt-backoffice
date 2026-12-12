@@ -56,7 +56,8 @@ import {
   MessageSquare,
   Zap,
   Radar,
- } from "lucide-vue-next";
+   AppWindow,
+} from "lucide-vue-next";
 import { Input } from "@/components/ui/input";
 import {
   FLOW_NODE_CATEGORY_LABELS,
@@ -97,6 +98,7 @@ const NODE_ICONS: Record<string, typeof Zap> = {
   delay: Clock,
   send_sms: MessageSquare,
   send_email: Mail,
+  send_popup: AppWindow,
   mark_converted: CheckCircle2,
 };
 

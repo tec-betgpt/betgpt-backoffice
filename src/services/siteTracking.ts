@@ -47,6 +47,43 @@ export interface SiteTrackingState {
   } | null;
 }
 
+export type SiteRuleTrigger = "pageview" | "click" | "time_on_page" | "scroll";
+export type SiteRuleAction = "popup" | "code" | "iframe";
+export type SiteRuleAudience = "all" | "logged_in" | "anonymous" | "target_audience";
+export type SiteRuleFrequency = "session" | "day" | "once" | "always";
+
+export interface SiteRuleInput {
+  name: string;
+  is_active: boolean;
+  trigger_type: SiteRuleTrigger;
+  trigger_config: {
+    page_match?: "any" | "equals" | "contains" | "starts_with";
+    page_value?: string | null;
+    selector?: string | null;
+    seconds?: number | null;
+    percent?: number | null;
+  };
+  action_type: SiteRuleAction;
+  action_config: {
+    marketing_asset_id?: number | null;
+    html?: string | null;
+    url?: string | null;
+    width?: number | null;
+    height?: number | null;
+  };
+  audience: SiteRuleAudience;
+  target_audience_id: number | null;
+  frequency: SiteRuleFrequency;
+  starts_at: string | null;
+  ends_at: string | null;
+}
+
+export interface SiteRule extends SiteRuleInput {
+  id: number;
+  created_at: string | null;
+  stats: { shown: number; clicked: number; closed: number };
+}
+
 export type PulseList = "online" | "active" | "visited" | "page";
 
 export interface PulsePlayer {
@@ -71,11 +108,61 @@ export interface PulsePlayersPage {
   meta: { current_page: number; last_page: number; per_page: number; total: number };
 }
 
+export type PulseDeliveryTarget =
+  | { target: "players"; player_ids: number[] }
+  | { target: "list"; list: PulseList; path?: string | null }
+  | { target: "target_audience"; target_audience_id?: number | null };
+
+export interface PulseDelivery {
+  id: string;
+  popup: string | null;
+  created_by: string | null;
+  created_at: string;
+  expires_at: string;
+  total: number;
+  delivered: number;
+  shown: number;
+  clicked: number;
+  closed: number;
+}
+
 export default {
   async show(projectId: number): Promise<SiteTrackingState> {
     const { data } = await api.get(`/projects/${projectId}/site-tracking`);
     return data.data;
   },
+
+  async rules(projectId: number): Promise<SiteRule[]> {
+    const { data } = await api.get(`/projects/${projectId}/site-rules`);
+    return data.data;
+  },
+
+  async createRule(projectId: number, payload: SiteRuleInput): Promise<SiteRule> {
+    const { data } = await api.post(`/projects/${projectId}/site-rules`, payload);
+    return data.data;
+  },
+
+  async updateRule(projectId: number, id: number, payload: SiteRuleInput): Promise<SiteRule> {
+    const { data } = await api.put(`/projects/${projectId}/site-rules/${id}`, payload);
+    return data.data;
+  },
+
+  async deleteRule(projectId: number, id: number): Promise<void> {
+    await api.delete(`/projects/${projectId}/site-rules/${id}`);
+  },
+  async deliveries(projectId: number): Promise<PulseDelivery[]> {
+    const { data } = await api.get(`/projects/${projectId}/site-deliveries`);
+    return data.data;
+  },
+
+  async sendPopup(
+    projectId: number,
+    payload: Record<string, unknown> & { marketing_asset_id: number; expires_minutes: number },
+  ): Promise<{ id: string; total: number }> {
+    const { data } = await api.post(`/projects/${projectId}/site-deliveries`, payload);
+    return data.data;
+  },
+
   async players(projectId: number, params: { list: PulseList; path?: string | null; page?: number; per_page?: number }): Promise<PulsePlayersPage> {
     const { data } = await api.get(`/projects/${projectId}/site-tracking/players`, { params });
     return data.data;

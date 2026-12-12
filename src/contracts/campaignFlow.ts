@@ -22,6 +22,7 @@ export type FlowNodeType =
   | "delay"
   | "send_sms"
   | "send_email"
+  | "send_popup"
   | "mark_converted";
 
 export type FlowNodePosition = {
@@ -148,6 +149,7 @@ export const FLOW_NODE_TYPE_LABELS: Record<string, string> = {
   delay: "Aguardar",
   send_sms: "Enviar SMS",
   send_email: "Enviar e-mail",
+  send_popup: "Mostrar pop-up no site",
   mark_converted: "Marcar como convertido",
 };
 
@@ -163,6 +165,7 @@ export const FLOW_NODE_TYPE_CATEGORY: Record<string, FlowNodeCategory> = {
   delay: "condition",
   send_sms: "action",
   send_email: "action",
+  send_popup: "action",
   mark_converted: "action",
 };
 

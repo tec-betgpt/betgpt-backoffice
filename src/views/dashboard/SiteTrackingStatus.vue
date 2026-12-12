@@ -127,6 +127,10 @@
 
       <PulsePlayersSheet v-if="projectId" ref="playersSheet" :project-id="projectId" />
 
+      <PulseLiveCard v-if="state.tracker && projectId" :project-id="projectId" />
+
+      <PulseRulesCard v-if="state.tracker && projectId" :project-id="projectId" />
+
       <Card v-if="state.tracker">
         <CardHeader>
           <CardTitle class="text-base">Instalação</CardTitle>
@@ -180,6 +184,8 @@ import { useWorkspaceStore } from "@/stores/workspace";
 import { useWorkspaceScope } from "@/composables/useWorkspaceScope";
 import { useScreenContext } from "@/composables/useScreenContext";
 import SiteTracking, { type PulseList, type SiteTrackingState } from "@/services/siteTracking";
+import PulseRulesCard from "@/components/pulse/PulseRulesCard.vue";
+import PulseLiveCard from "@/components/pulse/PulseLiveCard.vue";
 import PulsePlayersSheet from "@/components/pulse/PulsePlayersSheet.vue";
 
 const apexchart = VueApexCharts;
