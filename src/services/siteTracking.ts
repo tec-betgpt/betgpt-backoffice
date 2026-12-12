@@ -238,6 +238,7 @@ export interface PulsePlayerProfile {
     pageviews: number;
     landing_path: string | null;
     origin: string;
+    campaign: { id: number; name: string; channel: string | null } | null;
     device: string;
   }[];
   top_pages: { path: string; views: number; last_at: string | null }[];

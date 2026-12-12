@@ -46,7 +46,10 @@
         <div class="flex items-start justify-between gap-3 p-4">
           <div class="min-w-0 flex-1 space-y-1">
             <p class="text-sm font-medium">2. Domínios do site</p>
-            <p class="text-xs text-muted-foreground">Só esses domínios (e os subdomínios deles) podem enviar dados com esta chave.</p>
+            <p class="text-xs text-muted-foreground">
+              Só esses domínios (e os subdomínios deles) podem enviar dados com esta chave. Os links das campanhas que
+              apontam para eles levam o clique junto, e a visita fica ligada à campanha.
+            </p>
             <p class="text-sm">
               <span v-if="tracker.allowed_domains.length" class="font-mono text-xs">{{ tracker.allowed_domains.join(", ") }}</span>
               <span v-else class="text-yellow-600 dark:text-yellow-400">Qualquer domínio. Recomendado informar.</span>
