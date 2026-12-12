@@ -75,7 +75,14 @@
                   <TableCell class="text-right text-xs tabular-nums">{{ session.pageviews }}</TableCell>
                   <TableCell class="max-w-[180px] truncate font-mono text-xs">{{ session.landing_path || "—" }}</TableCell>
                   <TableCell class="text-xs">
-                    {{ session.origin }}
+                    <router-link
+                      v-if="session.campaign"
+                      :to="{ name: 'campaign-drafts.show', params: { id: session.campaign.id } }"
+                      class="text-primary underline"
+                    >
+                      {{ session.origin }}
+                    </router-link>
+                    <template v-else>{{ session.origin }}</template>
                     <span class="text-muted-foreground">· {{ session.device }}</span>
                   </TableCell>
                 </TableRow>

@@ -8,6 +8,7 @@ import type {
   CampaignAudiencePreviewPayload,
   CampaignAudiencePreviewResponse,
   CampaignConversions,
+  CampaignSiteVisits,
   CampaignDetail,
   CampaignDispatchesResponse,
   CampaignListParams,
@@ -140,6 +141,13 @@ export async function getCampaignConversions(id: number, windowHours?: number): 
   return unwrapResponse(data);
 }
 
+export async function getCampaignSiteVisits(id: number): Promise<CampaignSiteVisits> {
+  const { data } = await api.get<CampaignSiteVisits | CampaignApiResponse<CampaignSiteVisits>>(
+    `/campaigns/${id}/site-visits`,
+  );
+  return unwrapResponse(data);
+}
+
 export async function getFlowCatalog(): Promise<FlowCatalogResponse> {
   const { data } = await api.get<FlowCatalogResponse | CampaignApiResponse<FlowCatalogResponse>>(
     "/campaign-flow/catalog",
@@ -182,6 +190,7 @@ export default {
   previewCampaignAudience,
   getCampaignSummary,
   getCampaignConversions,
+  getCampaignSiteVisits,
   getFlowCatalog,
   getFlowStats,
   getFlowReport,
