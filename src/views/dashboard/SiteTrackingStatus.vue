@@ -190,7 +190,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useWorkspaceStore } from "@/stores/workspace";
 import { useWorkspaceScope } from "@/composables/useWorkspaceScope";
 import { useScreenContext } from "@/composables/useScreenContext";
-import SiteTracking, { type PulseList, type PulsePeriod, type SiteTrackingState } from "@/services/siteTracking";
+import SiteTracking, { type PulseList, type PulsePeriod, type SiteTrackingSessionDay, type SiteTrackingState } from "@/services/siteTracking";
 import PulseRulesCard from "@/components/pulse/PulseRulesCard.vue";
 import PulseLiveCard from "@/components/pulse/PulseLiveCard.vue";
 import PulsePlayersSheet from "@/components/pulse/PulsePlayersSheet.vue";
@@ -325,8 +325,37 @@ const sessionMetrics = computed(() => {
 
 const toMinutes = (seconds: number | null) => (seconds == null ? null : Math.round((seconds / 60) * 10) / 10);
 
+const pad = (value: number) => String(value).padStart(2, "0");
+const isoDay = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
+// Todo dia (ou hora) do período entra no eixo, com zero onde não houve sessão.
+const chartDays = computed<SiteTrackingSessionDay[]>(() => {
+  const data = sessions.value;
+  const { start_date: start, end_date: end } = period.value;
+  if (!data || !start || !end) return data?.daily ?? [];
+
+  const byKey = new Map(data.daily.map((day) => [day.date, day]));
+  const empty = (date: string) => ({ date, sessions: 0, identified_sessions: 0, avg_duration_seconds: null, avg_identified_duration_seconds: null });
+  const keys: string[] = [];
+  const now = new Date();
+
+  if (data.granularity === "hour") {
+    const lastHour = start === isoDay(now) ? now.getHours() : 23;
+    for (let hour = 0; hour <= lastHour; hour++) keys.push(`${start} ${pad(hour)}:00`);
+  } else {
+    const cursor = new Date(`${start}T12:00:00`);
+    const last = new Date(`${end}T12:00:00`);
+    while (cursor <= last) {
+      keys.push(isoDay(cursor));
+      cursor.setDate(cursor.getDate() + 1);
+    }
+  }
+
+  return keys.map((key) => byKey.get(key) ?? empty(key));
+});
+
 const dailyChartSeries = computed(() => {
-  const days = sessions.value?.daily ?? [];
+  const days = chartDays.value;
 
   return [
     { name: "Sessões", type: "bar", data: days.map((day) => day.sessions) },
@@ -361,7 +390,7 @@ const dailyChartOptions = computed<ApexOptions>(() => ({
     },
   },
   xaxis: {
-    categories: (sessions.value?.daily ?? []).map((day) =>
+    categories: chartDays.value.map((day) =>
       sessions.value?.granularity === "hour" ? `${day.date.slice(11, 13)}h` : day.date.slice(8, 10) + "/" + day.date.slice(5, 7),
     ),
     labels: axisLabels,
