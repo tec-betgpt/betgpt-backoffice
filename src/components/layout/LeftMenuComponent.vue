@@ -330,6 +330,7 @@ import {
   Mail,
   AtSign,
   Radar,
+  MessagesSquare,
   Album,
   SlidersHorizontal,
   View,
@@ -550,6 +551,14 @@ const navMenu = computed(() => {
           name: "Elevate Pulse",
           url: { name: "pulse" },
           icon: Radar,
+          show:
+            canAccess("access-to-pulse") &&
+            activeGroupProject.value?.type === "project",
+        },
+        {
+          name: "Conversas do site",
+          url: { name: "pulse-chat" },
+          icon: MessagesSquare,
           show:
             canAccess("access-to-pulse") &&
             activeGroupProject.value?.type === "project",
