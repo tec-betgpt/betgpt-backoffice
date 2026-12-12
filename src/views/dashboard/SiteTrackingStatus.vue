@@ -125,44 +125,45 @@
         </CardContent>
       </Card>
 
+      <Card v-if="state.tracker?.favorite_config?.selector || topFavorites.length">
+        <CardHeader>
+          <CardTitle class="text-base">Jogos favoritados nos últimos 7 dias</CardTitle>
+          <CardDescription>
+            Cliques no botão de favoritar do site. Para usar em público alvo ou jornada, filtre pelo evento "favoritou".
+          </CardDescription>
+        </CardHeader>
+        <CardContent class="pt-0">
+          <p v-if="!topFavorites.length" class="py-4 text-center text-sm text-muted-foreground">
+            Ninguém favoritou um jogo nos últimos 7 dias.
+          </p>
+          <Table v-else>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Jogo</TableHead>
+                <TableHead class="text-right">Favoritou</TableHead>
+                <TableHead class="text-right">Desfavoritou</TableHead>
+                <TableHead class="text-right">Visitantes</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow v-for="item in topFavorites" :key="item.game ?? ''">
+                <TableCell class="font-medium">{{ item.game || "Sem nome" }}</TableCell>
+                <TableCell class="text-right tabular-nums">{{ formatNumber(item.favorited) }}</TableCell>
+                <TableCell class="text-right tabular-nums">{{ formatNumber(item.unfavorited) }}</TableCell>
+                <TableCell class="text-right tabular-nums">{{ formatNumber(item.visitors) }}</TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
       <PulsePlayersSheet v-if="projectId" ref="playersSheet" :project-id="projectId" />
 
       <PulseLiveCard v-if="state.tracker && projectId" :project-id="projectId" />
 
       <PulseRulesCard v-if="state.tracker && projectId" :project-id="projectId" />
 
-      <Card v-if="state.tracker">
-        <CardHeader>
-          <CardTitle class="text-base">Instalação</CardTitle>
-          <CardDescription>
-            Cole este código no site, ou numa tag "HTML personalizado" do Google Tag Manager disparada em todas as
-            páginas.
-          </CardDescription>
-        </CardHeader>
-        <CardContent class="space-y-4 pt-0">
-          <div class="relative">
-            <pre class="max-h-48 overflow-auto rounded-md bg-muted p-4 pr-28 text-xs whitespace-pre-wrap break-all">{{ state.tracker.snippet }}</pre>
-            <Button size="sm" variant="outline" class="absolute right-2 top-2" @click="copySnippet">
-              <Copy class="size-4" />
-              Copiar
-            </Button>
-          </div>
-          <dl class="grid gap-3 text-sm md:grid-cols-3">
-            <div>
-              <dt class="text-muted-foreground">Domínios autorizados</dt>
-              <dd class="font-medium">{{ state.tracker.allowed_domains.join(", ") || "Qualquer domínio" }}</dd>
-            </div>
-            <div>
-              <dt class="text-muted-foreground">Identificação do jogador logado</dt>
-              <dd class="font-medium">{{ state.tracker.detects_login ? "Automática" : "Não configurada" }}</dd>
-            </div>
-            <div>
-              <dt class="text-muted-foreground">Chave</dt>
-              <dd class="font-mono text-xs break-all">{{ state.tracker.public_key }}</dd>
-            </div>
-          </dl>
-        </CardContent>
-      </Card>
+      <PulseSetupCard v-if="projectId" :project-id="projectId" :tracker="state.tracker" @changed="refresh" />
     </template>
   </div>
 </template>
@@ -173,7 +174,7 @@ import type { ApexOptions } from "apexcharts";
 import VueApexCharts from "vue3-apexcharts";
 import { useDark } from "@vueuse/core";
 import { toast } from "vue-sonner";
-import { CheckCircle2, CircleSlash, Clock, Copy, RefreshCw } from "lucide-vue-next";
+import { CheckCircle2, CircleSlash, Clock, RefreshCw } from "lucide-vue-next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -187,6 +188,7 @@ import SiteTracking, { type PulseList, type SiteTrackingState } from "@/services
 import PulseRulesCard from "@/components/pulse/PulseRulesCard.vue";
 import PulseLiveCard from "@/components/pulse/PulseLiveCard.vue";
 import PulsePlayersSheet from "@/components/pulse/PulsePlayersSheet.vue";
+import PulseSetupCard from "@/components/pulse/PulseSetupCard.vue";
 
 const apexchart = VueApexCharts;
 const isDark = useDark();
@@ -200,6 +202,7 @@ const isRefreshing = ref(false);
 const projectId = computed(() => (workspace.isGroupWorkspace ? null : workspace.numericProjectId));
 const projectName = computed(() => workspace.activeGroupProject?.name ?? "este projeto");
 const topPages = computed(() => state.value?.activity?.last_24h.top_pages ?? []);
+const topFavorites = computed(() => state.value?.activity?.top_favorites ?? []);
 
 const formatNumber = (value: number) => new Intl.NumberFormat("pt-BR").format(value);
 
@@ -231,21 +234,21 @@ const statusInfo = computed(() => {
         label: "Aguardando instalação",
         icon: Clock,
         badge: "bg-yellow-400 hover:bg-yellow-400 text-black",
-        description: "A chave existe, mas o site ainda não enviou nenhum evento. Instale o código abaixo.",
+        description: "O site ainda não enviou nenhum evento. Instale o código mostrado em Instalação, no fim da página.",
       };
     case "disabled":
       return {
         label: "Desativado",
         icon: CircleSlash,
         badge: "bg-muted hover:bg-muted text-foreground",
-        description: "A coleta deste projeto está desligada pela Elevate.",
+        description: "A coleta está pausada. Retome em Instalação, no fim da página.",
       };
     default:
       return {
         label: "Não instalado",
         icon: CircleSlash,
         badge: "bg-muted hover:bg-muted text-foreground",
-        description: "Este projeto ainda não tem o Elevate Pulse. Fale com a equipe da Elevate para ativar.",
+        description: "Este projeto ainda não tem o Elevate Pulse. Ative abaixo para gerar o código do site.",
       };
   }
 });
@@ -388,15 +391,6 @@ const refresh = async () => {
   isRefreshing.value = true;
   await fetchState();
   isRefreshing.value = false;
-};
-
-const copySnippet = async () => {
-  try {
-    await navigator.clipboard.writeText(state.value?.tracker?.snippet ?? "");
-    toast.success("Código copiado");
-  } catch {
-    toast.error("Erro", { description: "Não foi possível copiar. Selecione o código e copie manualmente." });
-  }
 };
 
 onMounted(load);
