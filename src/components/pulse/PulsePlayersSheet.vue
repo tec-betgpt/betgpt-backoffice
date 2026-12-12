@@ -121,7 +121,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useAuthStore } from "@/stores/auth";
-import SiteTracking, { type PulseList, type PulsePlayer, type PulsePlayersPage } from "@/services/siteTracking";
+import SiteTracking, { type PulseList, type PulsePeriod, type PulsePlayer, type PulsePlayersPage } from "@/services/siteTracking";
 
 const props = defineProps<{ projectId: number }>();
 
@@ -132,6 +132,8 @@ const isOpen = ref(false);
 const isLoading = ref(false);
 const list = ref<PulseList>("online");
 const path = ref<string | null>(null);
+const period = ref<PulsePeriod>({});
+const periodLabel = ref("nas últimas 24 horas");
 const players = ref<PulsePlayer[]>([]);
 const meta = ref<PulsePlayersPage["meta"] | null>(null);
 
@@ -150,13 +152,16 @@ const LISTS: Record<PulseList, { title: string; description: string }> = {
     description: "Jogadores logados com sessão ativa nos últimos 3 minutos.",
   },
   visited: {
-    title: "Jogadores no site nas últimas 24 horas",
+    title: "Jogadores no site",
     description: "Só quem fez login aparece aqui; visitantes sem login não têm nome.",
   },
-  page: { title: "", description: "Jogadores logados que viram esta página nas últimas 24 horas." },
+  page: { title: "", description: "Jogadores logados que viram esta página." },
 };
 
-const title = computed(() => (list.value === "page" ? `Quem viu ${path.value || "/"}` : LISTS[list.value].title));
+const title = computed(() => {
+  if (list.value === "page") return `Quem viu ${path.value || "/"} ${periodLabel.value}`;
+  return list.value === "visited" ? `${LISTS.visited.title} ${periodLabel.value}` : LISTS[list.value].title;
+});
 const description = computed(() => LISTS[list.value].description);
 const statsHeader = computed(() => ({ online: "Na sessão", active: "Na sessão", visited: "Sessões · tempo", page: "Visualizações" })[list.value]);
 
@@ -190,7 +195,7 @@ const statsValue = (player: PulsePlayer) => {
 const load = async (page = 1) => {
   isLoading.value = true;
   try {
-    const result = await SiteTracking.players(props.projectId, { list: list.value, path: path.value, page, per_page: 20 });
+    const result = await SiteTracking.players(props.projectId, { list: list.value, path: path.value, page, per_page: 20, ...period.value });
     players.value = result.data;
     meta.value = result.meta;
   } catch (error) {
@@ -201,9 +206,11 @@ const load = async (page = 1) => {
   }
 };
 
-const open = (nextList: PulseList, nextPath: string | null = null) => {
+const open = (nextList: PulseList, nextPath: string | null = null, nextPeriod: PulsePeriod = {}, nextPeriodLabel = "nas últimas 24 horas") => {
   list.value = nextList;
   path.value = nextPath;
+  period.value = nextPeriod;
+  periodLabel.value = nextPeriodLabel;
   players.value = [];
   meta.value = null;
   isOpen.value = true;
@@ -239,6 +246,7 @@ const sendToList = () => {
     target: "list",
     list: list.value,
     path: path.value,
+    ...period.value,
     label: `Para os ${formatNumber(meta.value?.total ?? 0)} jogador(es) desta lista: ${title.value.toLowerCase()}.`,
   });
 };
