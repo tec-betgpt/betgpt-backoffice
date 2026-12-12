@@ -181,3 +181,44 @@ export default {
     return data.data;
   },
 };
+
+export interface PulsePlayerProfile {
+  days: number;
+  summary: {
+    is_online: boolean;
+    last_seen_at: string | null;
+    current_page: string | null;
+    last_page: string | null;
+    sessions: number;
+    pageviews: number;
+    avg_duration_seconds: number | null;
+    first_seen_at: string | null;
+    first_attribution: Record<string, string> | null;
+  };
+  sessions: {
+    id: number;
+    started_at: string | null;
+    duration_seconds: number;
+    pageviews: number;
+    landing_path: string | null;
+    origin: string;
+    device: string;
+  }[];
+  top_pages: { path: string; views: number; last_at: string | null }[];
+  searches: { term: string | null; path: string; at: string | null }[];
+  favorites: { action: string; game: string | null; path: string; at: string | null }[];
+  actions: { action: string; name: string | null; source: "regra" | "envio"; path: string; at: string | null }[];
+  conversations: {
+    id: number;
+    status: "bot" | "waiting" | "human" | "closed";
+    handoff_reason: string | null;
+    player_messages: number;
+    started_at: string | null;
+    last_message_at: string | null;
+  }[];
+}
+
+export async function getPulsePlayerProfile(projectId: number, playerId: number): Promise<PulsePlayerProfile> {
+  const { data } = await api.get(`/projects/${projectId}/site-tracking/players/${playerId}`, { silent: true });
+  return data.data;
+}
