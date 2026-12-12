@@ -282,6 +282,8 @@
             </CardContent>
           </Card>
 
+          <PlayerPulseCard v-if="projectIdForTimeline && player?.id" :project-id="projectIdForTimeline" :player-id="Number(player.id)" />
+
           <Card v-if="playerContact" class="shadow-sm border-none md:border">
             <CardHeader class="pb-4">
               <CardTitle class="text-lg md:text-xl">Timeline de Comunicação</CardTitle>
@@ -365,6 +367,7 @@ import PlayerFinancialStats from "@/components/players/PlayerFinancialStats.vue"
 import PlayerSmarticoInsights from "@/components/players/PlayerSmarticoInsights.vue";
 import PlayerTimeline from "@/components/players/PlayerTimeline.vue";
 import ContactTimeline from "@/components/observability/ContactTimeline.vue";
+import PlayerPulseCard from "@/components/players/PlayerPulseCard.vue";
 import { useWorkspaceStore } from "@/stores/workspace";
 import { Dialog,
   DialogContent,

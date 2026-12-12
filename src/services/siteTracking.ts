@@ -25,15 +25,7 @@ export interface SiteTrackingSessions {
 
 export interface SiteTrackingState {
   status: SiteTrackingStatus;
-  tracker: {
-    public_key: string;
-    is_active: boolean;
-    allowed_domains: string[];
-    detects_login: boolean;
-    favorite_config: SiteFavoriteConfig | null;
-    snippet: string;
-    created_at: string | null;
-  } | null;
+  tracker: (SiteTrackerSettings & { created_at: string | null }) | null;
   activity: {
     last_event_at: string | null;
     last_24h: {
@@ -134,9 +126,53 @@ export interface SiteFavoriteConfig {
   name_selector?: string | null;
 }
 
+export interface SiteIdentifySource {
+  storage: "localStorage" | "sessionStorage" | "cookie" | "window";
+  key: string;
+  path?: string | null;
+  jwt?: string | null;
+}
+
+export interface SiteTrackerSettings {
+  public_key: string;
+  is_active: boolean;
+  allowed_domains: string[];
+  detects_login: boolean;
+  identify_source: SiteIdentifySource | null;
+  favorite_config: SiteFavoriteConfig | null;
+  consent_config: SiteConsentConfig | null;
+  snippet: string;
+}
+
+export interface SiteConsentConfig {
+  mode: "none" | "required";
+  storage?: "cookie" | "localStorage" | "sessionStorage" | "window" | "google" | null;
+  key?: string | null;
+  path?: string | null;
+  match?: string | null;
+}
+
+export interface SiteTrackingSettingsPayload {
+  is_active?: boolean;
+  allowed_domains?: string[];
+  identify_source?: { storage: string; key: string; path?: string; jwt?: string } | null;
+  favorite_config?: SiteFavoriteConfig | null;
+  consent_config?: SiteConsentConfig | null;
+}
+
 export default {
-  async updateSettings(projectId: number, payload: { favorite_config: SiteFavoriteConfig | null }): Promise<{ favorite_config: SiteFavoriteConfig | null }> {
+  async activate(projectId: number): Promise<SiteTrackerSettings> {
+    const { data } = await api.post(`/projects/${projectId}/site-tracking`);
+    return data.data;
+  },
+
+  async updateSettings(projectId: number, payload: SiteTrackingSettingsPayload): Promise<SiteTrackerSettings> {
     const { data } = await api.put(`/projects/${projectId}/site-tracking/settings`, payload);
+    return data.data;
+  },
+
+  async rotateKey(projectId: number): Promise<SiteTrackerSettings> {
+    const { data } = await api.post(`/projects/${projectId}/site-tracking/rotate-key`);
     return data.data;
   },
 
@@ -181,3 +217,50 @@ export default {
     return data.data;
   },
 };
+
+export interface PulsePlayerProfile {
+  days: number;
+  summary: {
+    is_online: boolean;
+    last_seen_at: string | null;
+    current_page: string | null;
+    last_page: string | null;
+    sessions: number;
+    pageviews: number;
+    avg_duration_seconds: number | null;
+    first_seen_at: string | null;
+    first_attribution: Record<string, string> | null;
+  };
+  sessions: {
+    id: number;
+    started_at: string | null;
+    duration_seconds: number;
+    pageviews: number;
+    landing_path: string | null;
+    origin: string;
+    campaign: { id: number; name: string; channel: string | null } | null;
+    device: string;
+  }[];
+  top_pages: { path: string; views: number; last_at: string | null }[];
+  searches: { term: string | null; path: string; at: string | null }[];
+  favorites: { action: string; game: string | null; path: string; at: string | null }[];
+  actions: { action: string; name: string | null; source: "regra" | "envio"; path: string; at: string | null }[];
+  conversations: {
+    id: number;
+    status: "bot" | "waiting" | "human" | "closed";
+    handoff_reason: string | null;
+    player_messages: number;
+    started_at: string | null;
+    last_message_at: string | null;
+  }[];
+}
+
+export async function erasePulsePlayerData(projectId: number, playerId: number): Promise<{ sessions: number; visitors: number; conversations: number; deliveries: number }> {
+  const { data } = await api.delete(`/projects/${projectId}/site-tracking/players/${playerId}`);
+  return data.data;
+}
+
+export async function getPulsePlayerProfile(projectId: number, playerId: number): Promise<PulsePlayerProfile> {
+  const { data } = await api.get(`/projects/${projectId}/site-tracking/players/${playerId}`, { silent: true });
+  return data.data;
+}
