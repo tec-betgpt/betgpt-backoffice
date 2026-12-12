@@ -579,6 +579,15 @@ onMounted(async () => {
   
   const audienceIdToOpen = route.query.openAudienceId;
   if (audienceIdToOpen) { openEditSheet({ id: audienceIdToOpen }); }
+
+  const prefill = typeof route.query.prefill === "string" ? route.query.prefill : null;
+  if (prefill && canEditSegment.value) {
+    try {
+      targetAudienceDialogRef.value.openWithConditions(JSON.parse(prefill));
+    } catch {
+      toast.error("Aviso", { description: "Não foi possível montar os filtros do público." });
+    }
+  }
 });
 
 onUnmounted(() => {

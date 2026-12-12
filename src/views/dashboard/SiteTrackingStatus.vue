@@ -39,10 +39,17 @@
 
         <CardContent v-if="state.activity" class="pt-0">
           <div class="grid grid-cols-2 gap-4 md:grid-cols-5">
-            <div v-for="item in metrics" :key="item.label" class="rounded-lg border p-4">
+            <button
+              v-for="item in metrics"
+              :key="item.label"
+              type="button"
+              class="rounded-lg border p-4 text-left transition-colors hover:bg-muted/50"
+              :title="listHint"
+              @click="openPlayers(item.list)"
+            >
               <p class="text-xs text-muted-foreground">{{ item.label }}</p>
               <p class="mt-1 text-2xl font-semibold tabular-nums">{{ item.value }}</p>
-            </div>
+            </button>
           </div>
         </CardContent>
       </Card>
@@ -57,11 +64,18 @@
         </CardHeader>
         <CardContent class="space-y-6 pt-0">
           <div class="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
-            <div v-for="item in sessionMetrics" :key="item.label" class="rounded-lg border p-4">
+            <button
+              v-for="item in sessionMetrics"
+              :key="item.label"
+              type="button"
+              class="rounded-lg border p-4 text-left transition-colors hover:bg-muted/50"
+              :title="listHint"
+              @click="openPlayers(item.list)"
+            >
               <p class="text-xs text-muted-foreground">{{ item.label }}</p>
               <p class="mt-1 text-2xl font-semibold tabular-nums">{{ item.value }}</p>
               <p v-if="item.hint" class="mt-1 text-xs text-muted-foreground">{{ item.hint }}</p>
-            </div>
+            </button>
           </div>
 
           <div>
@@ -96,7 +110,13 @@
               </TableRow>
             </TableHeader>
             <TableBody>
-              <TableRow v-for="page in topPages" :key="page.path">
+              <TableRow
+                v-for="page in topPages"
+                :key="page.path"
+                class="cursor-pointer"
+                :title="listHint"
+                @click="openPlayers('page', page.path)"
+              >
                 <TableCell class="font-mono text-sm break-all">{{ page.path || "/" }}</TableCell>
                 <TableCell class="text-right tabular-nums">{{ formatNumber(page.pageviews) }}</TableCell>
               </TableRow>
@@ -104,6 +124,8 @@
           </Table>
         </CardContent>
       </Card>
+
+      <PulsePlayersSheet v-if="projectId" ref="playersSheet" :project-id="projectId" />
 
       <PulseRulesCard v-if="state.tracker && projectId" :project-id="projectId" />
 
@@ -159,8 +181,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useWorkspaceStore } from "@/stores/workspace";
 import { useWorkspaceScope } from "@/composables/useWorkspaceScope";
 import { useScreenContext } from "@/composables/useScreenContext";
-import SiteTracking, { type SiteTrackingState } from "@/services/siteTracking";
+import SiteTracking, { type PulseList, type SiteTrackingState } from "@/services/siteTracking";
 import PulseRulesCard from "@/components/pulse/PulseRulesCard.vue";
+import PulsePlayersSheet from "@/components/pulse/PulsePlayersSheet.vue";
 
 const apexchart = VueApexCharts;
 const isDark = useDark();
@@ -229,11 +252,11 @@ const metrics = computed(() => {
   if (!activity) return [];
 
   return [
-    { label: "Visitantes (24 h)", value: formatNumber(activity.last_24h.visitors) },
-    { label: "Jogadores identificados (24 h)", value: formatNumber(activity.last_24h.identified_players) },
-    { label: "Visitas (24 h)", value: formatNumber(activity.last_24h.sessions) },
-    { label: "Páginas vistas (24 h)", value: formatNumber(activity.last_24h.pageviews) },
-    { label: "Jogadores online agora", value: formatNumber(activity.online_now) },
+    { label: "Visitantes (24 h)", list: "visited" as PulseList, value: formatNumber(activity.last_24h.visitors) },
+    { label: "Jogadores identificados (24 h)", list: "visited" as PulseList, value: formatNumber(activity.last_24h.identified_players) },
+    { label: "Visitas (24 h)", list: "visited" as PulseList, value: formatNumber(activity.last_24h.sessions) },
+    { label: "Páginas vistas (24 h)", list: "visited" as PulseList, value: formatNumber(activity.last_24h.pageviews) },
+    { label: "Jogadores online agora", list: "online" as PulseList, value: formatNumber(activity.online_now) },
   ];
 });
 
@@ -255,17 +278,19 @@ const sessionMetrics = computed(() => {
   if (!data) return [];
 
   return [
-    { label: "Sessões (24 h)", value: formatNumber(data.last_24h.sessions) },
-    { label: "Sessões identificadas (24 h)", value: formatNumber(data.last_24h.identified_sessions) },
-    { label: "Taxa de identificação", value: formatPercent(data.last_24h.identification_rate), hint: "Sessões que chegaram ao login" },
+    { label: "Sessões (24 h)", list: "visited" as PulseList, value: formatNumber(data.last_24h.sessions) },
+    { label: "Sessões identificadas (24 h)", list: "visited" as PulseList, value: formatNumber(data.last_24h.identified_sessions) },
+    { label: "Taxa de identificação", list: "visited" as PulseList, value: formatPercent(data.last_24h.identification_rate), hint: "Sessões que chegaram ao login" },
     {
       label: "Sessões ativas agora",
+      list: "active" as PulseList,
       value: formatNumber(data.active_now),
       hint: `${formatNumber(data.identified_active_now)} identificadas`,
     },
-    { label: "Tempo médio de sessão", value: formatDuration(data.last_24h.avg_duration_seconds), hint: "Últimas 24 h" },
+    { label: "Tempo médio de sessão", list: "visited" as PulseList, value: formatDuration(data.last_24h.avg_duration_seconds), hint: "Últimas 24 h" },
     {
       label: "Tempo médio identificada",
+      list: "visited" as PulseList,
       value: formatDuration(data.last_24h.avg_identified_duration_seconds),
       hint: "Últimas 24 h, com login",
     },
@@ -328,6 +353,13 @@ const dailyChartOptions = computed<ApexOptions>(() => ({
     { seriesName: "Tempo médio (min)", show: false },
   ],
 }));
+
+const playersSheet = ref<InstanceType<typeof PulsePlayersSheet> | null>(null);
+const listHint = "Clique para ver os jogadores";
+
+const openPlayers = (list: PulseList, path: string | null = null) => {
+  playersSheet.value?.open(list, path);
+};
 
 const fetchState = async () => {
   if (!projectId.value) {
