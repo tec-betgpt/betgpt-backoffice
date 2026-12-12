@@ -13,14 +13,20 @@ export interface SiteTrackingSessionDay {
 export interface SiteTrackingSessions {
   active_now: number;
   identified_active_now: number;
-  last_24h: {
+  period: {
     sessions: number;
     identified_sessions: number;
     identification_rate: number | null;
     avg_duration_seconds: number | null;
     avg_identified_duration_seconds: number | null;
   };
+  granularity: "day" | "hour";
   daily: SiteTrackingSessionDay[];
+}
+
+export interface PulsePeriod {
+  start_date?: string;
+  end_date?: string;
 }
 
 export interface SiteTrackingState {
@@ -28,7 +34,8 @@ export interface SiteTrackingState {
   tracker: (SiteTrackerSettings & { created_at: string | null }) | null;
   activity: {
     last_event_at: string | null;
-    last_24h: {
+    range: { from: string; to: string };
+    period: {
       visitors: number;
       identified_players: number;
       sessions: number;
@@ -104,7 +111,7 @@ export interface PulsePlayersPage {
 
 export type PulseDeliveryTarget =
   | { target: "players"; player_ids: number[] }
-  | { target: "list"; list: PulseList; path?: string | null }
+  | ({ target: "list"; list: PulseList; path?: string | null } & PulsePeriod)
   | { target: "target_audience"; target_audience_id?: number | null };
 
 export interface PulseDelivery {
@@ -176,8 +183,8 @@ export default {
     return data.data;
   },
 
-  async show(projectId: number): Promise<SiteTrackingState> {
-    const { data } = await api.get(`/projects/${projectId}/site-tracking`);
+  async show(projectId: number, period: PulsePeriod = {}): Promise<SiteTrackingState> {
+    const { data } = await api.get(`/projects/${projectId}/site-tracking`, { params: period });
     return data.data;
   },
 
@@ -212,7 +219,10 @@ export default {
     return data.data;
   },
 
-  async players(projectId: number, params: { list: PulseList; path?: string | null; page?: number; per_page?: number }): Promise<PulsePlayersPage> {
+  async players(
+    projectId: number,
+    params: { list: PulseList; path?: string | null; page?: number; per_page?: number } & PulsePeriod,
+  ): Promise<PulsePlayersPage> {
     const { data } = await api.get(`/projects/${projectId}/site-tracking/players`, { params });
     return data.data;
   },

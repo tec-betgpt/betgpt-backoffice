@@ -1,10 +1,15 @@
 <template>
   <div class="space-y-6 p-10 max-[450px]:p-2 pb-16 w-full">
-    <div class="space-y-0.5 mb-10">
-      <h2 class="text-2xl font-bold tracking-tight">Elevate Pulse</h2>
-      <p class="text-muted-foreground">
-        Sessões, presença e navegação dos jogadores no site de {{ projectName }}.
-      </p>
+    <div class="grid gap-4 md:grid-cols-2 sm:grid-cols-1 mb-10">
+      <div class="space-y-0.5">
+        <h2 class="text-2xl font-bold tracking-tight">Elevate Pulse</h2>
+        <p class="text-muted-foreground">
+          Sessões, presença e navegação dos jogadores no site de {{ projectName }}.
+        </p>
+      </div>
+      <div class="flex flex-col justify-end sm:flex-row gap-2 w-full">
+        <CustomDatePicker v-model="selectedRange" />
+      </div>
     </div>
 
     <Card v-if="!projectId">
@@ -79,7 +84,7 @@
           </div>
 
           <div>
-            <p class="mb-2 text-sm font-medium">Últimos 14 dias</p>
+            <p class="mb-2 text-sm font-medium">{{ sessions.granularity === "hour" ? "Por hora" : "Por dia" }}</p>
             <apexchart
               v-if="sessions.daily.length"
               type="line"
@@ -99,7 +104,7 @@
 
       <Card v-if="topPages.length">
         <CardHeader>
-          <CardTitle class="text-base">Páginas mais vistas nas últimas 24 horas</CardTitle>
+          <CardTitle class="text-base">Páginas mais vistas {{ periodLabel }}</CardTitle>
         </CardHeader>
         <CardContent class="pt-0">
           <Table>
@@ -127,14 +132,14 @@
 
       <Card v-if="state.tracker?.favorite_config?.selector || topFavorites.length">
         <CardHeader>
-          <CardTitle class="text-base">Jogos favoritados nos últimos 7 dias</CardTitle>
+          <CardTitle class="text-base">Jogos favoritados {{ periodLabel }}</CardTitle>
           <CardDescription>
             Cliques no botão de favoritar do site. Para usar em público alvo ou jornada, filtre pelo evento "favoritou".
           </CardDescription>
         </CardHeader>
         <CardContent class="pt-0">
           <p v-if="!topFavorites.length" class="py-4 text-center text-sm text-muted-foreground">
-            Ninguém favoritou um jogo nos últimos 7 dias.
+            Ninguém favoritou um jogo {{ periodLabel }}.
           </p>
           <Table v-else>
             <TableHeader>
@@ -169,7 +174,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, ref, shallowRef, watch } from "vue";
+import type { DateRange } from "reka-ui";
 import type { ApexOptions } from "apexcharts";
 import VueApexCharts from "vue3-apexcharts";
 import { useDark } from "@vueuse/core";
@@ -184,11 +190,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useWorkspaceStore } from "@/stores/workspace";
 import { useWorkspaceScope } from "@/composables/useWorkspaceScope";
 import { useScreenContext } from "@/composables/useScreenContext";
-import SiteTracking, { type PulseList, type SiteTrackingState } from "@/services/siteTracking";
+import SiteTracking, { type PulseList, type PulsePeriod, type SiteTrackingState } from "@/services/siteTracking";
 import PulseRulesCard from "@/components/pulse/PulseRulesCard.vue";
 import PulseLiveCard from "@/components/pulse/PulseLiveCard.vue";
 import PulsePlayersSheet from "@/components/pulse/PulsePlayersSheet.vue";
 import PulseSetupCard from "@/components/pulse/PulseSetupCard.vue";
+import CustomDatePicker from "@/components/custom/CustomDatePicker.vue";
 
 const apexchart = VueApexCharts;
 const isDark = useDark();
@@ -198,10 +205,23 @@ const { onWorkspaceChange } = useWorkspaceScope();
 const state = ref<SiteTrackingState | null>(null);
 const isLoading = ref(true);
 const isRefreshing = ref(false);
+const selectedRange = shallowRef<DateRange>({ start: undefined, end: undefined });
+
+const period = computed<PulsePeriod>(() => {
+  const { start, end } = selectedRange.value ?? {};
+  return start && end ? { start_date: start.toString(), end_date: end.toString() } : {};
+});
+
+const periodLabel = computed(() => {
+  const { start_date: start, end_date: end } = period.value;
+  if (!start || !end) return "nas últimas 24 horas";
+  const short = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+  return start === end ? `em ${short(start)}` : `de ${short(start)} a ${short(end)}`;
+});
 
 const projectId = computed(() => (workspace.isGroupWorkspace ? null : workspace.numericProjectId));
 const projectName = computed(() => workspace.activeGroupProject?.name ?? "este projeto");
-const topPages = computed(() => state.value?.activity?.last_24h.top_pages ?? []);
+const topPages = computed(() => state.value?.activity?.period.top_pages ?? []);
 const topFavorites = computed(() => state.value?.activity?.top_favorites ?? []);
 
 const formatNumber = (value: number) => new Intl.NumberFormat("pt-BR").format(value);
@@ -258,10 +278,10 @@ const metrics = computed(() => {
   if (!activity) return [];
 
   return [
-    { label: "Visitantes (24 h)", list: "visited" as PulseList, value: formatNumber(activity.last_24h.visitors) },
-    { label: "Jogadores identificados (24 h)", list: "visited" as PulseList, value: formatNumber(activity.last_24h.identified_players) },
-    { label: "Visitas (24 h)", list: "visited" as PulseList, value: formatNumber(activity.last_24h.sessions) },
-    { label: "Páginas vistas (24 h)", list: "visited" as PulseList, value: formatNumber(activity.last_24h.pageviews) },
+    { label: "Visitantes", list: "visited" as PulseList, value: formatNumber(activity.period.visitors) },
+    { label: "Jogadores identificados", list: "visited" as PulseList, value: formatNumber(activity.period.identified_players) },
+    { label: "Visitas", list: "visited" as PulseList, value: formatNumber(activity.period.sessions) },
+    { label: "Páginas vistas", list: "visited" as PulseList, value: formatNumber(activity.period.pageviews) },
     { label: "Jogadores online agora", list: "online" as PulseList, value: formatNumber(activity.online_now) },
   ];
 });
@@ -284,21 +304,21 @@ const sessionMetrics = computed(() => {
   if (!data) return [];
 
   return [
-    { label: "Sessões (24 h)", list: "visited" as PulseList, value: formatNumber(data.last_24h.sessions) },
-    { label: "Sessões identificadas (24 h)", list: "visited" as PulseList, value: formatNumber(data.last_24h.identified_sessions) },
-    { label: "Taxa de identificação", list: "visited" as PulseList, value: formatPercent(data.last_24h.identification_rate), hint: "Sessões que chegaram ao login" },
+    { label: "Sessões", list: "visited" as PulseList, value: formatNumber(data.period.sessions) },
+    { label: "Sessões identificadas", list: "visited" as PulseList, value: formatNumber(data.period.identified_sessions) },
+    { label: "Taxa de identificação", list: "visited" as PulseList, value: formatPercent(data.period.identification_rate), hint: "Sessões que chegaram ao login" },
     {
       label: "Sessões ativas agora",
       list: "active" as PulseList,
       value: formatNumber(data.active_now),
       hint: `${formatNumber(data.identified_active_now)} identificadas`,
     },
-    { label: "Tempo médio de sessão", list: "visited" as PulseList, value: formatDuration(data.last_24h.avg_duration_seconds), hint: "Últimas 24 h" },
+    { label: "Tempo médio de sessão", list: "visited" as PulseList, value: formatDuration(data.period.avg_duration_seconds) },
     {
       label: "Tempo médio identificada",
       list: "visited" as PulseList,
-      value: formatDuration(data.last_24h.avg_identified_duration_seconds),
-      hint: "Últimas 24 h, com login",
+      value: formatDuration(data.period.avg_identified_duration_seconds),
+      hint: "Com login",
     },
   ];
 });
@@ -341,7 +361,9 @@ const dailyChartOptions = computed<ApexOptions>(() => ({
     },
   },
   xaxis: {
-    categories: (sessions.value?.daily ?? []).map((day) => day.date.slice(8, 10) + "/" + day.date.slice(5, 7)),
+    categories: (sessions.value?.daily ?? []).map((day) =>
+      sessions.value?.granularity === "hour" ? `${day.date.slice(11, 13)}h` : day.date.slice(8, 10) + "/" + day.date.slice(5, 7),
+    ),
     labels: axisLabels,
     axisBorder: { color: "hsl(var(--border))" },
     axisTicks: { color: "hsl(var(--border))" },
@@ -364,7 +386,8 @@ const playersSheet = ref<InstanceType<typeof PulsePlayersSheet> | null>(null);
 const listHint = "Clique para ver os jogadores";
 
 const openPlayers = (list: PulseList, path: string | null = null) => {
-  playersSheet.value?.open(list, path);
+  const live = list === "online" || list === "active";
+  playersSheet.value?.open(list, path, live ? {} : period.value, periodLabel.value);
 };
 
 const fetchState = async () => {
@@ -374,7 +397,7 @@ const fetchState = async () => {
   }
 
   try {
-    state.value = await SiteTracking.show(projectId.value);
+    state.value = await SiteTracking.show(projectId.value, period.value);
   } catch (error) {
     const message = (error as any)?.response?.data?.message;
     toast.error("Erro", { description: message || "Não foi possível carregar a situação do script." });
@@ -393,7 +416,11 @@ const refresh = async () => {
   isRefreshing.value = false;
 };
 
-onMounted(load);
+// O seletor emite o período ao montar, e é isso que faz a primeira carga.
+watch(period, (next, previous) => {
+  if (JSON.stringify(next) === JSON.stringify(previous)) return;
+  state.value ? refresh() : load();
+});
 onWorkspaceChange(load);
 
 useScreenContext(
