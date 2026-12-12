@@ -140,7 +140,16 @@ export interface SiteTrackerSettings {
   detects_login: boolean;
   identify_source: SiteIdentifySource | null;
   favorite_config: SiteFavoriteConfig | null;
+  consent_config: SiteConsentConfig | null;
   snippet: string;
+}
+
+export interface SiteConsentConfig {
+  mode: "none" | "required";
+  storage?: "cookie" | "localStorage" | "sessionStorage" | "window" | "google" | null;
+  key?: string | null;
+  path?: string | null;
+  match?: string | null;
 }
 
 export interface SiteTrackingSettingsPayload {
@@ -148,6 +157,7 @@ export interface SiteTrackingSettingsPayload {
   allowed_domains?: string[];
   identify_source?: { storage: string; key: string; path?: string; jwt?: string } | null;
   favorite_config?: SiteFavoriteConfig | null;
+  consent_config?: SiteConsentConfig | null;
 }
 
 export default {
@@ -242,6 +252,11 @@ export interface PulsePlayerProfile {
     started_at: string | null;
     last_message_at: string | null;
   }[];
+}
+
+export async function erasePulsePlayerData(projectId: number, playerId: number): Promise<{ sessions: number; visitors: number; conversations: number; deliveries: number }> {
+  const { data } = await api.delete(`/projects/${projectId}/site-tracking/players/${playerId}`);
+  return data.data;
 }
 
 export async function getPulsePlayerProfile(projectId: number, playerId: number): Promise<PulsePlayerProfile> {
