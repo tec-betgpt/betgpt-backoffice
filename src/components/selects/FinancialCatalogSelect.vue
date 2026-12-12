@@ -7,17 +7,18 @@
     :placeholder="placeholder ?? config.placeholder"
     :search-placeholder="config.search"
     :no-options-text="config.empty"
-    :create-label="config.create"
+    :create-label="canCreate ? config.create : ''"
     :disabled="disabled"
     @update:model-value="(value) => emit('update:modelValue', value === null ? null : Number(value))"
     @create="dialog?.open()"
   />
-  <component :is="config.dialog" ref="dialog" hide-trigger @saved="onSaved" />
+  <component :is="config.dialog" v-if="canCreate" ref="dialog" hide-trigger @saved="onSaved" />
 </template>
 
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, watch } from "vue";
 import SearchableCombobox from "@/components/custom/SearchableCombobox.vue";
+import { useNavAccess } from "@/navigation/access";
 import { useSelectOptions } from "@/composables/useSelectOptions";
 import { useWorkspaceStore } from "@/stores/workspace";
 import CostCenter from "@/services/costCenters";
@@ -62,6 +63,9 @@ const KINDS = {
 };
 
 const config = computed(() => KINDS[props.kind]);
+// Centro de custo e setor só são salvos com acesso ao financeiro.
+const { can } = useNavAccess();
+const canCreate = computed(() => can(["access-to-finance"]));
 const workspace = useWorkspaceStore();
 const dialog = ref<{ open: () => void } | null>(null);
 

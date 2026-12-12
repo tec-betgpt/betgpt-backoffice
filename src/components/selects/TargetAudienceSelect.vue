@@ -7,17 +7,18 @@
     :placeholder="placeholder"
     :search-placeholder="isSegment ? 'Buscar segmento...' : 'Buscar público...'"
     :no-options-text="isSegment ? 'Nenhum segmento cadastrado.' : 'Nenhum público alvo cadastrado.'"
-    :create-label="creatable ? (isSegment ? 'Criar segmento' : 'Criar público alvo') : ''"
+    :create-label="canCreate ? (isSegment ? 'Criar segmento' : 'Criar público alvo') : ''"
     :disabled="disabled"
     @update:model-value="(value) => emit('update:modelValue', value === null ? null : Number(value))"
     @create="dialog?.open()"
   />
-  <TargetAudienceDialog v-if="creatable" ref="dialog" @saved="onSaved" />
+  <TargetAudienceDialog v-if="canCreate" ref="dialog" @saved="onSaved" />
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import SearchableCombobox from "@/components/custom/SearchableCombobox.vue";
+import { useNavAccess } from "@/navigation/access";
 import TargetAudienceDialog from "@/components/target_audience/TargetAudienceDialog.vue";
 import { useSelectOptions } from "@/composables/useSelectOptions";
 import TargetAudienceService from "@/services/targetAudience";
@@ -43,6 +44,9 @@ const props = withDefaults(
 const emit = defineEmits<{ "update:modelValue": [value: number | null] }>();
 
 const dialog = ref<InstanceType<typeof TargetAudienceDialog> | null>(null);
+const { can } = useNavAccess();
+// Mesmas permissões que a API pede para salvar um público.
+const canCreate = computed(() => props.creatable && can(["access-to-marketing", "access-to-reports", "view-segments"]));
 
 const { options, loading, reload, reloadAndFindNew } = useSelectOptions(async () => {
   if (!props.filterId) return [];

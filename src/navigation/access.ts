@@ -43,6 +43,9 @@ export function useNavAccess() {
     return hasPermission(perms, ctx.value.projectId);
   };
 
+  // Ação dentro do workspace aberto (ex.: "Criar" de um seletor), com a mesma regra das telas.
+  const can = (perms: string[]) => allowedByPermission(perms, "workspace");
+
   const canSee = (item: NavItem, area: Area) => {
     if (area === "admin" && !isMember.value) return false;
     if (item.internal && (!isMember.value || shell.viewAsClient)) return false;
@@ -65,5 +68,5 @@ export function useNavAccess() {
       }))
       .filter((g) => g.items.length > 0);
 
-  return { isMember, ctx, canSee, resolveTo, visibleGroups, hasRole, hasPermission };
+  return { isMember, ctx, can, canSee, resolveTo, visibleGroups, hasRole, hasPermission };
 }
