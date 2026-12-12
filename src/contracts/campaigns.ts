@@ -584,6 +584,19 @@ export type CampaignDispatchesResponse = {
   dispatches: CampaignDispatch[];
 };
 
+export type CampaignSiteVisits = {
+  bridge_ready: boolean;
+  clicks: number;
+  clicks_with_visit: number;
+  visits: number;
+  visitors: number;
+  identified_visits: number;
+  players: number;
+  recipients: number;
+  avg_duration_seconds: number | null;
+  avg_pageviews: number | null;
+};
+
 export type CampaignConversions = {
   attribution_hours: number;
   totals: {

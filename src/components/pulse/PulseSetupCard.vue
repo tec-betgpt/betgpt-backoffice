@@ -46,7 +46,10 @@
         <div class="flex items-start justify-between gap-3 p-4">
           <div class="min-w-0 flex-1 space-y-1">
             <p class="text-sm font-medium">2. Domínios do site</p>
-            <p class="text-xs text-muted-foreground">Só esses domínios (e os subdomínios deles) podem enviar dados com esta chave.</p>
+            <p class="text-xs text-muted-foreground">
+              Só esses domínios (e os subdomínios deles) podem enviar dados com esta chave. Os links das campanhas que
+              apontam para eles levam o clique junto, e a visita fica ligada à campanha.
+            </p>
             <p class="text-sm">
               <span v-if="tracker.allowed_domains.length" class="font-mono text-xs">{{ tracker.allowed_domains.join(", ") }}</span>
               <span v-else class="text-yellow-600 dark:text-yellow-400">Qualquer domínio. Recomendado informar.</span>
@@ -79,6 +82,18 @@
             </p>
           </div>
           <Button size="sm" variant="outline" class="shrink-0" @click="openFavorite">Alterar</Button>
+        </div>
+
+        <div class="flex items-start justify-between gap-3 p-4">
+          <div class="min-w-0 flex-1 space-y-1">
+            <p class="text-sm font-medium">5. Consentimento (LGPD)</p>
+            <p class="text-xs text-muted-foreground">Se o site tem banner de cookies, o Pulse só coleta depois que o visitante aceita.</p>
+            <p class="text-sm">
+              <span v-if="tracker.consent_config?.mode === 'required'">Exige consentimento · {{ consentLabel }}</span>
+              <span v-else class="text-muted-foreground">Não exige: coleta desde a primeira página.</span>
+            </p>
+          </div>
+          <Button size="sm" variant="outline" class="shrink-0" @click="openConsent">Alterar</Button>
         </div>
 
         <div class="flex items-start justify-between gap-3 p-4">
@@ -206,6 +221,84 @@
     </DialogContent>
   </Dialog>
 
+  <Dialog v-model:open="consentOpen">
+    <DialogContent class="sm:max-w-xl">
+      <DialogHeader>
+        <DialogTitle>Consentimento (LGPD)</DialogTitle>
+        <DialogDescription>
+          Com consentimento exigido, antes do aceite o Pulse não grava nada no navegador nem envia dados do visitante. Se o
+          visitante recusar ou revogar depois, o Pulse para e apaga o que tinha guardado.
+        </DialogDescription>
+      </DialogHeader>
+      <div class="space-y-4">
+        <RadioGroup v-model="consentForm.mode" class="space-y-2">
+          <div class="flex items-start gap-2">
+            <RadioGroupItem id="consent-none" value="none" class="mt-0.5" />
+            <Label for="consent-none" class="font-normal">Não exige: o site não pede consentimento para análise</Label>
+          </div>
+          <div class="flex items-start gap-2">
+            <RadioGroupItem id="consent-required" value="required" class="mt-0.5" />
+            <Label for="consent-required" class="font-normal">Exige consentimento do visitante</Label>
+          </div>
+        </RadioGroup>
+
+        <template v-if="consentForm.mode === 'required'">
+          <div class="space-y-1.5">
+            <Label>Banner de cookies do site</Label>
+            <Select :model-value="consentPreset" @update:model-value="applyPreset(String($event))">
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem v-for="preset in consentPresets" :key="preset.id" :value="preset.id">{{ preset.label }}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div v-if="consentPreset === 'manual'" class="rounded-md bg-muted p-3 text-xs text-muted-foreground">
+            O time do site chama, quando o visitante aceita:
+            <code class="mt-1 block font-mono text-foreground">elevate('consent', true)</code>
+            e quando recusa ou revoga: <code class="font-mono text-foreground">elevate('consent', false)</code>.
+          </div>
+          <p v-else-if="consentPreset === 'google'" class="text-xs text-muted-foreground">
+            Usa o último <span class="font-mono">analytics_storage</span> enviado ao Google (gtag ou GTM).
+          </p>
+          <div v-else class="grid gap-4 sm:grid-cols-2">
+            <div class="space-y-1.5">
+              <Label>Onde fica</Label>
+              <Select v-model="consentForm.storage" :disabled="consentPreset !== 'custom'">
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="cookie">Cookie</SelectItem>
+                  <SelectItem value="localStorage">localStorage</SelectItem>
+                  <SelectItem value="sessionStorage">sessionStorage</SelectItem>
+                  <SelectItem value="window">Variável global (window)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div class="space-y-1.5">
+              <Label>Nome</Label>
+              <Input v-model="consentForm.key" class="font-mono" :disabled="consentPreset !== 'custom'" maxlength="200" />
+            </div>
+            <div class="space-y-1.5">
+              <Label>Caminho (opcional)</Label>
+              <Input v-model="consentForm.path" class="font-mono" placeholder="categorias.analise" :disabled="consentPreset !== 'custom'" maxlength="200" />
+            </div>
+            <div class="space-y-1.5">
+              <Label>Aceitou quando contém</Label>
+              <Input v-model="consentForm.match" class="font-mono" :disabled="consentPreset !== 'custom'" maxlength="200" />
+            </div>
+          </div>
+        </template>
+      </div>
+      <DialogFooter>
+        <Button variant="outline" @click="consentOpen = false">Cancelar</Button>
+        <Button :disabled="isBusy || !consentValid" @click="saveConsent">
+          <Spinner v-if="isBusy" class="mr-2 size-4" />
+          Salvar
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+
   <AlertDialog v-model:open="rotateOpen">
     <AlertDialogContent>
       <AlertDialogHeader>
@@ -246,6 +339,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import SiteTracking, { type SiteTrackerSettings, type SiteTrackingSettingsPayload } from "@/services/siteTracking";
@@ -261,6 +355,71 @@ const identifyForm = ref({ storage: "localStorage", key: "", path: "", jwt: "" }
 const favoriteOpen = ref(false);
 const favoriteForm = ref({ selector: "", active_selector: "", name_selector: "" });
 const rotateOpen = ref(false);
+
+type ConsentStorage = "cookie" | "localStorage" | "sessionStorage" | "window" | "google";
+type ConsentPreset = { id: string; label: string; storage?: ConsentStorage; key?: string; match?: string };
+
+// Banners mais comuns: onde cada um guarda o aceite da categoria de análise.
+const consentPresets: ConsentPreset[] = [
+  { id: "cookieyes", label: "CookieYes", storage: "cookie", key: "cookieyes-consent", match: "analytics:yes" },
+  { id: "onetrust", label: "OneTrust", storage: "cookie", key: "OptanonConsent", match: "C0002:1" },
+  { id: "cookiebot", label: "Cookiebot", storage: "cookie", key: "CookieConsent", match: "statistics:true" },
+  { id: "complianz", label: "Complianz", storage: "cookie", key: "cmplz_statistics", match: "allow" },
+  { id: "google", label: "Modo de consentimento do Google", storage: "google" },
+  { id: "manual", label: "O site avisa o Pulse pelo código" },
+  { id: "custom", label: "Outro banner (configurar)" },
+];
+
+const consentOpen = ref(false);
+const consentPreset = ref("cookieyes");
+const consentForm = ref({ mode: "none", storage: "cookie" as ConsentStorage, key: "", path: "", match: "" });
+
+const presetFor = (config: { storage?: string | null; key?: string | null; match?: string | null } | null | undefined) => {
+  if (!config?.storage) return "manual";
+  const found = consentPresets.find(
+    (preset) => preset.id !== "custom" && preset.storage === config.storage && (preset.storage === "google" || (preset.key === config.key && preset.match === config.match)),
+  );
+  return found?.id ?? "custom";
+};
+
+const consentLabel = computed(() => consentPresets.find((preset) => preset.id === presetFor(props.tracker?.consent_config))?.label ?? "");
+
+const consentValid = computed(() => {
+  if (consentForm.value.mode !== "required" || ["manual", "google"].includes(consentPreset.value)) return true;
+  return Boolean(consentForm.value.key.trim() && consentForm.value.match.trim());
+});
+
+const applyPreset = (id: string) => {
+  consentPreset.value = id;
+  const preset = consentPresets.find((item) => item.id === id);
+  if (!preset || id === "custom" || id === "manual") return;
+  consentForm.value = { ...consentForm.value, storage: preset.storage ?? "cookie", key: preset.key ?? "", path: "", match: preset.match ?? "" };
+};
+
+const openConsent = () => {
+  const config = props.tracker?.consent_config;
+  consentForm.value = {
+    mode: config?.mode ?? "none",
+    storage: (config?.storage as ConsentStorage) ?? "cookie",
+    key: config?.key ?? "",
+    path: config?.path ?? "",
+    match: config?.match ?? "",
+  };
+  consentPreset.value = config ? presetFor(config) : "cookieyes";
+  if (!config) applyPreset("cookieyes");
+  consentOpen.value = true;
+};
+
+const saveConsent = async () => {
+  const form = consentForm.value;
+  let payload: SiteTrackingSettingsPayload["consent_config"] = { mode: "none" };
+  if (form.mode === "required") {
+    if (consentPreset.value === "manual") payload = { mode: "required" };
+    else if (consentPreset.value === "google") payload = { mode: "required", storage: "google" };
+    else payload = { mode: "required", storage: form.storage, key: form.key, path: form.path || null, match: form.match };
+  }
+  if (await save({ consent_config: payload }, "Consentimento salvo")) consentOpen.value = false;
+};
 
 const identifyLabel = computed(() => {
   const source = props.tracker?.identify_source;

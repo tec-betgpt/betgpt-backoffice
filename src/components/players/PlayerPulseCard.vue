@@ -75,7 +75,14 @@
                   <TableCell class="text-right text-xs tabular-nums">{{ session.pageviews }}</TableCell>
                   <TableCell class="max-w-[180px] truncate font-mono text-xs">{{ session.landing_path || "—" }}</TableCell>
                   <TableCell class="text-xs">
-                    {{ session.origin }}
+                    <router-link
+                      v-if="session.campaign"
+                      :to="{ name: 'campaign-drafts.show', params: { id: session.campaign.id } }"
+                      class="text-primary underline"
+                    >
+                      {{ session.origin }}
+                    </router-link>
+                    <template v-else>{{ session.origin }}</template>
                     <span class="text-muted-foreground">· {{ session.device }}</span>
                   </TableCell>
                 </TableRow>
@@ -143,20 +150,54 @@
             </div>
           </TabsContent>
         </Tabs>
+
+        <div v-if="profile.summary.sessions || profile.conversations.length" class="flex justify-end border-t pt-3">
+          <Button variant="ghost" size="sm" class="text-destructive" @click="eraseOpen = true">Apagar dados do site (LGPD)</Button>
+        </div>
       </template>
     </CardContent>
   </Card>
+
+  <AlertDialog v-model:open="eraseOpen">
+    <AlertDialogContent>
+      <AlertDialogHeader>
+        <AlertDialogTitle>Apagar os dados do site deste jogador?</AlertDialogTitle>
+        <AlertDialogDescription>
+          Use quando o jogador pedir a exclusão (LGPD). Saem as visitas, páginas, pesquisas, favoritos, pop-ups recebidos e
+          conversas do chat. O cadastro e o restante do perfil não mudam. Não dá para desfazer.
+        </AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+        <AlertDialogAction class="bg-destructive text-destructive-foreground hover:bg-destructive/90" :disabled="isErasing" @click="erase">
+          Apagar
+        </AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>
 </template>
 
 <script setup lang="ts">
 import { defineComponent, h, ref, watch, type PropType } from "vue";
 import { Radar } from "lucide-vue-next";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getPulsePlayerProfile, type PulsePlayerProfile } from "@/services/siteTracking";
+import { toast } from "vue-sonner";
+import { erasePulsePlayerData, getPulsePlayerProfile, type PulsePlayerProfile } from "@/services/siteTracking";
 
 const props = defineProps<{ projectId: number; playerId: number }>();
 
@@ -215,6 +256,22 @@ async function load() {
     profile.value = null;
   } finally {
     isLoading.value = false;
+  }
+}
+
+const eraseOpen = ref(false);
+const isErasing = ref(false);
+
+async function erase() {
+  isErasing.value = true;
+  try {
+    await erasePulsePlayerData(props.projectId, props.playerId);
+    toast.success("Dados do site apagados");
+    await load();
+  } catch (error) {
+    toast.error("Erro", { description: (error as any)?.response?.data?.message || "Não foi possível apagar." });
+  } finally {
+    isErasing.value = false;
   }
 }
 
