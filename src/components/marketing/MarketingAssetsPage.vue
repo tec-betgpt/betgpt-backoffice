@@ -7,20 +7,24 @@
       </div>
       <div class="flex flex-wrap items-center gap-2" :class="embedded ? 'ml-auto' : ''">
         <Button variant="outline" :disabled="isLoading" @click="fetchAssets(pages.current)">Atualizar</Button>
-        <Button :disabled="!activeProjectId" @click="openCreate">+ Criar Template {{ channelLabel }}</Button>
+        <Button :disabled="!canCreate" @click="openCreate">+ Criar Template {{ channelLabel }}</Button>
       </div>
     </div>
 
     <Card>
-      <CardContent class="grid gap-4 pt-6 md:grid-cols-[minmax(220px,0.7fr)_minmax(260px,1.3fr)_auto]">
-        <div class="space-y-2">
-          <Label>Projeto</Label>
-          <Select :model-value="activeProjectId ? String(activeProjectId) : ''" @update:modelValue="selectProject">
+      <CardContent
+        class="grid gap-4 pt-6"
+        :class="isGroup ? 'md:grid-cols-[minmax(220px,0.7fr)_minmax(260px,1.3fr)_auto]' : 'md:grid-cols-[1fr_auto]'"
+      >
+        <div v-if="isGroup" class="space-y-2">
+          <Label>Projeto do grupo</Label>
+          <Select v-model="groupProjectFilter">
             <SelectTrigger>
-              <SelectValue placeholder="Selecione um projeto" />
+              <SelectValue placeholder="Todos os projetos" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem v-for="project in projects" :key="project.id" :value="String(project.id)">
+              <SelectItem value="all">Todos os projetos</SelectItem>
+              <SelectItem v-for="project in groupProjects" :key="project.id" :value="String(project.id)">
                 {{ project.name }}
               </SelectItem>
             </SelectContent>
@@ -31,7 +35,7 @@
           <Input v-model="search" placeholder="Buscar por nome, assunto ou conteúdo" @keydown.enter="fetchAssets(1)" />
         </div>
         <div class="flex items-end">
-          <Button class="w-full" variant="secondary" :disabled="isLoading || !activeProjectId" @click="fetchAssets(1)">Buscar</Button>
+          <Button class="w-full" variant="secondary" :disabled="isLoading || !hasScope" @click="fetchAssets(1)">Buscar</Button>
         </div>
       </CardContent>
     </Card>
@@ -48,6 +52,7 @@
             <TableHeader>
               <TableRow>
                 <TableHead>Nome</TableHead>
+                <TableHead v-if="isGroup">Projeto</TableHead>
                 <TableHead>Pré-visualizar</TableHead>
                 <TableHead>Criado em</TableHead>
                 <TableHead class="text-right">Ações</TableHead>
@@ -55,17 +60,18 @@
             </TableHeader>
             <TableBody>
               <TableRow v-if="isLoading">
-                <TableCell colspan="4" class="py-8 text-center text-muted-foreground">Carregando templates...</TableCell>
+                <TableCell :colspan="columns" class="py-8 text-center text-muted-foreground">Carregando templates...</TableCell>
               </TableRow>
-              <TableRow v-else-if="!activeProjectId">
-                <TableCell colspan="4" class="py-8 text-center text-muted-foreground">Selecione um projeto para continuar.</TableCell>
+              <TableRow v-else-if="!hasScope">
+                <TableCell :colspan="columns" class="py-8 text-center text-muted-foreground">Abra um projeto ou grupo para ver os templates.</TableCell>
               </TableRow>
-              <CustomTableEmpty v-else-if="assets.length === 0" :colspan="4" :title="`Nenhum template de ${channelLabel} encontrado`" />
+              <CustomTableEmpty v-else-if="assets.length === 0" :colspan="columns" :title="`Nenhum template de ${channelLabel} encontrado`" />
               <TableRow v-for="asset in assets" :key="asset.id">
                 <TableCell class="min-w-[240px]">
                   <div class="font-medium">{{ asset.name }}</div>
                   <div class="text-xs text-muted-foreground">{{ asset.subject || asset.locale || `#${asset.id}` }}</div>
                 </TableCell>
+                <TableCell v-if="isGroup" class="whitespace-nowrap">{{ asset.project?.name ?? `#${asset.project_id}` }}</TableCell>
                 <TableCell>
                   <Button variant="outline" size="sm" @click="previewAsset = asset">Visualizar</Button>
                 </TableCell>
@@ -95,10 +101,33 @@
     <MarketingAssetFormDialog
       v-model:open="isFormOpen"
       :channel="channel"
-      :project-id="activeProjectId"
+      :project-id="formProjectId"
       :asset="editingAsset"
       @saved="fetchAssets(pages.current)"
     />
+
+    <Dialog v-model:open="isProjectPickerOpen">
+      <DialogContent class="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Em qual projeto?</DialogTitle>
+          <DialogDescription>O template fica no projeto escolhido e pode ser usado nas campanhas dele.</DialogDescription>
+        </DialogHeader>
+        <Select v-model="createProjectId">
+          <SelectTrigger>
+            <SelectValue placeholder="Escolha o projeto" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem v-for="project in groupProjects" :key="project.id" :value="String(project.id)">
+              {{ project.name }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+        <DialogFooter>
+          <Button variant="outline" @click="isProjectPickerOpen = false">Cancelar</Button>
+          <Button :disabled="!createProjectId" @click="confirmCreateProject">Continuar</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
 
     <MarketingAssetPreviewDialog
       :open="Boolean(previewAsset)"
@@ -150,7 +179,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -172,21 +201,19 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "vue-sonner";
-import { useAvailableProjects } from "@/composables/useAvailableProjects";
 import { MARKETING_CHANNEL_LABELS, type MarketingAsset, type MarketingChannel } from "@/contracts/marketingAssets";
-import type { WorkspaceFilterItem } from "@/contracts/userProjectGroup";
 import {
   deleteMarketingAsset,
   listMarketingAssets,
   sendMarketingAssetTest,
 } from "@/services/marketingAssets";
+import { getGroup } from "@/services/groups";
 import { useWorkspaceStore } from "@/stores/workspace";
 import MarketingAssetFormDialog from "./MarketingAssetFormDialog.vue";
 import MarketingAssetPreviewDialog from "./MarketingAssetPreviewDialog.vue";
 
 const props = withDefaults(defineProps<{ channel: MarketingChannel; embedded?: boolean }>(), { embedded: false });
 const workspaceStore = useWorkspaceStore();
-const { projects } = useAvailableProjects();
 const assets = ref<MarketingAsset[]>([]);
 const search = ref("");
 const perPage = ref(10);
@@ -205,31 +232,39 @@ const isTesting = ref(false);
 
 const channelLabel = computed(() => MARKETING_CHANNEL_LABELS[props.channel]);
 const activeProjectId = computed(() => workspaceStore.numericProjectId);
+const isGroup = computed(() => workspaceStore.activeGroupProject?.type === "group");
+const groupFilterId = computed(() => (isGroup.value ? String(workspaceStore.activeGroupProject?.id ?? "") : ""));
+const hasScope = computed(() => Boolean(activeProjectId.value || groupFilterId.value));
+const columns = computed(() => (isGroup.value ? 5 : 4));
+const groupProjects = ref<{ id: number; name: string }[]>([]);
+const groupProjectFilter = ref("all");
+const createProjectId = ref("");
+const isProjectPickerOpen = ref(false);
+const formProjectId = ref<number | null>(null);
+const canCreate = computed(() => Boolean(activeProjectId.value || (isGroup.value && groupProjects.value.length)));
 
-watch(activeProjectId, () => fetchAssets(1), { immediate: true });
-onMounted(() => {
-  if (!activeProjectId.value && projects.value.length) selectProject(String(projects.value[0].id));
-});
+watch([activeProjectId, groupFilterId], () => {
+  groupProjectFilter.value = "all";
+  loadGroupProjects();
+  fetchAssets(1);
+}, { immediate: true });
+watch(groupProjectFilter, () => fetchAssets(1));
 
-async function selectProject(value: unknown) {
-  const project = projects.value.find((item) => item.id === Number(value));
-  if (!project) return;
-  const id = `project_${project.id}`;
-  const current = workspaceStore.group_projects.find((item) => item.id === id);
-  const workspace: WorkspaceFilterItem = current ?? {
-    id,
-    project_id: String(project.id),
-    is_selected: true,
-    label: project.name,
-    logo: project.logo,
-    name: project.name,
-    type: "project",
-  };
-  await workspaceStore.setActiveGroupProject(workspace);
+async function loadGroupProjects() {
+  groupProjects.value = [];
+  const groupId = Number(groupFilterId.value.replace(/^group_/, ""));
+  if (!groupId) return;
+  try {
+    const group = await getGroup(groupId);
+    groupProjects.value = group.projects.map((project) => ({ id: project.id, name: project.name }));
+  } catch {
+    // sem acesso aos detalhes do grupo: a lista continua, só a criação fica indisponível
+    groupProjects.value = [];
+  }
 }
 
 async function fetchAssets(page = 1) {
-  if (!activeProjectId.value) {
+  if (!hasScope.value) {
     assets.value = [];
     return;
   }
@@ -237,7 +272,7 @@ async function fetchAssets(page = 1) {
   errorMessage.value = "";
   try {
     const response = await listMarketingAssets({
-      project_id: activeProjectId.value,
+      ...scopeParams(),
       channel: props.channel,
       search: search.value.trim() || null,
       sorting: "-created_at",
@@ -256,6 +291,12 @@ async function fetchAssets(page = 1) {
   }
 }
 
+function scopeParams() {
+  if (activeProjectId.value) return { project_id: activeProjectId.value };
+  if (groupProjectFilter.value !== "all") return { project_id: Number(groupProjectFilter.value) };
+  return { filter_id: groupFilterId.value };
+}
+
 function updatePerPage(value: string) {
   perPage.value = Number(value) || 10;
   fetchAssets(1);
@@ -263,11 +304,24 @@ function updatePerPage(value: string) {
 
 function openCreate() {
   editingAsset.value = null;
+  if (activeProjectId.value) {
+    formProjectId.value = activeProjectId.value;
+    isFormOpen.value = true;
+    return;
+  }
+  createProjectId.value = groupProjectFilter.value !== "all" ? groupProjectFilter.value : groupProjects.value.length === 1 ? String(groupProjects.value[0].id) : "";
+  isProjectPickerOpen.value = true;
+}
+
+function confirmCreateProject() {
+  formProjectId.value = Number(createProjectId.value);
+  isProjectPickerOpen.value = false;
   isFormOpen.value = true;
 }
 
 function openEdit(asset: MarketingAsset) {
   editingAsset.value = asset;
+  formProjectId.value = asset.project_id;
   isFormOpen.value = true;
 }
 
