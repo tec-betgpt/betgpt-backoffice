@@ -16,6 +16,10 @@
             <RefreshCw v-else class="size-4" />
             Atualizar
           </Button>
+          <Button v-if="meta?.total" size="sm" variant="outline" @click="sendToList">
+            <Send class="size-4" />
+            Enviar pop-up
+          </Button>
           <Button v-if="canCreateAudience" size="sm" @click="createAudience">
             <UsersRound class="size-4" />
             Criar público
@@ -30,16 +34,17 @@
               <TableHead>Jogador</TableHead>
               <TableHead>{{ list === "visited" ? "Última sessão" : "Página atual" }}</TableHead>
               <TableHead class="text-right">{{ statsHeader }}</TableHead>
+              <TableHead class="w-[1%]" />
             </TableRow>
           </TableHeader>
           <TableBody>
             <template v-if="isLoading && !players.length">
               <TableRow v-for="n in 5" :key="n">
-                <TableCell colspan="3"><Skeleton class="h-8 w-full" /></TableCell>
+                <TableCell colspan="4"><Skeleton class="h-8 w-full" /></TableCell>
               </TableRow>
             </template>
             <TableRow v-else-if="!players.length">
-              <TableCell colspan="3" class="py-10 text-center text-muted-foreground">Nenhum jogador identificado.</TableCell>
+              <TableCell colspan="4" class="py-10 text-center text-muted-foreground">Nenhum jogador identificado.</TableCell>
             </TableRow>
             <TableRow v-for="player in players" :key="player.player_id">
               <TableCell>
@@ -74,6 +79,11 @@
                 <span v-else class="text-xs text-muted-foreground">Sem sessão no site</span>
               </TableCell>
               <TableCell class="text-right tabular-nums">{{ statsValue(player) }}</TableCell>
+              <TableCell>
+                <Button variant="ghost" size="icon" title="Enviar pop-up para este jogador" @click="sendToPlayer(player)">
+                  <Send class="size-4" />
+                </Button>
+              </TableCell>
             </TableRow>
           </TableBody>
         </Table>
@@ -95,13 +105,16 @@
       </div>
     </SheetContent>
   </Sheet>
+
+  <PulseSendPopupDialog ref="sendDialog" :project-id="projectId" />
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
-import { RefreshCw, UsersRound } from "lucide-vue-next";
+import { RefreshCw, Send, UsersRound } from "lucide-vue-next";
+import PulseSendPopupDialog from "@/components/pulse/PulseSendPopupDialog.vue";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -217,6 +230,25 @@ const audiencePrefill = () => {
         conditions: [{ field: "event:site_visited_page_1d", operator: "equals", value: path.value || "/" }],
       };
   }
+};
+
+const sendDialog = ref<InstanceType<typeof PulseSendPopupDialog> | null>(null);
+
+const sendToList = () => {
+  sendDialog.value?.open({
+    target: "list",
+    list: list.value,
+    path: path.value,
+    label: `Para os ${formatNumber(meta.value?.total ?? 0)} jogador(es) desta lista: ${title.value.toLowerCase()}.`,
+  });
+};
+
+const sendToPlayer = (player: PulsePlayer) => {
+  sendDialog.value?.open({
+    target: "players",
+    player_ids: [player.player_id],
+    label: `Para ${player.name || `o jogador #${player.player_id}`}.`,
+  });
 };
 
 const createAudience = () => {

@@ -108,6 +108,24 @@ export interface PulsePlayersPage {
   meta: { current_page: number; last_page: number; per_page: number; total: number };
 }
 
+export type PulseDeliveryTarget =
+  | { target: "players"; player_ids: number[] }
+  | { target: "list"; list: PulseList; path?: string | null }
+  | { target: "target_audience"; target_audience_id?: number | null };
+
+export interface PulseDelivery {
+  id: string;
+  popup: string | null;
+  created_by: string | null;
+  created_at: string;
+  expires_at: string;
+  total: number;
+  delivered: number;
+  shown: number;
+  clicked: number;
+  closed: number;
+}
+
 export default {
   async show(projectId: number): Promise<SiteTrackingState> {
     const { data } = await api.get(`/projects/${projectId}/site-tracking`);
@@ -132,6 +150,19 @@ export default {
   async deleteRule(projectId: number, id: number): Promise<void> {
     await api.delete(`/projects/${projectId}/site-rules/${id}`);
   },
+  async deliveries(projectId: number): Promise<PulseDelivery[]> {
+    const { data } = await api.get(`/projects/${projectId}/site-deliveries`);
+    return data.data;
+  },
+
+  async sendPopup(
+    projectId: number,
+    payload: Record<string, unknown> & { marketing_asset_id: number; expires_minutes: number },
+  ): Promise<{ id: string; total: number }> {
+    const { data } = await api.post(`/projects/${projectId}/site-deliveries`, payload);
+    return data.data;
+  },
+
   async players(projectId: number, params: { list: PulseList; path?: string | null; page?: number; per_page?: number }): Promise<PulsePlayersPage> {
     const { data } = await api.get(`/projects/${projectId}/site-tracking/players`, { params });
     return data.data;
