@@ -146,6 +146,18 @@ export const MARKETING_CHANNEL_LABELS: Record<MarketingChannel, string> = {
   rcs: "RCS",
 };
 
+// Nome do canal no meio de uma frase ("template de pop-up").
+export const MARKETING_CHANNEL_NAMES: Record<MarketingChannel, string> = {
+  email: "e-mail",
+  inbox: "inbox",
+  webpush: "web push",
+  sms: "SMS",
+  popup: "pop-up",
+  callcenter: "call center",
+  whatsapp: "WhatsApp",
+  rcs: "RCS",
+};
+
 export const MARKETING_CHANNEL_OPTIONS = Object.entries(MARKETING_CHANNEL_LABELS).map(
   ([value, label]) => ({ value: value as MarketingChannel, label }),
 );

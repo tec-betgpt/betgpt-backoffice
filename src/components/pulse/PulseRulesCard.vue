@@ -137,20 +137,12 @@
 
           <div v-if="form.action_type === 'popup'" class="space-y-2">
             <Label>Template de pop-up</Label>
-            <Select
-              :model-value="form.action_config.marketing_asset_id ? String(form.action_config.marketing_asset_id) : ''"
-              @update:model-value="(value) => (form.action_config.marketing_asset_id = Number(value))"
-            >
-              <SelectTrigger><SelectValue placeholder="Escolha um template" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem v-for="asset in popups" :key="asset.id" :value="String(asset.id)">{{ asset.name }}</SelectItem>
-              </SelectContent>
-            </Select>
-            <p class="text-xs text-muted-foreground">
-              <template v-if="!popups.length">Nenhum template de pop-up neste projeto. </template>
-              Os pop-ups são criados em
-              <RouterLink :to="{ name: 'marketing.popups' }" class="text-primary underline">Marketing › PopUps</RouterLink>.
-            </p>
+            <MarketingAssetSelect
+              :model-value="form.action_config.marketing_asset_id ?? null"
+              :project-id="projectId"
+              channel="popup"
+              @update:model-value="(value) => (form.action_config.marketing_asset_id = value ?? undefined)"
+            />
           </div>
 
           <div v-if="form.action_type === 'iframe'" class="space-y-2">
@@ -200,15 +192,11 @@
           </div>
           <div v-if="form.audience === 'target_audience'" class="space-y-2">
             <Label>Público alvo</Label>
-            <Select
-              :model-value="form.target_audience_id ? String(form.target_audience_id) : ''"
-              @update:model-value="(value) => (form.target_audience_id = Number(value))"
-            >
-              <SelectTrigger><SelectValue placeholder="Escolha um público" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem v-for="audience in audiences" :key="audience.id" :value="String(audience.id)">{{ audience.name }}</SelectItem>
-              </SelectContent>
-            </Select>
+            <TargetAudienceSelect
+              :model-value="form.target_audience_id ?? null"
+              :filter-id="projectId"
+              @update:model-value="(value) => (form.target_audience_id = value)"
+            />
             <p class="text-xs text-muted-foreground">Vale para jogadores logados que estão no público; a lista do público é atualizada uma vez por dia.</p>
           </div>
           <div class="grid gap-3 sm:grid-cols-2">
@@ -251,6 +239,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { useAuthStore } from "@/stores/auth";
 import { listMarketingAssets } from "@/services/marketingAssets";
+import MarketingAssetSelect from "@/components/selects/MarketingAssetSelect.vue";
+import TargetAudienceSelect from "@/components/selects/TargetAudienceSelect.vue";
 import TargetAudienceService from "@/services/targetAudience";
 import SiteTracking, { type SiteRule, type SiteRuleInput } from "@/services/siteTracking";
 

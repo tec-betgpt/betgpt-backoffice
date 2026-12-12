@@ -18,17 +18,13 @@
       >
         <div v-if="isGroup" class="space-y-2">
           <Label>Projeto do grupo</Label>
-          <Select v-model="groupProjectFilter">
-            <SelectTrigger>
-              <SelectValue placeholder="Todos os projetos" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos os projetos</SelectItem>
-              <SelectItem v-for="project in groupProjects" :key="project.id" :value="String(project.id)">
-                {{ project.name }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
+          <SearchableCombobox
+            :model-value="groupProjectFilter"
+            :options="[{ value: 'all', label: 'Todos os projetos' }, ...groupProjectOptions]"
+            placeholder="Todos os projetos"
+            search-placeholder="Buscar projeto..."
+            @update:model-value="groupProjectFilter = String($event)"
+          />
         </div>
         <div class="space-y-2">
           <Label>Busca</Label>
@@ -112,16 +108,14 @@
           <DialogTitle>Em qual projeto?</DialogTitle>
           <DialogDescription>O template fica no projeto escolhido e pode ser usado nas campanhas dele.</DialogDescription>
         </DialogHeader>
-        <Select v-model="createProjectId">
-          <SelectTrigger>
-            <SelectValue placeholder="Escolha o projeto" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem v-for="project in groupProjects" :key="project.id" :value="String(project.id)">
-              {{ project.name }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
+        <SearchableCombobox
+          :model-value="createProjectId"
+          :options="groupProjectOptions"
+          placeholder="Escolha o projeto"
+          search-placeholder="Buscar projeto..."
+          no-options-text="Nenhum projeto neste grupo."
+          @update:model-value="createProjectId = String($event)"
+        />
         <DialogFooter>
           <Button variant="outline" @click="isProjectPickerOpen = false">Cancelar</Button>
           <Button :disabled="!createProjectId" @click="confirmCreateProject">Continuar</Button>
@@ -198,7 +192,7 @@ import CustomPagination from "@/components/custom/CustomPagination.vue";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import SearchableCombobox from "@/components/custom/SearchableCombobox.vue";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "vue-sonner";
 import { MARKETING_CHANNEL_LABELS, type MarketingAsset, type MarketingChannel } from "@/contracts/marketingAssets";
@@ -237,6 +231,7 @@ const groupFilterId = computed(() => (isGroup.value ? String(workspaceStore.acti
 const hasScope = computed(() => Boolean(activeProjectId.value || groupFilterId.value));
 const columns = computed(() => (isGroup.value ? 5 : 4));
 const groupProjects = ref<{ id: number; name: string }[]>([]);
+const groupProjectOptions = computed(() => groupProjects.value.map((project) => ({ value: String(project.id), label: project.name })));
 const groupProjectFilter = ref("all");
 const createProjectId = ref("");
 const isProjectPickerOpen = ref(false);

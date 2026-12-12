@@ -10,20 +10,13 @@
 
       <div class="space-y-2">
         <Label>{{ $t("groups_transfer_member") }} *</Label>
-        <Select v-model="selectedUserId">
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem
-              v-for="member in candidates"
-              :key="member.user_id"
-              :value="String(member.user_id)"
-            >
-              {{ member.user?.name ?? member.user?.email ?? `#${member.user_id}` }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
+        <SearchableCombobox
+          :model-value="selectedUserId"
+          :options="candidateOptions"
+          search-placeholder="Buscar membro..."
+          no-options-text="Nenhum outro membro no grupo."
+          @update:model-value="selectedUserId = String($event)"
+        />
         <p v-if="!candidates.length" class="text-sm text-muted-foreground">
           {{ $t("groups_empty") }}
         </p>
@@ -66,13 +59,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import SearchableCombobox from "@/components/custom/SearchableCombobox.vue";
 import { useGroupsStore } from "@/stores/groups";
 import { normalizeApiError } from "@/lib/apiError";
 import type { Group } from "@/contracts/group";
@@ -94,6 +81,13 @@ const candidates = computed(() =>
     (member) =>
       member.role !== "owner" && member.user_id !== props.group.owner_user_id,
   ),
+);
+
+const candidateOptions = computed(() =>
+  candidates.value.map((member) => ({
+    value: String(member.user_id),
+    label: member.user?.name ?? member.user?.email ?? `#${member.user_id}`,
+  })),
 );
 
 watch(

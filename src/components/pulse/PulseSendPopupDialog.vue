@@ -9,29 +9,12 @@
       <div class="space-y-4">
         <div v-if="target.target === 'target_audience'" class="space-y-2">
           <Label>Público alvo</Label>
-          <Select
-            :model-value="audienceId ? String(audienceId) : ''"
-            @update:model-value="(value) => (audienceId = Number(value))"
-          >
-            <SelectTrigger><SelectValue placeholder="Escolha um público" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="audience in audiences" :key="audience.id" :value="String(audience.id)">{{ audience.name }}</SelectItem>
-            </SelectContent>
-          </Select>
+          <TargetAudienceSelect v-model="audienceId" :filter-id="projectId" />
         </div>
 
         <div class="space-y-2">
           <Label>Pop-up</Label>
-          <Select :model-value="assetId ? String(assetId) : ''" @update:model-value="(value) => (assetId = Number(value))">
-            <SelectTrigger><SelectValue placeholder="Escolha um template" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="asset in popups" :key="asset.id" :value="String(asset.id)">{{ asset.name }}</SelectItem>
-            </SelectContent>
-          </Select>
-          <p v-if="!isLoading && !popups.length" class="text-xs text-muted-foreground">
-            Nenhum template de pop-up neste projeto. Crie em
-            <RouterLink :to="{ name: 'marketing.popups' }" class="text-primary underline">Marketing › PopUps</RouterLink>.
-          </p>
+          <MarketingAssetSelect v-model="assetId" :project-id="projectId" channel="popup" />
         </div>
 
         <div class="space-y-2">
@@ -68,19 +51,16 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { listMarketingAssets } from "@/services/marketingAssets";
-import TargetAudienceService from "@/services/targetAudience";
+import MarketingAssetSelect from "@/components/selects/MarketingAssetSelect.vue";
+import TargetAudienceSelect from "@/components/selects/TargetAudienceSelect.vue";
 import SiteTracking, { type PulseDeliveryTarget } from "@/services/siteTracking";
 
 const props = defineProps<{ projectId: number }>();
 const emit = defineEmits<{ sent: [] }>();
 
 const isOpen = ref(false);
-const isLoading = ref(false);
 const isSending = ref(false);
 const target = ref<PulseDeliveryTarget & { label?: string }>({ target: "list", list: "online" });
-const popups = ref<{ id: number; name: string }[]>([]);
-const audiences = ref<{ id: number; name: string }[]>([]);
 const assetId = ref<number | null>(null);
 const audienceId = ref<number | null>(null);
 const expires = ref("30");
@@ -98,29 +78,12 @@ const targetLabel = computed(() => {
   return target.value.target === "target_audience" ? "Para todos os jogadores de um público alvo." : "Para os jogadores da lista.";
 });
 
-const loadOptions = async () => {
-  isLoading.value = true;
-  try {
-    const [assetList, audienceList] = await Promise.all([
-      listMarketingAssets({ project_id: props.projectId, channel: "popup", per_page: 100 }).catch(() => ({ items: [] })),
-      target.value.target === "target_audience"
-        ? TargetAudienceService.index({ filter_id: props.projectId, per_page: 200 }).catch(() => null)
-        : Promise.resolve(null),
-    ]);
-    popups.value = assetList.items.map((asset: any) => ({ id: asset.id, name: asset.name }));
-    audiences.value = (audienceList?.data?.target_audiences ?? []).map((audience: any) => ({ id: audience.id, name: audience.name }));
-  } finally {
-    isLoading.value = false;
-  }
-};
-
 const open = (next: PulseDeliveryTarget & { label?: string }) => {
   target.value = next;
   assetId.value = null;
   audienceId.value = null;
   expires.value = next.target === "target_audience" ? "1440" : "30";
   isOpen.value = true;
-  loadOptions();
 };
 
 const send = async () => {

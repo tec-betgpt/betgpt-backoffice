@@ -62,21 +62,17 @@
                   </TableCell>
                   <TableCell class="text-muted-foreground">{{ person.email }}</TableCell>
                   <TableCell>
-                    <Select
+                    <SearchableCombobox
                       v-if="person.manageable"
+                      class="w-full max-w-[240px]"
                       :model-value="currentRoleId(person)"
+                      :options="roleOptions"
                       :disabled="savingId === person.id"
+                      placeholder="Sem perfil"
+                      search-placeholder="Buscar perfil..."
+                      no-options-text="Nenhum perfil disponível."
                       @update:model-value="(value) => changeRole(person, value)"
-                    >
-                      <SelectTrigger class="h-8 w-full max-w-[240px]">
-                        <SelectValue placeholder="Sem perfil" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem v-for="role in assignableRoles" :key="role.id" :value="String(role.id)">
-                          {{ roleLabel(role) }}
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
+                    />
                     <span v-else class="text-sm">
                       {{ person.roles.length ? person.roles.map(roleLabel).join(", ") : "Sem perfil" }}
                     </span>
@@ -137,16 +133,15 @@
           </div>
           <div class="grid gap-1.5">
             <Label for="team-role">Perfil</Label>
-            <Select v-model="form.role_id">
-              <SelectTrigger id="team-role">
-                <SelectValue placeholder="Escolha um perfil" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem v-for="role in assignableRoles" :key="role.id" :value="String(role.id)">
-                  {{ roleLabel(role) }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
+            <SearchableCombobox
+              id="team-role"
+              :model-value="form.role_id"
+              :options="roleOptions"
+              placeholder="Escolha um perfil"
+              search-placeholder="Buscar perfil..."
+              no-options-text="Nenhum perfil disponível."
+              @update:model-value="form.role_id = String($event)"
+            />
             <p class="text-xs text-muted-foreground">Só aparecem perfis com permissões que você também tem.</p>
           </div>
           <DialogFooter>
@@ -191,7 +186,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import SearchableCombobox from "@/components/custom/SearchableCombobox.vue";
 import {
   Dialog,
   DialogContent,
@@ -252,6 +247,10 @@ const roleLabel = (role: TeamRole) => {
   const title = (role.title ?? "").trim();
   return title && title !== role.name ? title : t(`role-${role.name}`);
 };
+
+const roleOptions = computed(() =>
+  assignableRoles.value.map((role) => ({ value: String(role.id), label: roleLabel(role) }))
+);
 
 const currentRoleId = (person: TeamPerson) => (person.roles[0] ? String(person.roles[0].id) : undefined);
 

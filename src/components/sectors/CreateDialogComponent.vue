@@ -1,5 +1,5 @@
 <template>
-  <Button @click="openDialog" class="bg-yellow-300">
+  <Button v-if="!hideTrigger" @click="openDialog" class="bg-yellow-300">
     <Plus /> Novo Setor
   </Button>
 
@@ -44,7 +44,9 @@ import { useFormErrors } from "@/composables/useFormErrors";
 import Sector from "@/services/sector"
 import { Plus } from "lucide-vue-next";
 
-const props = defineProps<{ reload: () => void }>();
+// Sem o botão, o cadastro abre por `open()`, ex.: pelo "Criar" de um seletor.
+const props = defineProps<{ reload?: () => void; hideTrigger?: boolean }>();
+const emit = defineEmits<{ saved: [] }>();
 const dialog = ref(false);
 const workspaceStore = useWorkspaceStore();
 const { isElevate } = useWorkspaceScope();
@@ -78,7 +80,8 @@ const onSubmit = async () => {
     )
 
     dialog.value = false;
-    props.reload();
+    props.reload?.();
+    emit("saved");
 
     toast("Sucesso", { description: "Setor criado com sucesso.", duration: 3000 });
   } catch (error) {
@@ -94,4 +97,6 @@ const onSubmit = async () => {
 const openDialog = () => {
   dialog.value = true;
 }
+
+defineExpose({ open: openDialog });
 </script>

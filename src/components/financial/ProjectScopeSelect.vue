@@ -9,33 +9,14 @@
     :model-value="activeGroupProject?.name"
     disabled
   />
-  <Select
+  <SearchableCombobox
     v-else
     :model-value="modelValue"
+    :options="options"
+    placeholder="Selecione o projeto"
+    search-placeholder="Buscar projeto..."
     @update:model-value="emit('update:modelValue', String($event))"
-  >
-    <SelectTrigger>
-      <SelectValue placeholder="Selecione o projeto" />
-    </SelectTrigger>
-    <SelectContent>
-      <SelectItem value="group">
-        <div class="flex items-center gap-2">
-          <ProjectAvatar :name="activeGroupProject?.name ?? ''" class="h-4 w-4" />
-          Grupo (sem projeto)
-        </div>
-      </SelectItem>
-      <SelectItem
-        v-for="project in projectOptions"
-        :key="project.id"
-        :value="String(project.project_id)"
-      >
-        <div class="flex items-center gap-2">
-          <ProjectAvatar :name="project.name" :logo-url="project.logo" class="h-4 w-4" />
-          {{ project.name }}
-        </div>
-      </SelectItem>
-    </SelectContent>
-  </Select>
+  />
 </template>
 
 <script setup lang="ts">
@@ -43,14 +24,7 @@ import { computed } from "vue";
 import { useWorkspaceStore } from "@/stores/workspace";
 import { useWorkspaceScope } from "@/composables/useWorkspaceScope";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import ProjectAvatar from "@/components/custom/ProjectAvatar.vue";
+import SearchableCombobox from "@/components/custom/SearchableCombobox.vue";
 
 defineProps<{
   modelValue: string
@@ -73,4 +47,9 @@ const projectOptions = computed(() =>
     type: string;
   }>).filter((project) => project.type === "project"),
 );
+
+const options = computed(() => [
+  { value: "group", label: "Grupo (sem projeto)" },
+  ...projectOptions.value.map((project) => ({ value: String(project.project_id), label: project.name })),
+]);
 </script>

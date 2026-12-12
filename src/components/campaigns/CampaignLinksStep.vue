@@ -29,21 +29,15 @@
         </div>
         <div class="space-y-2">
           <Label>Link Engine ID</Label>
-          <Select
+          <SearchableCombobox
             :model-value="link.link_id == null ? SELECT_NONE_VALUE : String(link.link_id)"
-            :disabled="readonly || loadingLinks"
-            @update:model-value="value => setLinkId(link, value)"
-          >
-            <SelectTrigger>
-              <SelectValue :placeholder="loadingLinks ? 'Carregando links...' : 'Selecione um link'" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem :value="SELECT_NONE_VALUE">Sem link</SelectItem>
-              <SelectItem v-for="option in linkOptions" :key="option.id" :value="String(option.id)">
-                {{ option.code }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
+            :options="linkSelectOptions"
+            :loading="loadingLinks"
+            :disabled="readonly"
+            placeholder="Selecione um link"
+            search-placeholder="Buscar link..."
+            @update:model-value="(value) => setLinkId(link, value == null ? undefined : String(value))"
+          />
         </div>
         <div class="space-y-2">
           <Label>Placeholder</Label>
@@ -76,18 +70,12 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import SearchableCombobox from "@/components/custom/SearchableCombobox.vue";
+import { computed, onMounted, ref } from "vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import CampaignJsonField from "./CampaignJsonField.vue";
 import CampaignValidationList from "./CampaignValidationList.vue";
 import type { CampaignLinkPayload, CampaignValidationItem } from "@/contracts/campaigns";
@@ -138,6 +126,11 @@ const removeLink = (index: number) => {
 const setLinkId = (link: CampaignLinkPayload, value?: string) => {
   link.link_id = !value || value === SELECT_NONE_VALUE ? null : Number(value);
 };
+
+const linkSelectOptions = computed(() => [
+  { value: SELECT_NONE_VALUE, label: "Sem link" },
+  ...linkOptions.value.map((option) => ({ value: String(option.id), label: option.code })),
+]);
 
 const loadLinkOptions = async () => {
   loadingLinks.value = true;

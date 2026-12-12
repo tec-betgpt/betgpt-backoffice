@@ -44,16 +44,7 @@
           <div class="grid grid-cols-4 items-center gap-4">
             <Label for="sector_id">Setor</Label>
             <div class="col-span-3 flex flex-col gap-2">
-              <Select v-model="costForm.sector_id">
-                <SelectTrigger id="sector_id">
-                  <SelectValue placeholder="Opcional — selecione um setor" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem v-for="sector in sectors" :key="sector.id" :value="sector.id">
-                    {{ sector.name }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+              <FinancialCatalogSelect v-model="costForm.sector_id" kind="sector" placeholder="Opcional — selecione um setor" class="flex-1" />
               <Button type="button" variant="outline" size="sm" class="self-end" @click="costForm.sector_id = null">
                 Sem setor
               </Button>
@@ -74,12 +65,12 @@
 </template>
 
 <script setup lang="ts">
+import FinancialCatalogSelect from "@/components/selects/FinancialCatalogSelect.vue";
 import { ref } from "vue";
 import { PenLine } from "lucide-vue-next";
 import { toast } from "vue-sonner";
 import { useWorkspaceStore } from "@/stores/workspace";
 import CostCenter from '@/services/costCenters'
-import Sector from "@/services/sector"
 import i18n from "@/i18n";
 import {Spinner} from "@/components/ui/spinner";
 import { useFormErrors } from "@/composables/useFormErrors";
@@ -89,10 +80,8 @@ const props = withDefaults(
   defineProps<{ reload: () => Promise<void>; row: any; hideTrigger?: boolean }>(),
   { hideTrigger: false },
 );
-const sectors = ref<Array<{ id: number; name: string }>>([]);
 const workspaceStore = useWorkspaceStore();
 const activeGroupProjectId = workspaceStore.activeGroupProject?.id ?? null;
-const loadingSectors = ref(true);
 const isDialog = ref(false);
 const isLoading = ref(false);
 const costForm = ref({});
@@ -121,7 +110,6 @@ const onSubmit = async () => {
 const openDialog = async () => {
   isLoading.value = true;
   clearErrors();
-  await fetchSectors();
   costForm.value = {
     type: "custo",
     name: "",
@@ -131,23 +119,6 @@ const openDialog = async () => {
   isDialog.value = true;
   isLoading.value = false;
 };
-
-const fetchSectors = async () => {
-  loadingSectors.value = true;
-
-  try {
-    const { data } = await Sector.index({ filter_id: activeGroupProjectId })
-
-    sectors.value = data.data.map((sector: any) => ({
-      id: sector.id,
-      name: sector.name,
-    }));
-  } catch (error) {
-    console.error("Erro ao buscar setores:", error);
-  }
-
-  loadingSectors.value = false;
-}
 
 defineExpose({ openDialog });
 </script>

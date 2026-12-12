@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import CampaignSingleStageStep from "./CampaignSingleStageStep.vue";
+import SearchableCombobox from "@/components/custom/SearchableCombobox.vue";
 import type { CampaignSingleStageConfigPayload } from "@/contracts/campaigns";
 import TargetAudience from "@/services/targetAudience";
 import { previewCampaignAudience } from "@/services/campaigns";
@@ -56,16 +57,20 @@ describe("CampaignSingleStageStep", () => {
     const model = form();
     const wrapper = mount(CampaignSingleStageStep, {
       props: { modelValue: model, channel: "sms", errors: [], warnings: [] },
+      global: { stubs: { TargetAudienceDialog: true } },
     });
     await flushPromises();
 
-    const select = wrapper.findAll("select")[0];
-    await select.setValue("1");
+    const select = wrapper.findComponent(SearchableCombobox);
+    select.vm.$emit("update:modelValue", 1);
+    await flushPromises();
     await wrapper.findAll("button").find((button) => button.text() === "+ Adicionar segmento")!.trigger("click");
     expect(model.target_audience_ids).toEqual([1]);
     expect(model.target_audience_id).toBe(1);
 
-    await select.setValue("2");
+    expect(select.props("options")?.map((option) => option.value)).toEqual([2]);
+    select.vm.$emit("update:modelValue", 2);
+    await flushPromises();
     await wrapper.findAll("button").find((button) => button.text() === "+ Adicionar segmento")!.trigger("click");
     expect(model.target_audience_ids).toEqual([1, 2]);
 

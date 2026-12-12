@@ -416,27 +416,14 @@
         <div class="grid grid-cols-4 items-start gap-4">
           <Label class="text-right mt-2">Segmentos Salvos</Label>
           <div class="col-span-3 space-y-2">
-            <Select
-              v-model="selectedSavedSegment"
-              @update:model-value="(value) => loadSavedSegment(value, formIndex)"
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Carregar segmento salvo" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectLabel>Segmentos</SelectLabel>
-                  <SelectItem
-                    v-for="segment in savedSegments"
-                    :key="segment.id"
-                    :value="segment.id"
-                  >
-                    {{ segment.name }}
-               
-                  </SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
+            <SearchableCombobox
+              :model-value="selectedSavedSegment"
+              :options="savedSegmentOptions"
+              placeholder="Carregar segmento salvo"
+              search-placeholder="Buscar segmento..."
+              no-options-text="Nenhum segmento cadastrado."
+              @update:model-value="(value) => { selectedSavedSegment = value as number; loadSavedSegment(value as number, formIndex); }"
+            />
 
             <div class="flex gap-2">
               <Button
@@ -476,7 +463,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import TargetAudience from "@/services/targetAudience";
 import Tags from "@/services/tags";
 import { toast } from "vue-sonner";
@@ -505,6 +492,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import SearchableCombobox from "@/components/custom/SearchableCombobox.vue";
 import {
   Dialog,
   DialogContent,
@@ -534,6 +522,9 @@ const isEditing = ref(false);
 const isProcessing = ref(false);
 const selectedSavedSegment = ref<number | null>(null);
 const savedSegments = ref<Array<any>>([]);
+const savedSegmentOptions = computed(() =>
+  savedSegments.value.map((segment) => ({ value: segment.id, label: segment.name }))
+);
 const availableTags = ref([]);
 const isSearchingTags = ref(false);
 const isLoadingFields = ref(false);
