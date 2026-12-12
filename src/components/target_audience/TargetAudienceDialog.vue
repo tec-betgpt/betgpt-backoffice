@@ -570,6 +570,34 @@ const open = async (audienceId = null) => {
   isOpen.value = true;
 };
 
+// Abre um público novo já com filtros, ex.: vindo de uma lista do Elevate Pulse.
+const openWithConditions = async (prefill: { name?: string; conditions: { field: string; operator: string; value: string }[] }) => {
+  resetForm();
+  await fetchFields();
+  isEditing.value = false;
+  form.value.name = prefill.name || "";
+  form.value.condition_groups = [
+    {
+      logic_operator: "AND",
+      conditions: prefill.conditions.map((condition) => {
+        const isRelativeDate = condition.value !== "" && !isNaN(Number(condition.value));
+        const days = Math.abs(Number(condition.value) || 0);
+        return {
+          field: condition.field,
+          operator: condition.operator,
+          value: isRelativeDate ? "" : condition.value,
+          open: false,
+          tagOpen: false,
+          dateValueType: isRelativeDate ? "relative" : "fixed",
+          dateModifier: isRelativeDate ? (Number(condition.value) < 0 ? "minus" : Number(condition.value) > 0 ? "plus" : "exact") : "exact",
+          daysOffset: isRelativeDate ? days : 0,
+        };
+      }),
+    },
+  ] as any;
+  isOpen.value = true;
+};
+
 const parseDataToForm = (data) => {
     form.value.id = data.id;
     form.value.name = data.name;
@@ -755,5 +783,5 @@ onMounted(async () => {
   fetchTags();
 });
 
-defineExpose({ open,openWithSegment });
+defineExpose({ open, openWithSegment, openWithConditions });
 </script>
