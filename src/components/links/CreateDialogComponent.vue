@@ -59,16 +59,15 @@
           <div v-if="form.customDomainEnabled" class="space-y-2 md:col-span-2">
             <Label>Domínio</Label>
             <div class="flex gap-2">
-              <Select v-model="form.domain">
-                <SelectTrigger class="flex-1">
-                  <SelectValue placeholder="Selecione um domínio" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem v-for="option in domainOptions" :key="option" :value="option">
-                    {{ option }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+              <SearchableCombobox
+                class="flex-1 min-w-0"
+                :model-value="form.domain"
+                :options="domainOptions"
+                placeholder="Selecione um domínio"
+                search-placeholder="Buscar domínio..."
+                no-options-text="Nenhum domínio configurado neste projeto."
+                @update:model-value="form.domain = String($event)"
+              />
               <Button type="button" variant="outline" @click="goToProjectPreferences">
                 Adicionar domínio
               </Button>
@@ -236,6 +235,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import SearchableCombobox from "@/components/custom/SearchableCombobox.vue";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ChevronDown } from "lucide-vue-next";
 import type { LinkCreatePayload } from "@/contracts/link";
@@ -282,7 +282,7 @@ const domainOptions = computed(() => {
   if (current && !options.includes(current)) {
     options.unshift(current);
   }
-  return options;
+  return options.map((domain) => ({ value: domain, label: domain }));
 });
 
 const totalWeight = computed(() =>

@@ -14,14 +14,14 @@
     <!-- Mesma role para todos -->
     <div v-if="!different" class="space-y-2">
       <Label>{{ $t("groups_roles_same_for_all") }}</Label>
-      <Select :model-value="sameRole" @update:model-value="(value) => onSameRole(String(value))">
-        <SelectTrigger><SelectValue :placeholder="$t('groups_roles_select')" /></SelectTrigger>
-        <SelectContent>
-          <SelectItem v-for="role in roles" :key="role.name" :value="role.name">
-            {{ role.title || role.name }}
-          </SelectItem>
-        </SelectContent>
-      </Select>
+      <SearchableCombobox
+        :model-value="sameRole"
+        :options="roleOptions"
+        :placeholder="$t('groups_roles_select')"
+        search-placeholder="Buscar perfil..."
+        no-options-text="Nenhum perfil cadastrado."
+        @update:model-value="(value) => onSameRole(String(value))"
+      />
     </div>
 
     <!-- Role por projeto -->
@@ -32,36 +32,24 @@
         class="flex items-center justify-between gap-3"
       >
         <span class="truncate text-sm">{{ project.name }}</span>
-        <Select
-          :model-value="modelValue[String(project.id)] ?? ''"
-          @update:model-value="(value) => onProjectRole(project.id, String(value))"
-        >
-          <SelectTrigger class="w-[180px]">
-            <SelectValue :placeholder="$t('groups_roles_none')" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="">{{ $t("groups_roles_none") }}</SelectItem>
-            <SelectItem v-for="role in roles" :key="role.name" :value="role.name">
-              {{ role.title || role.name }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
+        <SearchableCombobox
+          class="w-[180px] shrink-0"
+          :model-value="modelValue[String(project.id)] || NO_ROLE"
+          :options="[{ value: NO_ROLE, label: $t('groups_roles_none') }, ...roleOptions]"
+          :placeholder="$t('groups_roles_none')"
+          search-placeholder="Buscar perfil..."
+          @update:model-value="(value) => onProjectRole(project.id, value === NO_ROLE ? '' : String(value))"
+        />
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import SearchableCombobox from "@/components/custom/SearchableCombobox.vue";
 import Roles from "@/services/roles";
 
 interface ProjectOption {
@@ -86,6 +74,11 @@ const uid = Math.random().toString(36).slice(2, 8);
 const roles = ref<RoleOption[]>([]);
 const different = ref(false);
 const sameRole = ref<string>("");
+const NO_ROLE = "__none__";
+
+const roleOptions = computed(() =>
+  roles.value.map((role) => ({ value: role.name, label: role.title || role.name }))
+);
 
 onMounted(load);
 

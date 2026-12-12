@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { ref } from "vue";
 import FlowActionNode from "./FlowActionNode.vue";
+import SearchableCombobox from "@/components/custom/SearchableCombobox.vue";
 import type { MarketingAsset, MarketingAssetSummary } from "@/contracts/marketingAssets";
 import { getMarketingAsset } from "@/services/marketingAssets";
 
@@ -70,9 +71,9 @@ describe("FlowActionNode", () => {
     expect(wrapper.text()).toContain("Template de E-mail");
     expect(wrapper.text()).toContain("Conteúdo inline legado");
 
-    const select = wrapper.find("select");
-    (select.element as HTMLSelectElement).value = "7";
-    await select.trigger("change");
+    const select = wrapper.findComponent(SearchableCombobox);
+    expect(select.props("options")).toEqual([{ value: 7, label: "Boas-vindas" }]);
+    select.vm.$emit("update:modelValue", 7);
     await flushPromises();
 
     expect(updateNodeData).toHaveBeenCalledWith("email-1", {

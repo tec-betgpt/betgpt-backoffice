@@ -31,20 +31,17 @@
               :model-value="activeGroupProject?.name"
               disabled
             />
-            <Select v-else v-model="selectedProjectId" :disabled="store.isSending">
-              <SelectTrigger id="sms-direct-project">
-                <SelectValue placeholder="Selecione o projeto" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem
-                  v-for="project in projectOptions"
-                  :key="project.id"
-                  :value="String(project.project_id)"
-                >
-                  {{ project.name }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
+            <SearchableCombobox
+              v-else
+              id="sms-direct-project"
+              :model-value="selectedProjectId"
+              :options="projectOptions"
+              :disabled="store.isSending"
+              placeholder="Selecione o projeto"
+              search-placeholder="Buscar projeto..."
+              no-options-text="Nenhum projeto neste grupo."
+              @update:model-value="selectedProjectId = String($event)"
+            />
             <p v-if="fieldError('project_id')" class="text-xs text-destructive">
               {{ fieldError("project_id") }}
             </p>
@@ -141,13 +138,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import SearchableCombobox from "@/components/custom/SearchableCombobox.vue";
 import { Textarea } from "@/components/ui/textarea";
 import SmsStatusBadge from "@/components/sms/SmsStatusBadge.vue";
 import { useSmsDirectSendStore } from "@/stores/smsDirectSend";
@@ -167,7 +158,8 @@ const isSingleProject = computed(() => activeGroupProject.value?.type === "proje
 
 const projectOptions = computed(() =>
   (workspaceStore.group_projects as Array<{ id: string; project_id: string; name: string; type: string }>)
-    .filter((project) => project.type === "project"),
+    .filter((project) => project.type === "project")
+    .map((project) => ({ value: String(project.project_id), label: project.name })),
 );
 
 const hasMeuLink = computed(() => messageBody.value.includes("{meu_link}"));

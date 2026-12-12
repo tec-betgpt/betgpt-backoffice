@@ -13,12 +13,14 @@
       <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto]">
         <div class="space-y-2">
           <Label>Segmentos</Label>
-          <select v-model="segmentToAdd" :disabled="readonly || isLoadingAudiences" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-            <option value="">{{ isLoadingAudiences ? 'Carregando segmentos...' : 'Selecione um segmento' }}</option>
-            <option v-for="audience in availableAudiences" :key="audience.id" :value="String(audience.id)">
-              {{ audience.name }}
-            </option>
-          </select>
+          <TargetAudienceSelect
+            :model-value="segmentToAdd ? Number(segmentToAdd) : null"
+            :filter-id="workspaceStore.activeGroupProject?.id ?? null"
+            :exclude="selectedIds"
+            :disabled="readonly"
+            placeholder="Selecione um segmento"
+            @update:model-value="onSegmentPicked"
+          />
         </div>
         <div class="flex items-end">
           <Button type="button" variant="outline" :disabled="readonly || !segmentToAdd" @click="addSegment">+ Adicionar segmento</Button>
@@ -109,6 +111,7 @@
 </template>
 
 <script setup lang="ts">
+import TargetAudienceSelect from "@/components/selects/TargetAudienceSelect.vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -154,17 +157,28 @@ const selectedIds = computed<number[]>(() => {
 const selectedSegments = computed(() => selectedIds.value.map((id) =>
   targetAudiences.value.find((audience) => audience.id === id) ?? { id, name: `Segmento #${id}` },
 ));
-const availableAudiences = computed(() => targetAudiences.value.filter((audience) => !selectedIds.value.includes(audience.id)));
 
-onMounted(async () => {
+const workspaceStore = useWorkspaceStore();
+
+const loadAudiences = async () => {
   isLoadingAudiences.value = true;
   try {
     targetAudiences.value = await TargetAudience.list({
-      filter_id: useWorkspaceStore().activeGroupProject?.id,
+      filter_id: workspaceStore.activeGroupProject?.id,
     });
   } finally {
     isLoadingAudiences.value = false;
   }
+};
+
+// Um público criado pelo seletor ainda não está na lista com os nomes.
+const onSegmentPicked = async (id: number | null) => {
+  segmentToAdd.value = id ? String(id) : "";
+  if (id && !targetAudiences.value.some((audience) => audience.id === id)) await loadAudiences();
+};
+
+onMounted(async () => {
+  await loadAudiences();
   schedulePreview(0);
 });
 

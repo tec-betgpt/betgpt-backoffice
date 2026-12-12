@@ -125,20 +125,13 @@
                     </div>
 
                     <div class="flex-1 min-w-0">
-                      <Select v-model="condition.conditionable_id">
-                        <SelectTrigger class="w-full bg-transparent border-none shadow-none focus:ring-0 h-auto p-0 px-2">
-                          <SelectValue placeholder="Selecione um Segmento" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem
-                              v-for="segment in segments"
-                              :key="segment.id"
-                              :value="segment.id"
-                          >
-                            {{ segment.name }}
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
+                      <SearchableCombobox
+                          v-model="condition.conditionable_id"
+                          :options="segmentOptions"
+                          placeholder="Selecione um Segmento"
+                          search-placeholder="Buscar segmento..."
+                          no-options-text="Nenhum segmento cadastrado."
+                      />
                     </div>
 
                     <Button
@@ -296,6 +289,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import SearchableCombobox from "@/components/custom/SearchableCombobox.vue";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from "@/components/ui/dialog";
@@ -308,6 +302,9 @@ const workspaceStore = useWorkspaceStore();
 const isProcessing = ref(false);
 const values = ref<string[]>([]);
 const segments = ref<any[]>([]);
+const segmentOptions = computed(() =>
+  segments.value.map((segment) => ({ value: segment.id, label: segment.name }))
+);
 const channels = ref<any[]>([]);
 
 const form = ref({

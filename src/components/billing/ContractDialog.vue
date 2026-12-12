@@ -11,17 +11,14 @@
           <div class="grid gap-4 sm:grid-cols-2">
             <div class="grid gap-1.5">
               <Label for="contract-plan">Plano</Label>
-              <Select :model-value="form.service_id" @update:model-value="choosePlan">
-                <SelectTrigger id="contract-plan">
-                  <SelectValue placeholder="Escolha um plano" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem :value="NO_PLAN">Sem plano</SelectItem>
-                  <SelectItem v-for="plan in planOptions" :key="plan.id" :value="String(plan.id)">
-                    {{ plan.name }}{{ plan.is_active ? "" : " (inativo)" }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+              <SearchableCombobox
+                id="contract-plan"
+                :model-value="form.service_id"
+                :options="planOptions"
+                placeholder="Escolha um plano"
+                search-placeholder="Buscar plano..."
+                @update:model-value="choosePlan"
+              />
               <p v-if="errorFor('service_id')" class="text-xs text-destructive">{{ errorFor("service_id") }}</p>
             </div>
             <div class="grid gap-1.5">
@@ -190,6 +187,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import SearchableCombobox from "@/components/custom/SearchableCombobox.vue";
 import {
   Dialog,
   DialogContent,
@@ -234,9 +232,12 @@ const previewLoading = ref(false);
 const previewError = ref("");
 let previewSeq = 0;
 
-const planOptions = computed(() =>
-  props.plans.filter((plan) => plan.is_active || String(plan.id) === form.value.service_id),
-);
+const planOptions = computed(() => [
+  { value: NO_PLAN, label: "Sem plano" },
+  ...props.plans
+    .filter((plan) => plan.is_active || String(plan.id) === form.value.service_id)
+    .map((plan) => ({ value: String(plan.id), label: `${plan.name}${plan.is_active ? "" : " (inativo)"}` })),
+]);
 const selectedPlan = computed(() => props.plans.find((plan) => String(plan.id) === form.value.service_id) ?? null);
 const unitPrices = computed(() => planUnitPrices(selectedPlan.value));
 const previewReady = computed(() => previewInput(form.value) !== null);

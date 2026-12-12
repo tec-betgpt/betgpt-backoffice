@@ -12,17 +12,17 @@
     <div v-if="isMessageNode" class="space-y-2">
       <div class="space-y-1">
         <Label class="text-[11px]">Template de {{ channelLabel }} *</Label>
-        <select
-          class="nodrag h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
+        <SearchableCombobox
+          class="nodrag"
+          trigger-class="h-8 px-2 text-xs"
+          :model-value="selectedAssetId ?? null"
+          :options="availableAssets.map((asset) => ({ value: asset.id, label: asset.name }))"
           :disabled="isReadonly || isLoadingAsset"
-          :value="selectedAssetId ?? ''"
-          @change="selectAsset"
-        >
-          <option value="">Selecionar template</option>
-          <option v-for="asset in availableAssets" :key="asset.id" :value="asset.id">
-            {{ asset.name }}
-          </option>
-        </select>
+          placeholder="Selecionar template"
+          search-placeholder="Buscar template..."
+          :no-options-text="`Nenhum template de ${MARKETING_CHANNEL_NAMES[channel]} neste projeto.`"
+          @update:model-value="selectAsset"
+        />
         <p v-if="isLoadingAsset" class="text-[10px] text-muted-foreground">Carregando template...</p>
         <p v-else-if="selectedAssetId && !previewAsset" class="text-[10px] text-destructive">
           Template selecionado não foi encontrado neste projeto.
@@ -79,6 +79,8 @@
 </template>
 
 <script setup lang="ts">
+import { MARKETING_CHANNEL_NAMES } from "@/contracts/marketingAssets";
+import SearchableCombobox from "@/components/custom/SearchableCombobox.vue";
 import { computed, inject, ref, watch, type Ref } from "vue";
 import { Handle, Position, useVueFlow, type NodeProps } from "@vue-flow/core";
 import { AppWindow, CheckCircle2, Mail, MessageSquare } from "lucide-vue-next";
@@ -131,8 +133,8 @@ async function loadPreview(assetId: number | null) {
   }
 }
 
-function selectAsset(event: Event) {
-  const value = Number((event.target as HTMLSelectElement).value) || null;
+function selectAsset(selected: string | number | null) {
+  const value = Number(selected) || null;
   previewAsset.value = null;
   updateConfig({ asset_id: value });
   loadPreview(value);

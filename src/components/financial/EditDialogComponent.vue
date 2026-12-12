@@ -25,16 +25,7 @@
             <Label for="cost_center_id">Centro de Custo</Label>
 
             <div class="flex flex-row gap-2">
-              <Select v-model="financialForm.cost_center_id">
-                <SelectTrigger id="cost_center_id">
-                  <SelectValue placeholder="Selecione um centro de custo" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem v-for="(cost, index) in props.costs" :key="index" :value="cost.id">
-                    {{ cost.name }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+              <FinancialCatalogSelect v-model="financialForm.cost_center_id" kind="cost_center" placeholder="Selecione um centro de custo" class="flex-1" />
 
               <Button type="button" variant="ghost" @click="financialForm.cost_center_id = null">
                 Limpar
@@ -48,16 +39,7 @@
           <div class="grid items-center gap-1.5">
             <Label for="sector_id">Setor</Label>
             <div class="flex flex-row gap-2">
-              <Select v-model="sectorId">
-                <SelectTrigger id="sector_id">
-                  <SelectValue placeholder="Opcional" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem v-for="s in props.sectors" :key="s.id" :value="s.id">
-                    {{ s.name }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+              <FinancialCatalogSelect v-model="sectorId" kind="sector" placeholder="Opcional" class="flex-1" />
               <Button type="button" variant="ghost" @click="sectorId = null">
                 Limpar
               </Button>
@@ -169,6 +151,7 @@
   </Dialog>
 </template>
 <script setup lang="ts">
+import FinancialCatalogSelect from "@/components/selects/FinancialCatalogSelect.vue";
 import { ref, watch, computed } from "vue";
 import { Pencil } from "lucide-vue-next";
 import { Loader2 as LucideSpinner } from "lucide-vue-next";

@@ -35,25 +35,18 @@
         </div>
       </CardHeader>
       <CardContent class="space-y-4">
-        <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto]">
-          <Select
-            :model-value="messageFor(channel)?.asset_id ? String(messageFor(channel)?.asset_id) : ''"
-            :disabled="readonly || summaryLoading || selectingChannel === channel"
-            @update:modelValue="selectAsset(channel, $event)"
-          >
-            <SelectTrigger>
-              <SelectValue :placeholder="summaryLoading ? 'Carregando assets...' : 'Selecionar asset existente'" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="asset in summary?.[channel] || []" :key="asset.id" :value="String(asset.id)">
-                {{ asset.name }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <Button variant="outline" :disabled="readonly || !projectId" @click="openCreate(channel)">
-            + Criar {{ channelLabel(channel) }}
-          </Button>
-        </div>
+        <SearchableCombobox
+          :model-value="messageFor(channel)?.asset_id ?? null"
+          :options="(summary?.[channel] || []).map((asset) => ({ value: asset.id, label: asset.name }))"
+          :loading="summaryLoading"
+          placeholder="Selecionar template"
+          search-placeholder="Buscar template..."
+          :no-options-text="`Nenhum template de ${MARKETING_CHANNEL_NAMES[channel]} neste projeto.`"
+          :create-label="readonly || !projectId ? '' : `Criar template de ${MARKETING_CHANNEL_NAMES[channel]}`"
+          :disabled="readonly || selectingChannel === channel"
+          @update:model-value="selectAsset(channel, $event)"
+          @create="openCreate(channel)"
+        />
 
         <p v-if="selectingChannel === channel" class="text-xs text-muted-foreground">Carregando conteúdo do asset...</p>
         <Alert v-if="messageFor(channel) && !messageFor(channel)?.asset_id && messageFor(channel)?.body?.trim()">
@@ -86,6 +79,8 @@
 </template>
 
 <script setup lang="ts">
+import { MARKETING_CHANNEL_NAMES } from "@/contracts/marketingAssets";
+import SearchableCombobox from "@/components/custom/SearchableCombobox.vue";
 import { computed, ref, watch } from "vue";
 import type { Component } from "vue";
 import {
@@ -104,7 +99,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import MarketingAssetFormDialog from "@/components/marketing/MarketingAssetFormDialog.vue";
 import MarketingAssetPreviewDialog from "@/components/marketing/MarketingAssetPreviewDialog.vue";
 import CampaignValidationList from "./CampaignValidationList.vue";

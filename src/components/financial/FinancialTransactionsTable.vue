@@ -24,35 +24,21 @@
           </SelectContent>
         </Select>
 
-        <Select
+        <SearchableCombobox
           :model-value="costCenterId || 'all'"
+          :options="costCenterOptions"
+          placeholder="Centro de Custo"
+          search-placeholder="Buscar centro de custo..."
           @update:model-value="(value) => onUpdateCostCenterId?.(String(value === 'all' ? '' : value))"
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Centro de Custo" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos os centros</SelectItem>
-            <SelectItem v-for="cost in costs" :key="cost.id" :value="String(cost.id)">
-              {{ cost.name }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
+        />
 
-        <Select
+        <SearchableCombobox
           :model-value="sectorId || 'all'"
+          :options="sectorOptions"
+          placeholder="Setor"
+          search-placeholder="Buscar setor..."
           @update:model-value="(value) => onUpdateSectorId?.(String(value === 'all' ? '' : value))"
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Setor" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos os setores</SelectItem>
-            <SelectItem v-for="sector in sectors" :key="sector.id" :value="String(sector.id)">
-              {{ sector.name }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
+        />
 
         <Button type="button" :disabled="isLoading" @click="onSearch?.()">
           Buscar
@@ -179,6 +165,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import SearchableCombobox from "@/components/custom/SearchableCombobox.vue";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import CustomTableEmpty from "@/components/custom/CustomTableEmpty.vue";
@@ -263,6 +250,15 @@ const props = withDefaults(defineProps<{
 const workspaceStore = useWorkspaceStore();
 const isGroupWorkspace = computed(() => workspaceStore.activeGroupProject?.type === "group");
 const activeGroupProjectName = computed(() => workspaceStore.activeGroupProject?.name ?? "");
+
+const costCenterOptions = computed(() => [
+  { value: "all", label: "Todos os centros" },
+  ...props.costs.map((cost) => ({ value: String(cost.id), label: cost.name })),
+]);
+const sectorOptions = computed(() => [
+  { value: "all", label: "Todos os setores" },
+  ...props.sectors.map((sector) => ({ value: String(sector.id), label: sector.name })),
+]);
 
 const tableColumns = computed(() => [
   { id: "costCenter", label: "Centro de custo" },

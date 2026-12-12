@@ -34,20 +34,16 @@
               :model-value="activeGroupProject?.name"
               disabled
             />
-            <Select v-else v-model="filterForm.project_id">
-              <SelectTrigger id="sms-history-project">
-                <SelectValue placeholder="Selecione o projeto" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem
-                  v-for="project in projectOptions"
-                  :key="project.id"
-                  :value="String(project.project_id)"
-                >
-                  {{ project.name }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
+            <SearchableCombobox
+              v-else
+              id="sms-history-project"
+              :model-value="filterForm.project_id"
+              :options="projectOptions"
+              placeholder="Selecione o projeto"
+              search-placeholder="Buscar projeto..."
+              no-options-text="Nenhum projeto neste grupo."
+              @update:model-value="filterForm.project_id = String($event)"
+            />
           </div>
 
           <div class="space-y-2">
@@ -243,6 +239,7 @@ import {
   PaginationPrev,
 } from "@/components/ui/pagination";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import SearchableCombobox from "@/components/custom/SearchableCombobox.vue";
 import {
   Table,
   TableBody,
@@ -302,7 +299,8 @@ const isSingleProject = computed(() => activeGroupProject.value?.type === "proje
 
 const projectOptions = computed(() =>
   (workspaceStore.group_projects as Array<{ id: string; project_id: string; name: string; type: string }>)
-    .filter((project) => project.type === "project"),
+    .filter((project) => project.type === "project")
+    .map((project) => ({ value: String(project.project_id), label: project.name })),
 );
 
 const statusOptions = Object.entries(SMS_MESSAGE_STATUS_LABELS).map(([value, label]) => ({

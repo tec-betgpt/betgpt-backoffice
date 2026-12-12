@@ -18,16 +18,14 @@
         <form @submit.prevent="applyFilters">
           <div class="grid gap-4 py-4">
             <div class="grid items-center gap-4">
-              <Select v-model="user">
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecionar usuário" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem v-for="row in users" :key="row.id" :value="row">
-                    {{ row.first_name }} {{ row.last_name }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+              <SearchableCombobox
+                :model-value="user?.id ?? null"
+                :options="userOptions"
+                placeholder="Selecionar usuário"
+                search-placeholder="Buscar usuário..."
+                no-options-text="Nenhum usuário cadastrado."
+                @update:model-value="(id) => (user = users.find((row) => row.id === id) ?? null)"
+              />
 
               <Select v-model="limit">
                 <SelectTrigger>
@@ -57,13 +55,19 @@
 </template>
 <script setup lang="ts">
 import { ListFilter } from "lucide-vue-next";
-import { onMounted, ref, defineProps } from "vue";
+import { computed, onMounted, ref, defineProps } from "vue";
 import Users from '@/services/users';
+import SearchableCombobox from "@/components/custom/SearchableCombobox.vue";
+
+type UserRow = { id: number; first_name: string; last_name: string };
 
 // data
 const modal = ref(false);
-const users = ref([]);
-const user = ref(null);
+const users = ref<UserRow[]>([]);
+const user = ref<UserRow | null>(null);
+const userOptions = computed(() =>
+  users.value.map((row) => ({ value: row.id, label: `${row.first_name} ${row.last_name}` }))
+);
 const limit = ref(6);
 
 // hooks
