@@ -30,6 +30,7 @@ export interface SiteTrackingState {
     is_active: boolean;
     allowed_domains: string[];
     detects_login: boolean;
+    favorite_config: SiteFavoriteConfig | null;
     snippet: string;
     created_at: string | null;
   } | null;
@@ -42,6 +43,7 @@ export interface SiteTrackingState {
       pageviews: number;
       top_pages: { path: string; pageviews: number }[];
     };
+    top_favorites: { game: string | null; favorited: number; unfavorited: number; visitors: number }[];
     online_now: number;
     sessions: SiteTrackingSessions;
   } | null;
@@ -126,7 +128,18 @@ export interface PulseDelivery {
   closed: number;
 }
 
+export interface SiteFavoriteConfig {
+  selector?: string | null;
+  active_selector?: string | null;
+  name_selector?: string | null;
+}
+
 export default {
+  async updateSettings(projectId: number, payload: { favorite_config: SiteFavoriteConfig | null }): Promise<{ favorite_config: SiteFavoriteConfig | null }> {
+    const { data } = await api.put(`/projects/${projectId}/site-tracking/settings`, payload);
+    return data.data;
+  },
+
   async show(projectId: number): Promise<SiteTrackingState> {
     const { data } = await api.get(`/projects/${projectId}/site-tracking`);
     return data.data;

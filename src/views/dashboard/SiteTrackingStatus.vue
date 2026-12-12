@@ -125,6 +125,38 @@
         </CardContent>
       </Card>
 
+      <Card v-if="state.tracker?.favorite_config?.selector || topFavorites.length">
+        <CardHeader>
+          <CardTitle class="text-base">Jogos favoritados nos últimos 7 dias</CardTitle>
+          <CardDescription>
+            Cliques no botão de favoritar do site. Para usar em público alvo ou jornada, filtre pelo evento "favoritou".
+          </CardDescription>
+        </CardHeader>
+        <CardContent class="pt-0">
+          <p v-if="!topFavorites.length" class="py-4 text-center text-sm text-muted-foreground">
+            Ninguém favoritou um jogo nos últimos 7 dias.
+          </p>
+          <Table v-else>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Jogo</TableHead>
+                <TableHead class="text-right">Favoritou</TableHead>
+                <TableHead class="text-right">Desfavoritou</TableHead>
+                <TableHead class="text-right">Visitantes</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow v-for="item in topFavorites" :key="item.game ?? ''">
+                <TableCell class="font-medium">{{ item.game || "Sem nome" }}</TableCell>
+                <TableCell class="text-right tabular-nums">{{ formatNumber(item.favorited) }}</TableCell>
+                <TableCell class="text-right tabular-nums">{{ formatNumber(item.unfavorited) }}</TableCell>
+                <TableCell class="text-right tabular-nums">{{ formatNumber(item.visitors) }}</TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
       <PulsePlayersSheet v-if="projectId" ref="playersSheet" :project-id="projectId" />
 
       <PulseLiveCard v-if="state.tracker && projectId" :project-id="projectId" />
@@ -147,7 +179,7 @@
               Copiar
             </Button>
           </div>
-          <dl class="grid gap-3 text-sm md:grid-cols-3">
+          <dl class="grid gap-3 text-sm md:grid-cols-4">
             <div>
               <dt class="text-muted-foreground">Domínios autorizados</dt>
               <dd class="font-medium">{{ state.tracker.allowed_domains.join(", ") || "Qualquer domínio" }}</dd>
@@ -157,6 +189,14 @@
               <dd class="font-medium">{{ state.tracker.detects_login ? "Automática" : "Não configurada" }}</dd>
             </div>
             <div>
+              <dt class="text-muted-foreground">Botão de favoritar jogo</dt>
+              <dd class="flex items-center gap-2">
+                <span v-if="state.tracker.favorite_config?.selector" class="font-mono text-xs break-all">{{ state.tracker.favorite_config.selector }}</span>
+                <span v-else class="font-medium">Não configurado</span>
+                <Button size="sm" variant="link" class="h-auto p-0" @click="openFavoriteDialog">Alterar</Button>
+              </dd>
+            </div>
+            <div>
               <dt class="text-muted-foreground">Chave</dt>
               <dd class="font-mono text-xs break-all">{{ state.tracker.public_key }}</dd>
             </div>
@@ -164,6 +204,46 @@
         </CardContent>
       </Card>
     </template>
+
+    <Dialog v-model:open="favoriteDialogOpen">
+      <DialogContent class="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Botão de favoritar jogo</DialogTitle>
+          <DialogDescription>
+            Com isso o Pulse registra "favoritou" e "desfavoritou" com o nome do jogo, em qualquer site. Use seletores
+            CSS do site do cliente (inspecione o elemento no navegador). Vale a partir da próxima página aberta.
+          </DialogDescription>
+        </DialogHeader>
+        <div class="space-y-4">
+          <div class="space-y-1.5">
+            <Label>Botão de favoritar *</Label>
+            <Input v-model="favoriteForm.selector" class="font-mono" placeholder=".icon-favorite" maxlength="200" />
+            <p class="text-xs text-muted-foreground">O botão ou ícone que o jogador clica. Vazio desliga o registro.</p>
+          </div>
+          <div class="space-y-1.5">
+            <Label>Quando o jogo já está favoritado (opcional)</Label>
+            <Input v-model="favoriteForm.active_selector" class="font-mono" placeholder=".is-favorite, [aria-pressed=true]" maxlength="200" />
+            <p class="text-xs text-muted-foreground">
+              Seletor que só existe no botão quando o jogo já é favorito. Sem ele, o Pulse deduz pelo ícone (vazio ou cheio).
+            </p>
+          </div>
+          <div class="space-y-1.5">
+            <Label>Nome do jogo (opcional)</Label>
+            <Input v-model="favoriteForm.name_selector" class="font-mono" placeholder=".game-title" maxlength="200" />
+            <p class="text-xs text-muted-foreground">
+              Onde está o nome do jogo, perto do botão ou na página. Sem ele, o Pulse usa o título ou a imagem mais próxima.
+            </p>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" @click="favoriteDialogOpen = false">Cancelar</Button>
+          <Button :disabled="isSavingFavorite" @click="saveFavorite">
+            <Spinner v-if="isSavingFavorite" class="mr-2 size-4" />
+            Salvar
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </div>
 </template>
 
@@ -177,6 +257,9 @@ import { CheckCircle2, CircleSlash, Clock, Copy, RefreshCw } from "lucide-vue-ne
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -200,6 +283,34 @@ const isRefreshing = ref(false);
 const projectId = computed(() => (workspace.isGroupWorkspace ? null : workspace.numericProjectId));
 const projectName = computed(() => workspace.activeGroupProject?.name ?? "este projeto");
 const topPages = computed(() => state.value?.activity?.last_24h.top_pages ?? []);
+const topFavorites = computed(() => state.value?.activity?.top_favorites ?? []);
+
+const favoriteDialogOpen = ref(false);
+const favoriteForm = ref({ selector: "", active_selector: "", name_selector: "" });
+const isSavingFavorite = ref(false);
+
+const openFavoriteDialog = () => {
+  const config = state.value?.tracker?.favorite_config;
+  favoriteForm.value = {
+    selector: config?.selector ?? "",
+    active_selector: config?.active_selector ?? "",
+    name_selector: config?.name_selector ?? "",
+  };
+  favoriteDialogOpen.value = true;
+};
+
+const saveFavorite = async () => {
+  if (!projectId.value) return;
+  isSavingFavorite.value = true;
+  try {
+    const saved = await SiteTracking.updateSettings(projectId.value, { favorite_config: favoriteForm.value });
+    if (state.value?.tracker) state.value.tracker.favorite_config = saved.favorite_config;
+    favoriteDialogOpen.value = false;
+    toast.success("Botão de favoritar salvo");
+  } finally {
+    isSavingFavorite.value = false;
+  }
+};
 
 const formatNumber = (value: number) => new Intl.NumberFormat("pt-BR").format(value);
 
