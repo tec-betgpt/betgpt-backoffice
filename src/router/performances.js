@@ -7,6 +7,7 @@ import Call4u from "@/views/dashboard/Call4u.vue";
 import PostbackLogs from "@/views/dashboard/PostbackLogs.vue";
 import AnalyticsRetention from "@/views/dashboard/AnalyticsRetention.vue";
 import SiteTrackingStatus from "@/views/dashboard/SiteTrackingStatus.vue";
+import PulseChat from "@/views/dashboard/PulseChat.vue";
 
 export default [
   {
@@ -63,6 +64,18 @@ export default [
           layout: DefaultLayout,
           requiresAuth: true,
           title: "Elevate Pulse",
+          roles: "member|client",
+          permissions: "access-to-pulse",
+        },
+      },
+      {
+        path: "pulse/conversas",
+        name: "pulse-chat",
+        component: PulseChat,
+        meta: {
+          layout: DefaultLayout,
+          requiresAuth: true,
+          title: "Conversas do site",
           roles: "member|client",
           permissions: "access-to-pulse",
         },
