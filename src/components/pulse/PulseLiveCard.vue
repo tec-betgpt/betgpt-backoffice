@@ -13,7 +13,9 @@
       </Button>
     </CardHeader>
     <CardContent class="pt-0">
-      <div v-if="isLoading" class="flex justify-center py-8"><Spinner /></div>
+      <div v-if="isLoading" class="space-y-3 py-2">
+        <Skeleton v-for="i in 3" :key="i" class="h-10 w-full" />
+      </div>
       <p v-else-if="!sends.length" class="py-6 text-center text-sm text-muted-foreground">
         Nenhum envio ainda. Abra "Jogadores online agora" e clique em Enviar pop-up.
       </p>
@@ -60,7 +62,7 @@ import { onMounted, ref, watch } from "vue";
 import { Send } from "lucide-vue-next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Spinner } from "@/components/ui/spinner";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import PulseSendPopupDialog from "@/components/pulse/PulseSendPopupDialog.vue";
 import SiteTracking, { type PulseDelivery } from "@/services/siteTracking";

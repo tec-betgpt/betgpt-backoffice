@@ -13,7 +13,9 @@
       </Button>
     </CardHeader>
     <CardContent class="pt-0">
-      <div v-if="isLoading" class="flex justify-center py-8"><Spinner /></div>
+      <div v-if="isLoading" class="space-y-3 py-2">
+        <Skeleton v-for="i in 3" :key="i" class="h-10 w-full" />
+      </div>
       <p v-else-if="!rules.length" class="py-6 text-center text-sm text-muted-foreground">
         Nenhuma ação criada. Exemplo: mostrar um bônus quando o jogador abre a carteira.
       </p>
@@ -234,6 +236,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";

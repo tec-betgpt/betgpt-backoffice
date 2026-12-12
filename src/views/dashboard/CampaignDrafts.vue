@@ -152,7 +152,18 @@
     </div>
 
     <div v-if="isLoading" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Carregando campanhas">
-      <div v-for="index in 6" :key="index" class="h-36 animate-pulse rounded-lg border bg-muted/40" />
+      <div v-for="index in 6" :key="index" class="space-y-4 rounded-lg border p-4">
+        <div class="flex items-center gap-2">
+          <Skeleton class="size-6 shrink-0" />
+          <Skeleton class="h-5 flex-1" />
+          <Skeleton class="h-5 w-16 rounded-full" />
+          <Skeleton class="size-[26px] rounded-full" />
+        </div>
+        <div class="grid grid-cols-4 gap-1">
+          <Skeleton v-for="metric in 4" :key="metric" class="h-10" />
+        </div>
+        <Skeleton class="h-3 w-2/3" />
+      </div>
     </div>
 
     <div v-else-if="campaigns.length" class="space-y-8">
@@ -221,6 +232,7 @@ import CustomPagination from "@/components/custom/CustomPagination.vue";
 import CampaignCard from "@/components/campaigns/CampaignCard.vue";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,

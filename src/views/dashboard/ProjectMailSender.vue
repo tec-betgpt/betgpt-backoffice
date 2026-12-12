@@ -14,7 +14,16 @@
     </Card>
 
     <template v-else-if="isLoading">
-      <Skeleton class="h-40 w-full bg-gray-300" />
+      <CardSkeleton :actions="1" :rows="0" />
+      <CardSkeleton>
+        <div class="grid max-w-xl gap-4">
+          <div v-for="i in 3" :key="i" class="space-y-2">
+            <Skeleton class="h-4 w-32" />
+            <Skeleton class="h-9 w-full" />
+          </div>
+          <Skeleton class="h-9 w-20" />
+        </div>
+      </CardSkeleton>
     </template>
 
     <template v-else-if="state">
@@ -231,6 +240,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import CardSkeleton from "@/components/custom/skeletons/CardSkeleton.vue";
 import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {

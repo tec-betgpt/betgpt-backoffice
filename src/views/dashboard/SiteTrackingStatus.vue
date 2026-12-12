@@ -19,7 +19,16 @@
     </Card>
 
     <template v-else-if="isLoading">
-      <Skeleton class="h-40 w-full bg-gray-300" />
+      <CardSkeleton :actions="2">
+        <StatTilesSkeleton :count="5" class="grid-cols-2 md:grid-cols-5" />
+      </CardSkeleton>
+
+      <CardSkeleton>
+        <StatTilesSkeleton :count="6" hint class="grid-cols-2 md:grid-cols-3 xl:grid-cols-6" />
+        <Skeleton class="mt-3 h-[260px] w-full" />
+      </CardSkeleton>
+
+      <CardSkeleton :description="false" :rows="5" />
     </template>
 
     <template v-else-if="state">
@@ -196,6 +205,8 @@ import PulseLiveCard from "@/components/pulse/PulseLiveCard.vue";
 import PulsePlayersSheet from "@/components/pulse/PulsePlayersSheet.vue";
 import PulseSetupCard from "@/components/pulse/PulseSetupCard.vue";
 import CustomDatePicker from "@/components/custom/CustomDatePicker.vue";
+import CardSkeleton from "@/components/custom/skeletons/CardSkeleton.vue";
+import StatTilesSkeleton from "@/components/custom/skeletons/StatTilesSkeleton.vue";
 
 const apexchart = VueApexCharts;
 const isDark = useDark();

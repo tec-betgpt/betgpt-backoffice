@@ -27,8 +27,25 @@
     </div>
 
     <template v-if="loading">
-      <Skeleton class="h-56 w-full" />
-      <Skeleton class="h-96 w-full" />
+      <CardSkeleton :description="false" :actions="1">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div v-for="i in 2" :key="i" class="space-y-2">
+            <Skeleton class="h-4 w-24" />
+            <Skeleton class="h-8 w-40" />
+          </div>
+        </div>
+        <Skeleton class="h-16 w-full" />
+      </CardSkeleton>
+      <CardSkeleton :description="false" :rows="4" />
+      <CardSkeleton>
+        <div class="grid gap-6 md:grid-cols-2">
+          <Skeleton class="mx-auto size-56" />
+          <div class="space-y-3">
+            <Skeleton class="h-20 w-full" />
+            <Skeleton class="h-36 w-full" />
+          </div>
+        </div>
+      </CardSkeleton>
     </template>
 
     <Card v-else-if="!invoice">
@@ -275,6 +292,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import CardSkeleton from "@/components/custom/skeletons/CardSkeleton.vue";
 import InvoiceItemsTable from "@/components/billing/InvoiceItemsTable.vue";
 import Invoices from "@/services/invoices";
 import { useAuthStore } from "@/stores/auth";
