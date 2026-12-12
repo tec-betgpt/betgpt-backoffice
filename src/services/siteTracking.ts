@@ -25,15 +25,7 @@ export interface SiteTrackingSessions {
 
 export interface SiteTrackingState {
   status: SiteTrackingStatus;
-  tracker: {
-    public_key: string;
-    is_active: boolean;
-    allowed_domains: string[];
-    detects_login: boolean;
-    favorite_config: SiteFavoriteConfig | null;
-    snippet: string;
-    created_at: string | null;
-  } | null;
+  tracker: (SiteTrackerSettings & { created_at: string | null }) | null;
   activity: {
     last_event_at: string | null;
     last_24h: {
@@ -134,9 +126,43 @@ export interface SiteFavoriteConfig {
   name_selector?: string | null;
 }
 
+export interface SiteIdentifySource {
+  storage: "localStorage" | "sessionStorage" | "cookie" | "window";
+  key: string;
+  path?: string | null;
+  jwt?: string | null;
+}
+
+export interface SiteTrackerSettings {
+  public_key: string;
+  is_active: boolean;
+  allowed_domains: string[];
+  detects_login: boolean;
+  identify_source: SiteIdentifySource | null;
+  favorite_config: SiteFavoriteConfig | null;
+  snippet: string;
+}
+
+export interface SiteTrackingSettingsPayload {
+  is_active?: boolean;
+  allowed_domains?: string[];
+  identify_source?: { storage: string; key: string; path?: string; jwt?: string } | null;
+  favorite_config?: SiteFavoriteConfig | null;
+}
+
 export default {
-  async updateSettings(projectId: number, payload: { favorite_config: SiteFavoriteConfig | null }): Promise<{ favorite_config: SiteFavoriteConfig | null }> {
+  async activate(projectId: number): Promise<SiteTrackerSettings> {
+    const { data } = await api.post(`/projects/${projectId}/site-tracking`);
+    return data.data;
+  },
+
+  async updateSettings(projectId: number, payload: SiteTrackingSettingsPayload): Promise<SiteTrackerSettings> {
     const { data } = await api.put(`/projects/${projectId}/site-tracking/settings`, payload);
+    return data.data;
+  },
+
+  async rotateKey(projectId: number): Promise<SiteTrackerSettings> {
+    const { data } = await api.post(`/projects/${projectId}/site-tracking/rotate-key`);
     return data.data;
   },
 
