@@ -8,13 +8,13 @@
     :placeholder="placeholder"
     search-placeholder="Buscar template..."
     :no-options-text="`Nenhum template de ${channelLabel} neste projeto.`"
-    :create-label="projectId ? `Criar template de ${channelLabel}` : ''"
+    :create-label="canCreate ? `Criar template de ${channelLabel}` : ''"
     :disabled="disabled"
     @update:model-value="(value) => emit('update:modelValue', value === null ? null : Number(value))"
     @create="isCreating = true"
   />
   <MarketingAssetFormDialog
-    v-if="projectId"
+    v-if="canCreate"
     v-model:open="isCreating"
     :channel="channel"
     :project-id="projectId"
@@ -25,6 +25,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import SearchableCombobox from "@/components/custom/SearchableCombobox.vue";
+import { useNavAccess } from "@/navigation/access";
 import MarketingAssetFormDialog from "@/components/marketing/MarketingAssetFormDialog.vue";
 import { useSelectOptions } from "@/composables/useSelectOptions";
 import { listMarketingAssets } from "@/services/marketingAssets";
@@ -47,6 +48,9 @@ const props = withDefaults(
 const emit = defineEmits<{ "update:modelValue": [value: number | null] }>();
 
 const isCreating = ref(false);
+const { can } = useNavAccess();
+// Mesma permissão que a API pede para salvar um template.
+const canCreate = computed(() => Boolean(props.projectId) && can(["access-to-marketing"]));
 const channelLabel = computed(() => MARKETING_CHANNEL_NAMES[props.channel] ?? props.channel);
 
 const fetchAssets = async (term = "") => {
