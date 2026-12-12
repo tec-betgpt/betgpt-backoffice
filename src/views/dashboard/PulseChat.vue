@@ -40,7 +40,15 @@
             {{ tab.label }}
           </Button>
         </div>
-        <div v-if="isLoading" class="flex justify-center py-10"><Spinner /></div>
+        <div v-if="isLoading">
+          <div v-for="i in 6" :key="i" class="space-y-2 border-b px-4 py-3">
+            <div class="flex justify-between gap-2">
+              <Skeleton class="h-4 w-32" />
+              <Skeleton class="h-3 w-10" />
+            </div>
+            <Skeleton class="h-3 w-3/4" />
+          </div>
+        </div>
         <p v-else-if="!conversations.length" class="px-4 py-10 text-center text-sm text-muted-foreground">
           {{ listStatus === "open" ? "Nenhuma conversa aberta." : "Nenhuma conversa encerrada." }}
         </p>
@@ -114,7 +122,14 @@
           </div>
 
           <div ref="thread" class="flex flex-1 flex-col gap-2 overflow-y-auto bg-muted/30 p-4">
-            <div v-if="isLoadingThread" class="flex justify-center py-10"><Spinner /></div>
+            <template v-if="isLoadingThread">
+              <Skeleton
+                v-for="i in 5"
+                :key="i"
+                class="h-12 rounded-xl"
+                :class="i % 2 ? 'w-1/2' : 'self-end w-2/5'"
+              />
+            </template>
             <template v-else>
               <div
                 v-for="message in messages"
@@ -235,6 +250,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useWorkspaceStore } from "@/stores/workspace";

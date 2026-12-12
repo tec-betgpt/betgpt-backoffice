@@ -50,11 +50,19 @@
     </Alert>
 
     <template v-if="isInitialLoading">
-      <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <Skeleton v-for="item in 8" :key="item" class="h-28 w-full" />
+      <StatTilesSkeleton hint class="md:grid-cols-2 xl:grid-cols-4" />
+      <div class="grid gap-4 lg:grid-cols-5">
+        <CardSkeleton :rows="5" class="lg:col-span-2" />
+        <div class="space-y-4 lg:col-span-3">
+          <CardSkeleton>
+            <StatTilesSkeleton :count="3" class="sm:grid-cols-3" />
+          </CardSkeleton>
+          <CardSkeleton>
+            <Skeleton class="h-[280px] w-full" />
+          </CardSkeleton>
+        </div>
       </div>
-      <Skeleton class="h-72 w-full" />
-      <Skeleton class="h-96 w-full" />
+      <CardSkeleton :rows="4" />
     </template>
 
     <template v-else-if="monitor">
@@ -430,6 +438,8 @@ import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import StatTilesSkeleton from "@/components/custom/skeletons/StatTilesSkeleton.vue";
+import CardSkeleton from "@/components/custom/skeletons/CardSkeleton.vue";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import ColumnVisibilityToggle from "@/components/custom/ColumnVisibilityToggle.vue";
 import { listCampaigns } from "@/services/campaigns";

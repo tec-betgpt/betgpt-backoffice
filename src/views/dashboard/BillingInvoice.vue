@@ -9,8 +9,20 @@
     </router-link>
 
     <template v-if="isLoading">
-      <Skeleton class="h-24 w-full" />
-      <Skeleton class="h-72 w-full" />
+      <div class="space-y-2">
+        <Skeleton class="h-8 w-72" />
+        <Skeleton class="h-4 w-96 max-w-full" />
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <Skeleton v-for="i in 5" :key="i" class="h-8 w-28" />
+      </div>
+      <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <CardSkeleton :description="false" :rows="4" />
+        <div class="space-y-6">
+          <CardSkeleton :description="false" :rows="2" />
+          <CardSkeleton :description="false" :rows="3" />
+        </div>
+      </div>
     </template>
 
     <Card v-else-if="!invoice">
@@ -308,6 +320,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import CardSkeleton from "@/components/custom/skeletons/CardSkeleton.vue";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";

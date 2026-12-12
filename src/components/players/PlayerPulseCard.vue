@@ -16,9 +16,10 @@
       </div>
     </CardHeader>
     <CardContent class="space-y-4 p-2 pt-0 md:p-6 md:pt-0">
-      <div v-if="isLoading" class="space-y-2">
-        <Skeleton class="h-16 w-full" />
-        <Skeleton class="h-40 w-full" />
+      <div v-if="isLoading" class="space-y-4">
+        <StatTilesSkeleton class="grid-cols-2 gap-3 md:grid-cols-4" />
+        <Skeleton class="h-9 w-full max-w-lg" />
+        <Skeleton v-for="i in 4" :key="i" class="h-10 w-full" />
       </div>
       <template v-else-if="profile">
         <div class="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
@@ -194,6 +195,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import StatTilesSkeleton from "@/components/custom/skeletons/StatTilesSkeleton.vue";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "vue-sonner";
