@@ -22,6 +22,7 @@ vi.mock("@/services/campaigns", () => ({
   getCampaign: vi.fn(),
   getCampaignDispatches: vi.fn(),
   getCampaignConversions: vi.fn(),
+  getCampaignSiteVisits: vi.fn(),
   pauseCampaign: vi.fn(),
   resumeCampaign: vi.fn(),
   cancelCampaign: vi.fn(),

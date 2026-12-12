@@ -100,6 +100,7 @@
     </div>
 
     <CampaignConversionsPanel v-if="campaignId" ref="conversionsPanel" :campaign-id="campaignId" />
+    <CampaignSiteVisitsPanel v-if="campaignId" ref="siteVisitsPanel" :campaign-id="campaignId" />
 
     <Tabs v-model="activeTab" class="space-y-4">
       <TabsList class="grid h-auto w-full auto-cols-fr grid-flow-col overflow-x-auto">
@@ -287,6 +288,7 @@ import {
 import type { CampaignMonitorEventType, CampaignMonitorResponse } from "@/contracts/campaignMonitor";
 import { FINANCIAL_STATUS_LABELS, type FinancialStatus } from "@/contracts/financialLedger";
 import CampaignConversionsPanel from "@/components/campaigns/CampaignConversionsPanel.vue";
+import CampaignSiteVisitsPanel from "@/components/campaigns/CampaignSiteVisitsPanel.vue";
 import CampaignCostsPanel from "@/components/campaigns/CampaignCostsPanel.vue";
 import CampaignRecipientsPanel from "@/components/campaigns/CampaignRecipientsPanel.vue";
 import CampaignRunProgressPanel from "@/components/campaigns/CampaignRunProgressPanel.vue";
@@ -345,6 +347,7 @@ const detailTabs = [
 const chipClass = "inline-flex h-7 items-center gap-1.5 rounded-full border bg-muted/30 px-3 font-medium";
 const costsPanel = ref<InstanceType<typeof CampaignCostsPanel> | null>(null);
 const conversionsPanel = ref<InstanceType<typeof CampaignConversionsPanel> | null>(null);
+const siteVisitsPanel = ref<InstanceType<typeof CampaignSiteVisitsPanel> | null>(null);
 let pollTimer: number | null = null;
 
 const dispatchesColumns = [
@@ -445,6 +448,7 @@ async function refresh(showLoading = true) {
 function refreshAll() {
   refresh();
   conversionsPanel.value?.refresh();
+  siteVisitsPanel.value?.refresh();
 }
 
 async function refreshBatches() {
