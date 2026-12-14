@@ -76,7 +76,7 @@ const initial = computed(() => form.value.xpRequired === 0);
             {{ form.icon || "⭐" }}
           </span>
           <Input
-            :value="form.name"
+            :model-value="form.name"
             maxlength="32"
             class="h-8 w-36 font-semibold"
             :disabled="!canManage"
@@ -92,7 +92,7 @@ const initial = computed(() => form.value.xpRequired === 0);
       <div v-if="isFirst" class="text-sm text-muted-foreground">Nível inicial — 0 XP</div>
       <div v-else class="flex items-center gap-2">
         <Input
-          :value="form.xpRequired"
+          :model-value="form.xpRequired"
           type="number"
           min="1"
           class="h-8 w-24"
@@ -106,7 +106,7 @@ const initial = computed(() => form.value.xpRequired === 0);
         <div class="flex items-center justify-between rounded-md border border-border px-3 py-1.5">
           <Label class="text-sm">Jogadas/Dia</Label>
           <Input
-            :value="form.dailySpins"
+            :model-value="form.dailySpins"
             type="number"
             min="0"
             class="h-7 w-20 text-right"
@@ -117,7 +117,7 @@ const initial = computed(() => form.value.xpRequired === 0);
         <div class="flex items-center justify-between rounded-md border border-border px-3 py-1.5">
           <Label class="text-sm">Mult. Pontos</Label>
           <Input
-            :value="form.pointsMultiplier"
+            :model-value="form.pointsMultiplier"
             type="number"
             min="0.1"
             step="0.1"
@@ -129,7 +129,7 @@ const initial = computed(() => form.value.xpRequired === 0);
         <div class="flex items-center justify-between rounded-md border border-border px-3 py-1.5">
           <Label class="text-sm">Mult. XP</Label>
           <Input
-            :value="form.xpMultiplier"
+            :model-value="form.xpMultiplier"
             type="number"
             min="0.1"
             step="0.1"

@@ -178,7 +178,7 @@ watch(filterId, load);
       description="Configure campos personalizados para conhecer melhor os jogadores e premiar quem completar o formulário."
     >
       <template #actions>
-        <Button data-test="add-field" :disabled="!canManage" @click="addField">
+        <Button data-test="add-field" class="whitespace-nowrap" :disabled="!canManage" @click="addField">
           <Plus class="mr-2 h-4 w-4" /> Adicionar campo
         </Button>
       </template>

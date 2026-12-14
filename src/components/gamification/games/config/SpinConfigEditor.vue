@@ -86,7 +86,7 @@ const prizes = computed({
         type="number"
         min="3"
         max="5"
-        :value="form.logomultiplier"
+        :model-value="form.logomultiplier"
         @input="onMultiplier(($event.target as HTMLInputElement).value)"
         @blur="onMultiplier(String(form.logomultiplier))"
       />
@@ -109,7 +109,7 @@ const prizes = computed({
         />
         <ImagePlus v-else class="h-8 w-8 rounded border border-dashed border-border p-1 text-muted-foreground" />
         <Input
-          :value="symbol"
+          :model-value="symbol"
           placeholder="https://..."
           @input="updateSymbol(index, ($event.target as HTMLInputElement).value)"
         />

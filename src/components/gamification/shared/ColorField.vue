@@ -49,7 +49,7 @@ function onBlur() {
     />
     <Input
       type="text"
-      :value="text"
+      :model-value="text"
       maxlength="7"
       class="h-9 w-28 font-mono text-xs uppercase"
       @input="onTextInput"

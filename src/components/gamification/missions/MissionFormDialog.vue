@@ -362,7 +362,7 @@ function removeObjective(index: number) {
                 <div class="space-y-1.5">
                   <Label>Rótulo</Label>
                   <Input
-                    :value="objective.label"
+                    :model-value="objective.label"
                     @input="updateObjective(index, { ...objective, label: ($event.target as HTMLInputElement).value })"
                   />
                 </div>
@@ -514,7 +514,7 @@ function removeObjective(index: number) {
                 <Label>Início</Label>
                 <Input
                   type="datetime-local"
-                  :value="dateValue(form.validFrom)"
+                  :model-value="dateValue(form.validFrom)"
                   @input="onDate('validFrom', ($event.target as HTMLInputElement).value)"
                 />
               </div>
@@ -522,7 +522,7 @@ function removeObjective(index: number) {
                 <Label>Término</Label>
                 <Input
                   type="datetime-local"
-                  :value="dateValue(form.validUntil)"
+                  :model-value="dateValue(form.validUntil)"
                   @input="onDate('validUntil', ($event.target as HTMLInputElement).value)"
                 />
               </div>

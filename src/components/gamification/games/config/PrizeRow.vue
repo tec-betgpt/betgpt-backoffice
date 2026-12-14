@@ -53,7 +53,7 @@ function onNumber(field: "value" | "probability", value: string) {
       <div class="space-y-1 sm:col-span-3">
         <Label class="text-xs text-muted-foreground">Nome do Prêmio</Label>
         <Input
-          :value="form.name"
+          :model-value="form.name"
           placeholder="Ex: 10 Giros Grátis"
           @input="onText('name', ($event.target as HTMLInputElement).value)"
         />
@@ -65,7 +65,7 @@ function onNumber(field: "value" | "probability", value: string) {
           type="number"
           min="0"
           step="0.01"
-          :value="form.value"
+          :model-value="form.value"
           @input="onNumber('value', ($event.target as HTMLInputElement).value)"
         />
       </div>
@@ -77,7 +77,7 @@ function onNumber(field: "value" | "probability", value: string) {
           min="0"
           max="1"
           step="0.01"
-          :value="form.probability"
+          :model-value="form.probability"
           @input="onNumber('probability', ($event.target as HTMLInputElement).value)"
         />
       </div>
@@ -85,7 +85,7 @@ function onNumber(field: "value" | "probability", value: string) {
       <div v-if="showSymbol" class="space-y-1">
         <Label class="text-xs text-muted-foreground">Símbolo Vencedor</Label>
         <Input
-          :value="form.picture ?? ''"
+          :model-value="form.picture ?? ''"
           placeholder="URL da imagem"
           @input="onText('picture', ($event.target as HTMLInputElement).value)"
         />
@@ -94,7 +94,7 @@ function onNumber(field: "value" | "probability", value: string) {
       <div v-if="showCupom" class="space-y-1">
         <Label class="text-xs text-muted-foreground">Cupom</Label>
         <Input
-          :value="form.cupom ?? ''"
+          :model-value="form.cupom ?? ''"
           placeholder="Opcional"
           @input="onText('cupom', ($event.target as HTMLInputElement).value)"
         />
