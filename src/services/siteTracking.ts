@@ -140,6 +140,24 @@ export interface SiteIdentifySource {
   jwt?: string | null;
 }
 
+export type SiteSocketWhen = "always" | "change" | "down" | "up";
+
+export interface SiteSocketRule {
+  message: string;
+  event?: string | null;
+  value_path?: string | null;
+  divide_by?: number | null;
+  when?: SiteSocketWhen;
+  fields?: string[] | null;
+  remember?: boolean;
+  needs_context?: boolean;
+}
+
+export interface SiteSocketConfig {
+  url?: string | null;
+  rules: SiteSocketRule[];
+}
+
 export interface SiteTrackerSettings {
   public_key: string;
   is_active: boolean;
@@ -148,6 +166,7 @@ export interface SiteTrackerSettings {
   identify_source: SiteIdentifySource | null;
   favorite_config: SiteFavoriteConfig | null;
   consent_config: SiteConsentConfig | null;
+  socket_config?: SiteSocketConfig | null;
   snippet: string;
 }
 
@@ -165,6 +184,7 @@ export interface SiteTrackingSettingsPayload {
   identify_source?: { storage: string; key: string; path?: string; jwt?: string } | null;
   favorite_config?: SiteFavoriteConfig | null;
   consent_config?: SiteConsentConfig | null;
+  socket_config?: SiteSocketConfig | null;
 }
 
 export default {
