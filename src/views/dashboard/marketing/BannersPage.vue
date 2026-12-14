@@ -48,16 +48,31 @@
             accept="image/jpeg,image/png,image/gif,image/webp"
             @change="onFileInput"
           />
-          <div class="mt-4 flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" :disabled="uploading" @click="urlOpen = true">
-              <Link2 class="size-4" />
-              Importar de um link
-            </Button>
-            <Button variant="outline" size="sm" :disabled="busyLink" @click="createUploadLink">
-              <Spinner v-if="busyLink" class="size-4" />
-              <Terminal v-else class="size-4" />
-              Link de envio (automação)
-            </Button>
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" :disabled="uploading" @click="urlOpen = true">
+                <Link2 class="size-4" />
+                Importar de um link
+              </Button>
+              <Button variant="outline" size="sm" :disabled="busyLink" @click="createUploadLink">
+                <Spinner v-if="busyLink" class="size-4" />
+                <Terminal v-else class="size-4" />
+                Link de envio (automação)
+              </Button>
+            </div>
+            <div class="flex items-center gap-2">
+              <Label for="banner-expiration" class="text-sm font-normal text-muted-foreground">Remover depois de</Label>
+              <Select v-model="expiresIn">
+                <SelectTrigger id="banner-expiration" class="h-9 w-36">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="option in EXPIRATION_OPTIONS" :key="option.value" :value="option.value">
+                    {{ option.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -110,6 +125,14 @@
                 <template v-if="banner.source === 'mcp'"> · via MCP</template>
                 <template v-else-if="banner.source === 'link'"> · via link de envio</template>
               </p>
+              <p
+                v-if="banner.expires_at"
+                class="mt-0.5 flex items-center gap-1 text-xs"
+                :class="expiresSoon(banner.expires_at) ? 'text-destructive' : 'text-muted-foreground'"
+              >
+                <Clock class="size-3" />
+                {{ expiresLabel(banner.expires_at) }}
+              </p>
             </div>
             <div class="flex gap-2">
               <Button size="sm" variant="secondary" class="flex-1" @click="copy(banner.url, 'Link copiado')">
@@ -142,6 +165,10 @@
                     <Pencil class="size-4" />
                     Renomear
                   </DropdownMenuItem>
+                  <DropdownMenuItem @click="startExpiration(banner)">
+                    <Clock class="size-4" />
+                    Alterar validade
+                  </DropdownMenuItem>
                   <DropdownMenuItem class="text-destructive focus:text-destructive" @click="askDelete(banner)">
                     <Trash2 class="size-4" />
                     Excluir
@@ -168,6 +195,7 @@
           <DialogTitle>Importar de um link</DialogTitle>
           <DialogDescription>
             A Elevate baixa a imagem do endereço e passa a hospedar uma cópia. O link precisa ser https e público.
+            <template v-if="Number(expiresIn) > 0">Ela sai do ar em {{ expirationLabel(expiresIn) }}.</template>
           </DialogDescription>
         </DialogHeader>
         <div class="grid gap-4">
@@ -198,6 +226,9 @@
             Serve para mandar imagens sem login, por automação ou terminal. Vale para um envio só e expira
             {{ uploadLink ? formatDateTime(uploadLink.expires_at) : "" }}. Quem tiver o link consegue enviar, então não
             compartilhe.
+            <template v-if="Number(expiresIn) > 0">
+              Os banners enviados por ele saem do ar em {{ expirationLabel(expiresIn) }}.
+            </template>
           </DialogDescription>
         </DialogHeader>
         <div v-if="uploadLink" class="grid gap-4 min-w-0">
@@ -247,6 +278,34 @@
       </DialogContent>
     </Dialog>
 
+    <Dialog :open="changingExpiration !== null" @update:open="(open) => !open && (changingExpiration = null)">
+      <DialogContent class="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Alterar validade</DialogTitle>
+          <DialogDescription>
+            Conta a partir de agora. Quando vencer, a imagem sai do ar e o link para de funcionar.
+          </DialogDescription>
+        </DialogHeader>
+        <Select v-model="expirationValue">
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem v-for="option in EXPIRATION_OPTIONS" :key="option.value" :value="option.value">
+              {{ option.value === "0" ? "Nunca remover" : `Remover em ${option.label}` }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+        <DialogFooter>
+          <Button variant="outline" @click="changingExpiration = null">Cancelar</Button>
+          <Button :disabled="busyExpiration" @click="saveExpiration">
+            <Spinner v-if="busyExpiration" class="size-4" />
+            Salvar
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+
     <AlertDialog v-model:open="deleteOpen">
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -271,6 +330,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { toast } from "vue-sonner";
 import {
+  Clock,
   Code,
   Copy,
   ExternalLink,
@@ -291,6 +351,7 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import {
   Dialog,
@@ -324,6 +385,12 @@ import Banners, { type Banner, type BannerPage, type BannerUploadLink } from "@/
 
 const ACCEPTED = ["image/jpeg", "image/png", "image/gif", "image/webp"];
 const BATCH_BYTES = 40 * 1024 * 1024;
+const EXPIRATION_OPTIONS = [
+  { value: "0", label: "Nunca" },
+  { value: "1", label: "1 dia" },
+  { value: "7", label: "7 dias" },
+  { value: "31", label: "31 dias" },
+];
 
 const workspace = useWorkspaceStore();
 const { onWorkspaceChange } = useWorkspaceScope();
@@ -331,7 +398,7 @@ const { onWorkspaceChange } = useWorkspaceScope();
 const banners = ref<Banner[]>([]);
 const meta = ref<BannerPage["meta"]>({ current_page: 1, last_page: 1, total: 0 });
 const usage = ref<BannerPage["usage"]>({ count: 0, bytes: 0 });
-const limits = ref<BannerPage["limits"]>({ max_mb: 10, max_files: 20, types: [] });
+const limits = ref<BannerPage["limits"]>({ max_mb: 10, max_files: 20, types: [], expiration_days: [0, 1, 7, 31] });
 const isLoading = ref(true);
 const page = ref(1);
 const search = ref("");
@@ -348,6 +415,11 @@ const busyUrl = ref(false);
 const linkOpen = ref(false);
 const busyLink = ref(false);
 const uploadLink = ref<BannerUploadLink | null>(null);
+
+const expiresIn = ref("0");
+const changingExpiration = ref<Banner | null>(null);
+const expirationValue = ref("0");
+const busyExpiration = ref(false);
 
 const renaming = ref<Banner | null>(null);
 const renameValue = ref("");
@@ -444,7 +516,7 @@ const upload = async (files: File[]) => {
   try {
     for (const batch of batches) {
       const batchBytes = batch.reduce((sum, file) => sum + file.size, 0);
-      const result = await Banners.upload(projectId.value, batch, (percent) => {
+      const result = await Banners.upload(projectId.value, batch, Number(expiresIn.value), (percent) => {
         progress.value = Math.round(((sentBytes + (batchBytes * percent) / 100) / totalBytes) * 100);
       });
       sentBytes += batchBytes;
@@ -488,7 +560,12 @@ const importUrl = async () => {
   if (!projectId.value || !urlForm.value.url.trim()) return;
   busyUrl.value = true;
   try {
-    const result = await Banners.importUrl(projectId.value, urlForm.value.url.trim(), urlForm.value.name.trim());
+    const result = await Banners.importUrl(
+      projectId.value,
+      urlForm.value.url.trim(),
+      urlForm.value.name.trim(),
+      Number(expiresIn.value),
+    );
     toast("Sucesso", { description: result.message });
     urlOpen.value = false;
     urlForm.value = { url: "", name: "" };
@@ -505,7 +582,7 @@ const createUploadLink = async () => {
   if (!projectId.value) return;
   busyLink.value = true;
   try {
-    uploadLink.value = await Banners.uploadLink(projectId.value);
+    uploadLink.value = await Banners.uploadLink(projectId.value, Number(expiresIn.value));
     linkOpen.value = true;
   } catch (error) {
     toast.error("Erro", { description: errorMessage(error, "Não foi possível criar o link de envio.") });
@@ -523,13 +600,37 @@ const saveRename = async () => {
   if (!projectId.value || !renaming.value || !renameValue.value.trim()) return;
   busyRename.value = true;
   try {
-    const updated = await Banners.rename(projectId.value, renaming.value.id, renameValue.value.trim());
+    const updated = await Banners.update(projectId.value, renaming.value.id, { name: renameValue.value.trim() });
     banners.value = banners.value.map((banner) => (banner.id === updated.id ? updated : banner));
     renaming.value = null;
   } catch (error) {
     toast.error("Erro", { description: errorMessage(error, "Não foi possível renomear.") });
   } finally {
     busyRename.value = false;
+  }
+};
+
+const startExpiration = (banner: Banner) => {
+  changingExpiration.value = banner;
+  expirationValue.value = "0";
+};
+
+const saveExpiration = async () => {
+  if (!projectId.value || !changingExpiration.value) return;
+  busyExpiration.value = true;
+  try {
+    const updated = await Banners.update(projectId.value, changingExpiration.value.id, {
+      expires_in_days: Number(expirationValue.value),
+    });
+    banners.value = banners.value.map((banner) => (banner.id === updated.id ? updated : banner));
+    changingExpiration.value = null;
+    toast("Sucesso", {
+      description: updated.expires_at ? expiresLabel(updated.expires_at) : "O banner não expira mais.",
+    });
+  } catch (error) {
+    toast.error("Erro", { description: errorMessage(error, "Não foi possível alterar a validade.") });
+  } finally {
+    busyExpiration.value = false;
   }
 };
 
@@ -564,6 +665,18 @@ const formatBytes = (bytes: number) => {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / 1024 / 1024).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} MB`;
+};
+
+const expirationLabel = (value: string) => EXPIRATION_OPTIONS.find((option) => option.value === value)?.label ?? "";
+
+const expiresSoon = (iso: string) => new Date(iso).getTime() - Date.now() < 24 * 60 * 60 * 1000;
+
+const expiresLabel = (iso: string) => {
+  const hours = Math.max(0, Math.round((new Date(iso).getTime() - Date.now()) / 3_600_000));
+  if (hours < 1) return "Expira em menos de 1 hora";
+  if (hours < 24) return `Expira em ${hours} ${hours === 1 ? "hora" : "horas"}`;
+  const days = Math.round(hours / 24);
+  return `Expira em ${days} ${days === 1 ? "dia" : "dias"} (${new Date(iso).toLocaleDateString("pt-BR")})`;
 };
 
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
