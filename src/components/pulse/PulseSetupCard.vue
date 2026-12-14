@@ -98,6 +98,18 @@
 
         <div class="flex items-start justify-between gap-3 p-4">
           <div class="min-w-0 flex-1 space-y-1">
+            <p class="text-sm font-medium">6. Apostas e depósitos pelo WebSocket (opcional)</p>
+            <p class="text-xs text-muted-foreground">Mensagens que o site recebe em tempo real viram eventos, como "apostou" e "depositou".</p>
+            <p class="text-sm">
+              <span v-if="socketRules.length" class="font-mono text-xs">{{ socketRules.join(" · ") }}</span>
+              <span v-else class="text-muted-foreground">Não configurado</span>
+            </p>
+          </div>
+          <Button size="sm" variant="outline" class="shrink-0" @click="socketOpen = true">Alterar</Button>
+        </div>
+
+        <div class="flex items-start justify-between gap-3 p-4">
+          <div class="min-w-0 flex-1 space-y-1">
             <p class="text-sm font-medium">Chave</p>
             <p class="font-mono text-xs break-all">{{ tracker.public_key }}</p>
           </div>
@@ -299,6 +311,8 @@
     </DialogContent>
   </Dialog>
 
+  <PulseSocketRulesDialog v-model:open="socketOpen" :config="tracker?.socket_config" :busy="isBusy" @save="saveSocket" />
+
   <AlertDialog v-model:open="rotateOpen">
     <AlertDialogContent>
       <AlertDialogHeader>
@@ -342,7 +356,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import SiteTracking, { type SiteTrackerSettings, type SiteTrackingSettingsPayload } from "@/services/siteTracking";
+import PulseSocketRulesDialog from "@/components/pulse/PulseSocketRulesDialog.vue";
+import SiteTracking, { type SiteSocketConfig, type SiteTrackerSettings, type SiteTrackingSettingsPayload } from "@/services/siteTracking";
 
 const props = defineProps<{ projectId: number; tracker: SiteTrackerSettings | null }>();
 const emit = defineEmits<{ changed: [] }>();
@@ -355,6 +370,15 @@ const identifyForm = ref({ storage: "localStorage", key: "", path: "", jwt: "" }
 const favoriteOpen = ref(false);
 const favoriteForm = ref({ selector: "", active_selector: "", name_selector: "" });
 const rotateOpen = ref(false);
+const socketOpen = ref(false);
+
+const socketRules = computed(() =>
+  (props.tracker?.socket_config?.rules ?? []).filter((rule) => rule.event).map((rule) => `${rule.message} → ${rule.event}`),
+);
+
+const saveSocket = async (config: SiteSocketConfig | null) => {
+  if (await save({ socket_config: config }, config ? "Regras do WebSocket salvas" : "Regras do WebSocket removidas")) socketOpen.value = false;
+};
 
 type ConsentStorage = "cookie" | "localStorage" | "sessionStorage" | "window" | "google";
 type ConsentPreset = { id: string; label: string; storage?: ConsentStorage; key?: string; match?: string };
