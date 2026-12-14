@@ -134,10 +134,12 @@ export interface SiteFavoriteConfig {
 }
 
 export interface SiteIdentifySource {
-  storage: "localStorage" | "sessionStorage" | "cookie" | "window";
+  /** request: token (JWT) que o site manda nas chamadas à própria API; key é o endereço da API. */
+  storage: "localStorage" | "sessionStorage" | "cookie" | "window" | "request";
   key: string;
   path?: string | null;
   jwt?: string | null;
+  prefix?: string | null;
 }
 
 export type SiteSocketWhen = "always" | "change" | "down" | "up";
@@ -151,6 +153,9 @@ export interface SiteSocketRule {
   fields?: string[] | null;
   remember?: boolean;
   needs_context?: boolean;
+  only_if_path?: string | null;
+  only_if_value?: string | null;
+  once_path?: string | null;
 }
 
 export interface SiteSocketConfig {
@@ -202,6 +207,7 @@ export interface SiteTrackerSettings {
   favorite_config: SiteFavoriteConfig | null;
   consent_config: SiteConsentConfig | null;
   socket_config?: SiteSocketConfig | null;
+  datalayer_config?: SiteSocketConfig | null;
   notification_config?: SiteNotificationConfig | null;
   snippet: string;
 }
@@ -217,10 +223,11 @@ export interface SiteConsentConfig {
 export interface SiteTrackingSettingsPayload {
   is_active?: boolean;
   allowed_domains?: string[];
-  identify_source?: { storage: string; key: string; path?: string; jwt?: string } | null;
+  identify_source?: { storage: string; key: string; path?: string; jwt?: string; prefix?: string } | null;
   favorite_config?: SiteFavoriteConfig | null;
   consent_config?: SiteConsentConfig | null;
   socket_config?: SiteSocketConfig | null;
+  datalayer_config?: SiteSocketConfig | null;
   notification_config?: SiteNotificationConfig | null;
 }
 
