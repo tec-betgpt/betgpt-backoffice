@@ -329,6 +329,7 @@ import {
   MailCheck,
   Mail,
   AtSign,
+  Images,
   Radar,
   MessagesSquare,
   Album,
@@ -643,6 +644,14 @@ const navMenu = computed(() => {
           name: "Remetente de e-mail",
           url: { name: "marketing.mail-sender" },
           icon: AtSign,
+          show:
+            canAccess("access-to-marketing") &&
+            activeGroupProject.value?.type === "project",
+        },
+        {
+          name: "Banners",
+          url: { name: "marketing.banners" },
+          icon: Images,
           show:
             canAccess("access-to-marketing") &&
             activeGroupProject.value?.type === "project",
