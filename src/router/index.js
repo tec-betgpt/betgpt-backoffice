@@ -27,6 +27,7 @@ import updates from "@/router/updates.js";
 import emailHealth from "@/router/emailHealth.js";
 import groups from "@/router/groups.js";
 import developer from "@/router/developer.js";
+import gamification from "@/router/gamification.js";
 import { isV2 } from "@/navigation/uiVersion";
 import { buildV2Routes, installV2Navigation, v1FallbackRoutes } from "@/navigation/v2Routes";
 
@@ -106,6 +107,7 @@ const routes = [
   ...emailHealth,
   ...groups,
   ...developer,
+  ...gamification,
 ];
 
 const Empty = { render: () => null };
