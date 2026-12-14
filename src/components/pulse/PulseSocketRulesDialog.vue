@@ -2,15 +2,19 @@
   <Dialog :open="open" @update:open="emit('update:open', $event)">
     <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
       <DialogHeader>
-        <DialogTitle>Mensagens do WebSocket do site</DialogTitle>
-        <DialogDescription>
+        <DialogTitle>{{ isDataLayer ? "Eventos do dataLayer (GTM)" : "Mensagens do WebSocket do site" }}</DialogTitle>
+        <DialogDescription v-if="isDataLayer">
+          O Pulse lê os eventos que o site já manda ao Google Tag Manager (aposta, depósito, cadastro) e registra como
+          eventos. Para achar os nomes: no GTM, veja os acionadores de "Evento personalizado" e as variáveis da camada de dados.
+        </DialogDescription>
+        <DialogDescription v-else>
           O Pulse lê as mensagens que o site já recebe em tempo real (saldo, depósito, jogo aberto) e registra como
           eventos. Para achar os nomes: abra o site logado, F12 › Rede › WS › Mensagens.
         </DialogDescription>
       </DialogHeader>
 
       <div class="space-y-4">
-        <div class="space-y-1.5">
+        <div v-if="!isDataLayer" class="space-y-1.5">
           <Label>Trecho da URL do socket (opcional)</Label>
           <Input v-model="form.url" class="font-mono" placeholder="api.meusite.com/socket.io" maxlength="255" />
           <p class="text-xs text-muted-foreground">Vazio lê todos os sockets do site.</p>
@@ -23,8 +27,8 @@
           </div>
           <div class="grid gap-3 sm:grid-cols-2">
             <div class="space-y-1.5">
-              <Label>Mensagem *</Label>
-              <Input v-model="rule.message" class="font-mono" placeholder="balance-change" maxlength="100" />
+              <Label>{{ isDataLayer ? "Evento do dataLayer *" : "Mensagem *" }}</Label>
+              <Input v-model="rule.message" class="font-mono" :placeholder="isDataLayer ? 'place_bet' : 'balance-change'" maxlength="100" />
             </div>
             <div class="space-y-1.5">
               <Label>Evento no Pulse</Label>
@@ -33,7 +37,7 @@
             </div>
             <div class="space-y-1.5">
               <Label>Campo do valor</Label>
-              <Input v-model="rule.value_path" class="font-mono" placeholder="amount" maxlength="100" />
+              <Input v-model="rule.value_path" class="font-mono" :placeholder="isDataLayer ? 'value' : 'amount'" maxlength="100" />
             </div>
             <div class="space-y-1.5">
               <Label>Dividir por</Label>
@@ -53,6 +57,20 @@
               <Input v-model="rule.fields" class="font-mono" placeholder="game, currency" />
               <p class="text-xs text-muted-foreground">Separe por vírgula. Use ponto para campos dentro de outros.</p>
             </div>
+            <div class="space-y-1.5">
+              <Label>Só quando (opcional)</Label>
+              <div class="flex items-center gap-2">
+                <Input v-model="rule.only_if_path" class="font-mono" placeholder="section" maxlength="100" />
+                <span class="text-sm text-muted-foreground">=</span>
+                <Input v-model="rule.only_if_value" class="font-mono" placeholder="deposit" maxlength="100" />
+              </div>
+              <p class="text-xs text-muted-foreground">Registra só quando o campo tem esse valor.</p>
+            </div>
+            <div class="space-y-1.5">
+              <Label>Uma vez por (opcional)</Label>
+              <Input v-model="rule.once_path" class="font-mono" placeholder="transaction_id" maxlength="100" />
+              <p class="text-xs text-muted-foreground">Campo com o id da transação: a mesma não conta duas vezes.</p>
+            </div>
           </div>
           <div class="flex flex-col gap-2 sm:flex-row sm:gap-6">
             <label class="flex items-center gap-2 text-sm">
@@ -68,7 +86,8 @@
 
         <div class="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" :disabled="form.rules.length >= 20" @click="form.rules.push(blankRule())">Adicionar regra</Button>
-          <Button v-if="!form.rules.length" size="sm" variant="ghost" @click="useCasinoExample">Começar pelo exemplo de cassino</Button>
+          <Button v-if="!form.rules.length && isDataLayer" size="sm" variant="ghost" @click="useGa4Example">Começar pelos eventos padrão do GA4</Button>
+          <Button v-else-if="!form.rules.length" size="sm" variant="ghost" @click="useCasinoExample">Começar pelo exemplo de cassino</Button>
         </div>
 
         <div class="rounded-md bg-muted p-3 text-xs text-muted-foreground">
@@ -102,8 +121,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Spinner } from "@/components/ui/spinner";
 import type { SiteSocketConfig, SiteSocketWhen } from "@/services/siteTracking";
 
-const props = defineProps<{ open: boolean; config: SiteSocketConfig | null | undefined; busy: boolean }>();
+const props = defineProps<{ open: boolean; config: SiteSocketConfig | null | undefined; busy: boolean; source?: "socket" | "datalayer" }>();
 const emit = defineEmits<{ "update:open": [value: boolean]; save: [config: SiteSocketConfig | null] }>();
+
+const isDataLayer = computed(() => props.source === "datalayer");
 
 type RuleForm = {
   message: string;
@@ -114,6 +135,9 @@ type RuleForm = {
   fields: string;
   remember: boolean;
   needs_context: boolean;
+  only_if_path: string;
+  only_if_value: string;
+  once_path: string;
 };
 
 const whenOptions: { value: SiteSocketWhen; label: string }[] = [
@@ -132,6 +156,9 @@ const blankRule = (): RuleForm => ({
   fields: "",
   remember: false,
   needs_context: false,
+  only_if_path: "",
+  only_if_value: "",
+  once_path: "",
 });
 
 const form = ref<{ url: string; rules: RuleForm[] }>({ url: "", rules: [] });
@@ -152,6 +179,9 @@ watch(
         fields: (rule.fields ?? []).join(", "),
         remember: Boolean(rule.remember),
         needs_context: Boolean(rule.needs_context),
+        only_if_path: rule.only_if_path ?? "",
+        only_if_value: rule.only_if_value ?? "",
+        once_path: rule.once_path ?? "",
       })),
     };
   },
@@ -168,6 +198,16 @@ const useCasinoExample = () => {
   ];
 };
 
+// Nomes recomendados pelo Google para GA4; confira os do site no GTM.
+const useGa4Example = () => {
+  form.value.rules = [
+    { ...blankRule(), message: "sign_up", event: "cadastrou", fields: "method" },
+    { ...blankRule(), message: "place_bet", event: "apostou", value_path: "value", fields: "game" },
+    { ...blankRule(), message: "deposit_started", event: "gerou_deposito", value_path: "value", fields: "payment_type" },
+    { ...blankRule(), message: "purchase", event: "depositou", value_path: "value", once_path: "transaction_id" },
+  ];
+};
+
 const valid = computed(() =>
   form.value.rules.every((rule) => {
     if (!rule.message.trim()) return false;
@@ -179,7 +219,7 @@ const valid = computed(() =>
 const payload = (): SiteSocketConfig | null => {
   if (!form.value.rules.length) return null;
   return {
-    url: form.value.url.trim() || null,
+    url: isDataLayer.value ? null : form.value.url.trim() || null,
     rules: form.value.rules.map((rule) => ({
       message: rule.message.trim(),
       event: rule.event.trim() || null,
@@ -189,6 +229,9 @@ const payload = (): SiteSocketConfig | null => {
       fields: rule.fields.split(",").map((field) => field.trim()).filter(Boolean),
       remember: rule.remember,
       needs_context: rule.needs_context,
+      only_if_path: rule.only_if_path.trim() || null,
+      only_if_value: rule.only_if_path.trim() ? rule.only_if_value.trim() : null,
+      once_path: rule.once_path.trim() || null,
     })),
   };
 };
