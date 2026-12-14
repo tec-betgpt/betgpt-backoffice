@@ -458,7 +458,7 @@ const navMenu = computed(() => {
       name: "Home",
       url: { name: "home" },
       icon: Home,
-      show: canAccess("access-to-dashboard"),
+      show: true,
     },
     {
       name: "Elevate Brain",
