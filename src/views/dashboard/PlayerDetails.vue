@@ -205,8 +205,13 @@
                 <div>
                   <p class="text-[10px] text-slate-500 uppercase font-bold">Dispositivo</p>
                   <p class="text-xs md:text-sm font-medium">{{ player.last_device || 'Desconhecido' }}</p>
+                  <p v-if="player.last_device_detail" class="text-xs text-muted-foreground">{{ player.last_device_detail }}</p>
                 </div>
               </div>
+              <p v-if="player.connectivity_source" class="text-xs text-muted-foreground">
+                {{ player.connectivity_source === 'pulse' ? 'Pelo Elevate Pulse' : 'Pelo postback de login' }}
+                · {{ formatDateTime(player.connectivity_at) }}
+              </p>
             </CardContent>
           </Card>
 

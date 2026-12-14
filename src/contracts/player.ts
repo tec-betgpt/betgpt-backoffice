@@ -144,6 +144,9 @@ export interface PlayerDetails {
   total_logins: number
   last_ip: string | null
   last_device: string | null
+  last_device_detail?: string | null
+  connectivity_source?: 'pulse' | 'postback' | null
+  connectivity_at?: string | null
   first_deposit_at: string | null
   first_deposit_value: number | null
   last_deposit_at: string | null
