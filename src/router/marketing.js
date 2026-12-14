@@ -12,6 +12,7 @@ import WhatsappPage from "@/views/dashboard/marketing/WhatsappPage.vue";
 import RcsPage from "@/views/dashboard/marketing/RcsPage.vue";
 import CampaignMailSettings from "@/views/dashboard/CampaignMailSettings.vue";
 import ProjectMailSender from "@/views/dashboard/ProjectMailSender.vue";
+import BannersPage from "@/views/dashboard/marketing/BannersPage.vue";
 import { CAMPAIGN_MAIL_ROLES } from "@/services/campaignMailSettings";
 
 const marketingMeta = {
@@ -95,6 +96,12 @@ export default [
         name: "marketing.mail-sender",
         component: ProjectMailSender,
         meta: { ...marketingMeta, roles: "member|client", title: "Remetente de e-mail" },
+      },
+      {
+        path: "banners",
+        name: "marketing.banners",
+        component: BannersPage,
+        meta: { ...marketingMeta, roles: "member|client", title: "Banners" },
       },
       {
         path: "rastreamento",
