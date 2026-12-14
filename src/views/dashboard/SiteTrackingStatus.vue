@@ -175,6 +175,12 @@
 
       <PulseLiveCard v-if="state.tracker && projectId" :project-id="projectId" />
 
+      <PulseNotificationsCard
+        v-if="state.tracker && projectId"
+        :project-id="projectId"
+        :enabled="Boolean(state.tracker.notification_config?.enabled)"
+      />
+
       <PulseRulesCard v-if="state.tracker && projectId" :project-id="projectId" />
 
       <PulseSetupCard v-if="projectId" :project-id="projectId" :tracker="state.tracker" @changed="refresh" />
@@ -202,6 +208,7 @@ import { useScreenContext } from "@/composables/useScreenContext";
 import SiteTracking, { type PulseList, type PulsePeriod, type SiteTrackingSessionDay, type SiteTrackingState } from "@/services/siteTracking";
 import PulseRulesCard from "@/components/pulse/PulseRulesCard.vue";
 import PulseLiveCard from "@/components/pulse/PulseLiveCard.vue";
+import PulseNotificationsCard from "@/components/pulse/PulseNotificationsCard.vue";
 import PulsePlayersSheet from "@/components/pulse/PulsePlayersSheet.vue";
 import PulseSetupCard from "@/components/pulse/PulseSetupCard.vue";
 import CustomDatePicker from "@/components/custom/CustomDatePicker.vue";
