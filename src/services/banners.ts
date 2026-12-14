@@ -11,6 +11,7 @@ export interface Banner {
   source: "backoffice" | "mcp" | "link";
   created_by: string | null;
   created_at: string;
+  expires_at: string | null;
   html: string;
   markdown: string;
 }
@@ -19,7 +20,7 @@ export interface BannerPage {
   items: Banner[];
   meta: { current_page: number; last_page: number; total: number };
   usage: { count: number; bytes: number };
-  limits: { max_mb: number; max_files: number; types: string[] };
+  limits: { max_mb: number; max_files: number; types: string[]; expiration_days: number[] };
 }
 
 export interface BannerUploadResult {
@@ -43,10 +44,12 @@ export default {
   async upload(
     projectId: number,
     files: File[],
+    expiresInDays: number,
     onProgress?: (percent: number) => void,
   ): Promise<BannerUploadResult> {
     const form = new FormData();
     files.forEach((file) => form.append("files[]", file));
+    form.append("expires_in_days", String(expiresInDays));
     const { data } = await api.post(`/projects/${projectId}/banners`, form, {
       headers: { "Content-Type": "multipart/form-data" },
       onUploadProgress: (event) => {
@@ -56,13 +59,17 @@ export default {
     return { message: data.message, ...data.data };
   },
 
-  async importUrl(projectId: number, url: string, name?: string): Promise<BannerUploadResult> {
-    const { data } = await api.post(`/projects/${projectId}/banners`, { url, name: name || null });
+  async importUrl(projectId: number, url: string, name: string, expiresInDays: number): Promise<BannerUploadResult> {
+    const { data } = await api.post(`/projects/${projectId}/banners`, {
+      url,
+      name: name || null,
+      expires_in_days: expiresInDays,
+    });
     return { message: data.message, ...data.data };
   },
 
-  async rename(projectId: number, id: number, name: string): Promise<Banner> {
-    const { data } = await api.patch(`/projects/${projectId}/banners/${id}`, { name });
+  async update(projectId: number, id: number, payload: { name?: string; expires_in_days?: number }): Promise<Banner> {
+    const { data } = await api.patch(`/projects/${projectId}/banners/${id}`, payload);
     return data.data;
   },
 
@@ -70,8 +77,8 @@ export default {
     await api.delete(`/projects/${projectId}/banners/${id}`);
   },
 
-  async uploadLink(projectId: number): Promise<BannerUploadLink> {
-    const { data } = await api.post(`/projects/${projectId}/banners/upload-links`);
+  async uploadLink(projectId: number, expiresInDays: number): Promise<BannerUploadLink> {
+    const { data } = await api.post(`/projects/${projectId}/banners/upload-links`, { expires_in_days: expiresInDays });
     return data.data;
   },
 };
