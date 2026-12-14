@@ -17,6 +17,7 @@ vi.mock("vue-sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: 
 
 import { games } from "@/services/gamification/games";
 import GameConfigDialog from "./GameConfigDialog.vue";
+import JsonIoButtons from "@/components/gamification/shared/JsonIoButtons.vue";
 
 const game = {
   code: "baudasorte" as const,
@@ -89,5 +90,31 @@ describe("GameConfigDialog", () => {
 
     expect(games.updateConfig).toHaveBeenCalledWith("baudasorte", "project_207", validConfig);
     expect(wrapper.emitted("saved")?.[0]?.[0]).toMatchObject({ type: "prizes" });
+  });
+});
+
+describe("GameConfigDialog — importar JSON", () => {
+  beforeEach(() => {
+    vi.mocked(games.updateConfig).mockReset();
+    vi.mocked(games.updateConfig).mockResolvedValue();
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("recusa arquivo com configuração inválida", async () => {
+    const wrapper = mountDialog();
+    await flushPromises();
+
+    const file = new File(
+      [JSON.stringify({ ...validConfig, prizes: [] })],
+      "config.json",
+      { type: "application/json" },
+    );
+
+    wrapper.findComponent(JsonIoButtons).vm.$emit("import", file);
+    await vi.waitFor(() => expect(bodyText()).toContain("Configuração inválida"));
+    expect(games.updateConfig).not.toHaveBeenCalled();
   });
 });

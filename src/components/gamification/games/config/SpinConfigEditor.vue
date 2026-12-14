@@ -60,7 +60,7 @@ function removeSymbol(index: number) {
 }
 
 const prizes = computed({
-  get: () => form.value as PrizeConfig,
+  get: () => form.value as unknown as PrizeConfig,
   set: (value: PrizeConfig) => {
     form.value = { ...value, type: "spin", logoUrl: form.value.logoUrl, allpictures: form.value.allpictures, logomultiplier: form.value.logomultiplier };
   },

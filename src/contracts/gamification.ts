@@ -202,7 +202,7 @@ export type PrizeConfig = {
   freespinMode: boolean;
 };
 
-export type SpinConfig = PrizeConfig & {
+export type SpinConfig = Omit<PrizeConfig, "type"> & {
   type: "spin";
   logoUrl: string;
   allpictures: string[];

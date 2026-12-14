@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import JsonIoButtons from "@/components/gamification/shared/JsonIoButtons.vue";
 import PrizesConfigEditor from "./config/PrizesConfigEditor.vue";
 import SpinConfigEditor from "./config/SpinConfigEditor.vue";
 import WheelConfigEditor from "./config/WheelConfigEditor.vue";
@@ -111,6 +112,44 @@ watch(
   { immediate: true },
 );
 
+function readFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ""));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(file);
+  });
+}
+
+async function importConfig(file: File) {
+  try {
+    const parsed = JSON.parse(await readFile(file)) as AnyGameConfig;
+    const validation = validateGameConfig(props.game.code, parsed);
+    if (validation.length) {
+      errors.value = validation.map((error) => `Configuração inválida: ${error}`);
+      toast.error("JSON inválido");
+      return;
+    }
+    errors.value = [];
+    form.value = parsed;
+    toast.success("Configuração importada");
+  } catch {
+    errors.value = ["Não foi possível ler o arquivo JSON."];
+    toast.error("JSON inválido");
+  }
+}
+
+function exportConfig() {
+  if (!form.value) return;
+  const blob = new Blob([JSON.stringify(form.value, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${props.game.code}-config.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 async function save() {
   if (!form.value) return;
 
@@ -134,7 +173,14 @@ const prizeModel = computed({
   get: () => (form.value ?? defaults()) as PrizeConfig,
   set: (value: PrizeConfig) => {
     if (props.game.code === "spin") {
-      form.value = { ...value, type: "spin", ...(form.value as SpinConfig) } as SpinConfig;
+      const current = form.value as SpinConfig | null;
+      form.value = {
+        ...value,
+        type: "spin",
+        logoUrl: current?.logoUrl ?? "",
+        allpictures: current?.allpictures ?? [],
+        logomultiplier: current?.logomultiplier ?? 3,
+      };
     } else {
       form.value = value;
     }
@@ -184,6 +230,11 @@ const wheelModel = computed({
         />
         <SpinConfigEditor v-else-if="game.code === 'spin'" v-model="spinModel" />
         <WheelConfigEditor v-else v-model="wheelModel" />
+      </div>
+
+      <div v-if="form" class="flex items-center justify-between border-t border-border pt-3">
+        <JsonIoButtons :disabled="saving" @import="importConfig" @export="exportConfig" />
+        <span class="text-xs text-muted-foreground">Formato JSON da configuração de {{ game.name }}</span>
       </div>
 
       <DialogFooter>
