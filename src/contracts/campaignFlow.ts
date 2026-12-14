@@ -23,6 +23,7 @@ export type FlowNodeType =
   | "send_sms"
   | "send_email"
   | "send_popup"
+  | "send_notification"
   | "mark_converted";
 
 export type FlowNodePosition = {
@@ -150,6 +151,7 @@ export const FLOW_NODE_TYPE_LABELS: Record<string, string> = {
   send_sms: "Enviar SMS",
   send_email: "Enviar e-mail",
   send_popup: "Mostrar pop-up no site",
+  send_notification: "Notificar no sino do site",
   mark_converted: "Marcar como convertido",
 };
 
@@ -166,6 +168,7 @@ export const FLOW_NODE_TYPE_CATEGORY: Record<string, FlowNodeCategory> = {
   send_sms: "action",
   send_email: "action",
   send_popup: "action",
+  send_notification: "action",
   mark_converted: "action",
 };
 
@@ -178,6 +181,8 @@ export type FlowNodeStats = {
   failed: number;
   yes: number;
   no: number;
+  /** Só nos nós de sino: jogadores que leram a notificação. */
+  read?: number;
 };
 
 export type FlowEnrollmentSummary = {

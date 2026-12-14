@@ -35,6 +35,7 @@
             <Badge variant="outline">SMS: {{ actionCounts.send_sms }}</Badge>
             <Badge variant="outline">E-mail: {{ actionCounts.send_email }}</Badge>
             <Badge v-if="actionCounts.send_popup" variant="outline">Pop-up: {{ actionCounts.send_popup }}</Badge>
+            <Badge v-if="actionCounts.send_notification" variant="outline">Sino: {{ actionCounts.send_notification }}</Badge>
             <Badge variant="outline">Conversão: {{ actionCounts.mark_converted }}</Badge>
           </div>
         </div>
@@ -85,11 +86,12 @@ const conditionCount = computed(
 );
 
 const actionCounts = computed(() => {
-  const counts = { send_sms: 0, send_email: 0, send_popup: 0, mark_converted: 0 };
+  const counts = { send_sms: 0, send_email: 0, send_popup: 0, send_notification: 0, mark_converted: 0 };
   for (const node of props.definition?.nodes || []) {
     if (node.type === "send_sms") counts.send_sms += 1;
     if (node.type === "send_email") counts.send_email += 1;
     if (node.type === "send_popup") counts.send_popup += 1;
+    if (node.type === "send_notification") counts.send_notification += 1;
     if (node.type === "mark_converted") counts.mark_converted += 1;
   }
   return counts;
