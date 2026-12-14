@@ -110,6 +110,22 @@
 
         <div class="flex items-start justify-between gap-3 p-4">
           <div class="min-w-0 flex-1 space-y-1">
+            <p class="text-sm font-medium">7. Sino de notificações (opcional)</p>
+            <p class="text-xs text-muted-foreground">Um sino no site com as notificações do jogador logado, enviadas por aqui.</p>
+            <p class="text-sm">
+              <span v-if="tracker.notification_config?.enabled">
+                Ligado ·
+                <span v-if="tracker.notification_config.selector" class="font-mono text-xs">{{ tracker.notification_config.selector }}</span>
+                <span v-else>flutuando no canto da tela</span>
+              </span>
+              <span v-else class="text-muted-foreground">Desligado</span>
+            </p>
+          </div>
+          <Button size="sm" variant="outline" class="shrink-0" @click="openNotices">Alterar</Button>
+        </div>
+
+        <div class="flex items-start justify-between gap-3 p-4">
+          <div class="min-w-0 flex-1 space-y-1">
             <p class="text-sm font-medium">Chave</p>
             <p class="font-mono text-xs break-all">{{ tracker.public_key }}</p>
           </div>
@@ -313,6 +329,43 @@
 
   <PulseSocketRulesDialog v-model:open="socketOpen" :config="tracker?.socket_config" :busy="isBusy" @save="saveSocket" />
 
+  <Dialog v-model:open="noticesOpen">
+    <DialogContent class="sm:max-w-lg">
+      <DialogHeader>
+        <DialogTitle>Sino de notificações</DialogTitle>
+        <DialogDescription>Aparece só para o jogador logado. As notificações são enviadas no card "Notificações do sino".</DialogDescription>
+      </DialogHeader>
+      <div class="space-y-4">
+        <label class="flex items-center gap-3 text-sm">
+          <Switch v-model:checked="noticesForm.enabled" />
+          Mostrar o sino no site
+        </label>
+        <div class="space-y-1.5">
+          <Label>Onde encaixar (opcional)</Label>
+          <Input v-model="noticesForm.selector" class="font-mono" placeholder="header .user-actions" maxlength="200" :disabled="!noticesForm.enabled" />
+          <p class="text-xs text-muted-foreground">
+            Seletor CSS do elemento do topo do site onde o sino entra. Vazio, ou se não achar o elemento, o sino fica flutuando
+            no canto de baixo, à esquerda.
+          </p>
+        </div>
+        <div class="space-y-1.5">
+          <Label>Cor</Label>
+          <div class="flex items-center gap-2">
+            <input v-model="noticesForm.color" type="color" class="h-9 w-12 cursor-pointer rounded border" :disabled="!noticesForm.enabled" />
+            <Input v-model="noticesForm.color" class="w-32 font-mono" maxlength="7" :disabled="!noticesForm.enabled" />
+          </div>
+        </div>
+      </div>
+      <DialogFooter>
+        <Button variant="outline" @click="noticesOpen = false">Cancelar</Button>
+        <Button :disabled="isBusy || (noticesForm.enabled && !/^#[0-9a-fA-F]{6}$/.test(noticesForm.color))" @click="saveNotices">
+          <Spinner v-if="isBusy" class="mr-2 size-4" />
+          Salvar
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+
   <AlertDialog v-model:open="rotateOpen">
     <AlertDialogContent>
       <AlertDialogHeader>
@@ -371,6 +424,20 @@ const favoriteOpen = ref(false);
 const favoriteForm = ref({ selector: "", active_selector: "", name_selector: "" });
 const rotateOpen = ref(false);
 const socketOpen = ref(false);
+const noticesOpen = ref(false);
+const noticesForm = ref({ enabled: false, selector: "", color: "#16a34a" });
+
+const openNotices = () => {
+  const config = props.tracker?.notification_config;
+  noticesForm.value = { enabled: Boolean(config?.enabled), selector: config?.selector ?? "", color: config?.color ?? "#16a34a" };
+  noticesOpen.value = true;
+};
+
+const saveNotices = async () => {
+  const form = noticesForm.value;
+  const payload = form.enabled ? { enabled: true, selector: form.selector.trim() || null, color: form.color } : { enabled: false };
+  if (await save({ notification_config: payload }, form.enabled ? "Sino ligado" : "Sino desligado")) noticesOpen.value = false;
+};
 
 const socketRules = computed(() =>
   (props.tracker?.socket_config?.rules ?? []).filter((rule) => rule.event).map((rule) => `${rule.message} → ${rule.event}`),
