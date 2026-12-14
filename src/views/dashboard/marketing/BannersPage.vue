@@ -142,7 +142,7 @@
                     <Pencil class="size-4" />
                     Renomear
                   </DropdownMenuItem>
-                  <DropdownMenuItem class="text-destructive focus:text-destructive" @click="toDelete = banner">
+                  <DropdownMenuItem class="text-destructive focus:text-destructive" @click="askDelete(banner)">
                     <Trash2 class="size-4" />
                     Excluir
                   </DropdownMenuItem>
@@ -203,7 +203,7 @@
         <div v-if="uploadLink" class="grid gap-4 min-w-0">
           <div class="grid gap-2 min-w-0">
             <Label>Link</Label>
-            <div class="flex gap-2">
+            <div class="flex min-w-0 gap-2">
               <Input :model-value="uploadLink.url" readonly class="font-mono text-xs" />
               <Button variant="outline" size="icon" aria-label="Copiar link" @click="copy(uploadLink.url, 'Link copiado')">
                 <Copy class="size-4" />
@@ -212,8 +212,8 @@
           </div>
           <div class="grid gap-2 min-w-0">
             <Label>Exemplo com curl</Label>
-            <div class="flex gap-2">
-              <pre class="flex-1 overflow-x-auto rounded-md bg-muted p-3 text-xs">{{ curlExample }}</pre>
+            <div class="flex min-w-0 gap-2">
+              <pre class="min-w-0 flex-1 overflow-x-auto rounded-md bg-muted p-3 text-xs">{{ curlExample }}</pre>
               <Button variant="outline" size="icon" aria-label="Copiar comando" @click="copy(curlExample, 'Comando copiado')">
                 <Copy class="size-4" />
               </Button>
@@ -247,7 +247,7 @@
       </DialogContent>
     </Dialog>
 
-    <AlertDialog :open="toDelete !== null" @update:open="(open) => !open && (toDelete = null)">
+    <AlertDialog v-model:open="deleteOpen">
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Excluir "{{ toDelete?.name }}"?</AlertDialogTitle>
@@ -352,6 +352,7 @@ const renaming = ref<Banner | null>(null);
 const renameValue = ref("");
 const busyRename = ref(false);
 const toDelete = ref<Banner | null>(null);
+const deleteOpen = ref(false);
 
 const projectId = computed(() => (workspace.isGroupWorkspace ? null : workspace.numericProjectId));
 const projectName = computed(() => workspace.activeGroupProject?.name ?? "este projeto");
@@ -509,10 +510,14 @@ const saveRename = async () => {
   }
 };
 
+const askDelete = (banner: Banner) => {
+  toDelete.value = banner;
+  deleteOpen.value = true;
+};
+
 const confirmDelete = async () => {
   const banner = toDelete.value;
   if (!projectId.value || !banner) return;
-  toDelete.value = null;
   try {
     await Banners.remove(projectId.value, banner.id);
     toast("Sucesso", { description: "Banner excluído." });
