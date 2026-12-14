@@ -135,6 +135,8 @@ export function createDefaultNodeConfig(nodeType: string): Record<string, unknow
       return { subject: "", message: "", link_id: null };
     case "send_popup":
       return { asset_id: null, expires_hours: 24 };
+    case "send_notification":
+      return { title: "", body: "", link_url: "", link_label: "", image_url: "", expires_hours: 72 };
     default:
       return {};
   }

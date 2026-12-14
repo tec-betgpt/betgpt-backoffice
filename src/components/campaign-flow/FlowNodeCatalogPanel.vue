@@ -48,6 +48,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import {
+  Bell,
   CheckCircle2,
   Clock,
   DollarSign,
@@ -99,6 +100,7 @@ const NODE_ICONS: Record<string, typeof Zap> = {
   send_sms: MessageSquare,
   send_email: Mail,
   send_popup: AppWindow,
+  send_notification: Bell,
   mark_converted: CheckCircle2,
 };
 

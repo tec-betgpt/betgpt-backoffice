@@ -13,6 +13,9 @@
       <span v-if="nodeStats.waiting > 0" class="font-normal text-muted-foreground">
         · {{ formatCount(nodeStats.waiting) }} aguardando
       </span>
+      <span v-if="nodeStats.read !== undefined" class="font-normal text-muted-foreground">
+        · {{ formatCount(nodeStats.read) }} leram
+      </span>
     </div>
 
     <div class="flex items-start gap-2.5 px-3 py-2.5">
@@ -66,6 +69,7 @@ const statsTooltip = computed(() => {
   if (item.yes || item.no) parts.push(`SIM: ${item.yes}`, `NÃO: ${item.no}`);
   if (item.skipped) parts.push(`Pulados: ${item.skipped}`);
   if (item.failed) parts.push(`Falhas: ${item.failed}`);
+  if (item.read !== undefined) parts.push(`Leram: ${item.read}`);
 
   return parts.join(" · ");
 });
