@@ -154,3 +154,86 @@ export function normalizeLevel(raw: Partial<GamificationLevel>): GamificationLev
     xpMultiplier: raw.xpMultiplier ?? 1,
   };
 }
+
+export type GameCode = "baudasorte" | "spin" | "raspadinha" | "wheel" | "copinho" | "multi21";
+
+export type GameType = "prizes" | "spin" | "wheel";
+
+export type GameDefinition = {
+  code: GameCode;
+  name: string;
+  description: string;
+  icon: string;
+  type: GameType;
+};
+
+export type GamePrize = {
+  name: string;
+  value: number;
+  probability: number;
+  cupom?: string;
+  picture?: string;
+  color?: string;
+  image?: string | null;
+  showName?: boolean;
+  imagePosition?: { x: number; y: number };
+  imageScale?: { width: number; height: number };
+  imageRotation?: number;
+  textPosition?: "inicio" | "meio" | "fim";
+  bonusConfig?: { wageringMultiplier: number };
+  freespinConfig?: {
+    game: string;
+    gameName: string;
+    gameUrl: string;
+    quantity: number;
+    betLevel: number;
+    rtp: string;
+    expirationDays: number;
+  };
+};
+
+export type PrizeConfig = {
+  type: "prizes";
+  prizes: GamePrize[];
+  flowOnlyMode: boolean;
+  autoCouponMode: boolean;
+  autoBonusMode: boolean;
+  autoRealBalanceMode: boolean;
+  freespinMode: boolean;
+};
+
+export type SpinConfig = PrizeConfig & {
+  type: "spin";
+  logoUrl: string;
+  allpictures: string[];
+  logomultiplier: number;
+};
+
+export type WheelConfig = {
+  type: "wheel";
+  main: WheelSettings;
+  additional: WheelSettings[];
+};
+
+export type WheelSettings = {
+  prizes: GamePrize[];
+  frameType?: "full" | "segments";
+  frameImage?: string;
+  arrowPosition?: number;
+  segmentRotation?: number;
+  buttonColor?: string;
+  arrowColor?: string;
+  showSegmentOverlay?: boolean;
+  showPageBackground?: boolean;
+  hideTitle?: boolean;
+  backgroundDesktop?: string;
+  backgroundMobile?: string;
+};
+
+export type AnyGameConfig = PrizeConfig | SpinConfig | WheelConfig;
+
+export type GamesResponse = {
+  games: GameDefinition[];
+  enabled: GameCode[];
+  configs: Partial<Record<GameCode, AnyGameConfig>>;
+};
