@@ -36,6 +36,7 @@ export type Mission = LevelScope & {
   progressType: "count" | "sum";
   minValue: number;
   objectives: MissionObjective[];
+  gameFilters?: GameRef[];
   requiresOptIn: boolean;
   ctaLabel: string | null;
   rewardXp: number;

@@ -89,6 +89,81 @@ describe("Settings page", () => {
     expect(bodyText()).toContain("Bronze");
   });
 
+  it("preserva os limites existentes ao editar as regras", async () => {
+    const base = {
+      config: {
+        enabled: true,
+        widgetLanguage: "pt-br",
+        widgetCurrency: "BRL",
+        widgetTabs: { missions: true, games: true, achievements: true, rewards: true, store: true, raffles: true, clans: true, tournaments: true, ranking: true },
+        widgetTabOrder: ["missions", "games", "achievements", "rewards", "store", "raffles", "clans", "tournaments", "ranking"],
+        widgetTheme: { colors: { primary: "#f5c842", secondary: "#b8860b", accent: "#fde68a", success: "#84cc16", warning: "#f59e0b", danger: "#ef4444", background: "#0a0a0a", surface: "#141414", card: "#1f1c12", border: "rgba(245,200,66,0.15)", text: "#faf9f5", textSecondary: "#d4c9a0", muted: "#8a8266" } },
+        widgetWhitelistLeadIds: [],
+        clanSettings: { maxClans: 20, cooldownDays: 7, revokeOnLeave: true, ratingWindowDays: 30, penaltyPointsOnSkip: 5 },
+        scoring: {
+          scoringBase: "1", xpPerDeposit: "10", xpPerWager: "1", xpPerRealWon: "2", xpPerLogin: "25",
+          pointsPerDeposit: "1", pointsPerWager: "1", pointsPerRealWon: "1", pointsPerLogin: "25",
+          xpPerMission: "50", streakBonusMultiplier: "1.50",
+        },
+        dailyPointCaps: { games: { mines: 1000 }, providers: {} },
+      },
+      levels: [],
+      provider: "itech",
+      supports: { freespin: true, bonus: true, realBalance: true, coupon: true },
+      hasApiConfigured: true,
+    };
+
+    vi.mocked(settings.show).mockResolvedValue(base as never);
+    vi.mocked(settings.saveScoring).mockReset().mockResolvedValue();
+
+    mount(Settings, { attachTo: document.body, global: { stubs: { RouterLink: true } } });
+    await flushPromises();
+
+    (document.body.querySelector('[data-test="edit-scoring"]') as HTMLElement).click();
+    await vi.waitFor(() => {
+      expect(document.body.querySelector('[data-test="save-scoring"]')).toBeTruthy();
+    });
+    (document.body.querySelector('[data-test="save-scoring"]') as HTMLElement).click();
+    await flushPromises();
+
+    expect(vi.mocked(settings.saveScoring).mock.calls[0][1].dailyPointCaps).toEqual({
+      games: { mines: 1000 },
+      providers: {},
+    });
+  });
+
+  it("mantém abas ausentes na ordem ao reordenar", async () => {
+    const base = {
+      config: {
+        enabled: true,
+        widgetLanguage: "pt-br",
+        widgetCurrency: "BRL",
+        widgetTabs: { missions: true, games: true, achievements: true, rewards: true, store: true, raffles: true, clans: true, tournaments: true, ranking: true },
+        widgetTabOrder: ["missions"],
+        widgetTheme: { colors: { primary: "#f5c842", secondary: "#b8860b", accent: "#fde68a", success: "#84cc16", warning: "#f59e0b", danger: "#ef4444", background: "#0a0a0a", surface: "#141414", card: "#1f1c12", border: "rgba(245,200,66,0.15)", text: "#faf9f5", textSecondary: "#d4c9a0", muted: "#8a8266" } },
+        widgetWhitelistLeadIds: [],
+        clanSettings: { maxClans: 20, cooldownDays: 7, revokeOnLeave: true, ratingWindowDays: 30, penaltyPointsOnSkip: 5 },
+        scoring: {
+          scoringBase: "1", xpPerDeposit: "10", xpPerWager: "1", xpPerRealWon: "2", xpPerLogin: "25",
+          pointsPerDeposit: "1", pointsPerWager: "1", pointsPerRealWon: "1", pointsPerLogin: "25",
+          xpPerMission: "50", streakBonusMultiplier: "1.50",
+        },
+      },
+      levels: [],
+      provider: "itech",
+      supports: { freespin: true, bonus: true, realBalance: true, coupon: true },
+      hasApiConfigured: true,
+    };
+
+    vi.mocked(settings.show).mockResolvedValue(base as never);
+
+    mount(Settings, { attachTo: document.body, global: { stubs: { RouterLink: true } } });
+    await flushPromises();
+
+    expect(bodyText()).toContain("Ranking");
+    expect(bodyText()).toContain("Loja");
+  });
+
   it("mostra tema atual do widget", async () => {
     mount(Settings, { attachTo: document.body, global: { stubs: { RouterLink: true } } });
     await flushPromises();

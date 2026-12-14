@@ -43,6 +43,18 @@ const importing = ref(false);
 
 const hasWorkspace = computed(() => Boolean(filterId.value));
 
+const removeDescription = computed(() => {
+  const target = removeTarget.value;
+  if (!target) return "O progresso dos leads nesta missão será perdido.";
+  const dependents = state.value.missions.filter((mission) =>
+    (mission.requiredMissionIds ?? []).includes(target.id),
+  );
+  if (!dependents.length) return "O progresso dos leads nesta missão será perdido.";
+  return `O progresso dos leads nesta missão será perdido. As missões ${dependents
+    .map((mission) => mission.name)
+    .join(", ")} dependem dela.`;
+});
+
 async function load() {
   if (!filterId.value) {
     loading.value = false;
@@ -73,7 +85,9 @@ function openEdit(mission: Mission) {
 async function toggleFeatured(mission: Mission) {
   if (!filterId.value) return;
   try {
-    await missionsService.setActive(mission.id, filterId.value as string, !mission.active);
+    await missionsService.update(filterId.value as string, mission.id, {
+      featured: !mission.featured,
+    });
     await load();
   } catch {
     toast.error("Não foi possível atualizar a missão.");
@@ -148,7 +162,12 @@ function toggleHideClaimed() {
 }
 
 onMounted(load);
-watch(filterId, load);
+watch(filterId, () => {
+  formOpen.value = false;
+  leadsOpen.value = false;
+  removeTarget.value = null;
+  void load();
+});
 </script>
 
 <template>
@@ -250,7 +269,7 @@ watch(filterId, load);
     <ConfirmAction
       :open="Boolean(removeTarget)"
       title="Excluir missão"
-      description="O progresso dos leads nesta missão será perdido."
+      :description="removeDescription"
       confirm-label="Excluir"
       variant="destructive"
       :busy="removing"

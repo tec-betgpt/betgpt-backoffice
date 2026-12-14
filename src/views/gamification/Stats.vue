@@ -113,7 +113,7 @@ watch(filterId, load);
         <StatCard label="Leads Engajados" :value="compactNumber(general.totalLeads)" :hint="`${compactNumber(general.activeLeads)} ativos no período`" />
         <StatCard label="XP Total Distribuído" :value="compactNumber(general.totalXp)" :hint="`Média de ${compactNumber(general.avgXp)} por lead`" />
         <StatCard label="Pontos Distribuídos" :value="compactNumber(general.totalPointsEarned)" :hint="`Gasto: ${points(general.totalPointsSpent)}`" />
-        <StatCard label="Nível Médio" :value="general.avgLevel.replace('.', ',')" :hint="`Maior streak: ${general.maxStreak} dias`" />
+        <StatCard label="Nível Médio" :value="String(general.avgLevel).replace('.', ',')" :hint="`Maior streak: ${general.maxStreak} dias`" />
         <StatCard label="Jogos Jogados" :value="compactNumber(general.totalGamesPlayed)" :hint="`${percent(general.winRate)} taxa de vitória`" />
         <StatCard label="Missões Completadas" :value="compactNumber(general.totalMissionsCompleted)" :hint="`${percent(data!.missions.completionRate)} concluídas · ${percent(data!.missions.claimRate)} resgatadas`" />
         <StatCard label="Conquistas Desbloqueadas" :value="compactNumber(general.totalBadgesEarned)" />
@@ -138,6 +138,13 @@ watch(filterId, load);
           <h3 class="mb-3 text-sm font-semibold">Top 10 Jogadores</h3>
           <ol class="space-y-2">
             <li v-for="player in data!.topPlayers" :key="player.leadId" class="flex items-center gap-2 text-xs">
+              <a
+                :href="`/players/${player.leadId}`"
+                target="_blank"
+                rel="noopener"
+                class="contents"
+                :title="`Abrir perfil de ${player.name}`"
+              >
               <span class="w-5 text-muted-foreground">{{ player.position }}º</span>
               <div class="min-w-0 flex-1">
                 <p class="truncate font-medium">{{ player.name }}</p>
@@ -147,6 +154,7 @@ watch(filterId, load);
                 <p>{{ compactNumber(player.xp) }} XP</p>
                 <p class="text-[11px] text-muted-foreground">{{ compactNumber(player.points) }} pts</p>
               </div>
+              </a>
             </li>
           </ol>
         </section>

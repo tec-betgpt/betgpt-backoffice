@@ -130,12 +130,22 @@ function changePage(delta: number) {
   void load();
 }
 
-function openDetail(order: ShopOrder) {
+async function openDetail(order: ShopOrder) {
   detail.value = order;
   detailNotes.value = order.adminNotes ?? "";
   trackingCode.value = order.trackingCode ?? "";
   trackingUrl.value = order.trackingUrl ?? "";
   detailOpen.value = true;
+
+  try {
+    const full = await ordersService.show(order.id);
+    detail.value = full;
+    detailNotes.value = full.adminNotes ?? "";
+    trackingCode.value = full.trackingCode ?? "";
+    trackingUrl.value = full.trackingUrl ?? "";
+  } catch {
+    // mantém a linha da listagem como fallback
+  }
 }
 
 function askAction(order: ShopOrder, action: OrderAction) {
@@ -192,7 +202,13 @@ function onWorkspaceOpen() {
 }
 
 onMounted(load);
-watch(filterId, load);
+watch(filterId, () => {
+  detailOpen.value = false;
+  confirmOpen.value = false;
+  detail.value = null;
+  confirmTarget.value = null;
+  void load();
+});
 </script>
 
 <template>
@@ -266,7 +282,7 @@ watch(filterId, load);
               <td class="px-3 py-2 text-xs text-muted-foreground">{{ formatDate(order.createdAt) }}</td>
               <td class="px-3 py-2">
                 <div class="flex items-center justify-end gap-1">
-                  <Button variant="ghost" size="icon" class="h-7 w-7" @click="openDetail(order)">
+                  <Button variant="ghost" size="icon" class="h-7 w-7" data-test="view-order" @click="openDetail(order)">
                     <Eye class="h-4 w-4" />
                   </Button>
                   <Button
@@ -275,6 +291,7 @@ watch(filterId, load);
                     size="icon"
                     class="h-7 w-7 text-emerald-400"
                     data-test="approve-order"
+                    :disabled="!canManage"
                     @click="askAction(order, 'approve')"
                   >
                     <Check class="h-4 w-4" />
@@ -284,6 +301,7 @@ watch(filterId, load);
                     variant="ghost"
                     size="icon"
                     class="h-7 w-7"
+                    :disabled="!canManage"
                     @click="askAction(order, 'retry')"
                   >
                     <RefreshCw class="h-4 w-4" />
@@ -293,6 +311,7 @@ watch(filterId, load);
                     variant="ghost"
                     size="icon"
                     class="h-7 w-7"
+                    :disabled="!canManage"
                     @click="askAction(order, 'refund')"
                   >
                     <RotateCcw class="h-4 w-4" />
@@ -302,6 +321,7 @@ watch(filterId, load);
                     variant="ghost"
                     size="icon"
                     class="h-7 w-7 text-destructive"
+                    :disabled="!canManage"
                     @click="askAction(order, 'cancel')"
                   >
                     <X class="h-4 w-4" />

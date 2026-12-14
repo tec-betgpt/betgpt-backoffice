@@ -22,6 +22,7 @@ vi.mock("@/services/gamification/missions", async (importOriginal) => {
       index: vi.fn(),
       duplicate: vi.fn(),
       setActive: vi.fn(),
+      update: vi.fn(),
       destroy: vi.fn(),
       exportJson: vi.fn(),
       importJson: vi.fn(),
@@ -87,6 +88,7 @@ describe("Missions page", () => {
     vi.mocked(missions.index).mockReset().mockResolvedValue(payload as never);
     vi.mocked(missions.duplicate).mockReset().mockResolvedValue();
     vi.mocked(missions.setActive).mockReset().mockResolvedValue();
+    vi.mocked(missions.update).mockReset().mockResolvedValue({} as never);
     vi.mocked(missions.destroy).mockReset().mockResolvedValue();
   });
 
@@ -112,6 +114,17 @@ describe("Missions page", () => {
     await flushPromises();
 
     expect(missions.index).toHaveBeenLastCalledWith("project_207", true);
+  });
+
+  it("alterna o destaque sem desativar a missão", async () => {
+    mount(Missions, { attachTo: document.body });
+    await flushPromises();
+
+    (document.body.querySelector('[data-test="toggle-mission"]') as HTMLElement).click();
+    await flushPromises();
+
+    expect(missions.update).toHaveBeenCalledWith("project_207", 12, { featured: true });
+    expect(missions.setActive).not.toHaveBeenCalled();
   });
 
   it("duplica uma missão", async () => {

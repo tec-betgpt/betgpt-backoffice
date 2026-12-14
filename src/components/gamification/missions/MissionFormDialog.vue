@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { fromLocalInput, toLocalInput } from "@/lib/localDateTime";
 import { toast } from "vue-sonner";
 import { AlertTriangle, Loader2, Plus, Trash2 } from "lucide-vue-next";
 import {
@@ -28,7 +29,8 @@ import {
   type Mission,
   type MissionObjective,
 } from "@/services/gamification/missions";
-import type { RewardPayload } from "@/contracts/gamification";
+import { catalog } from "@/services/gamification/catalog";
+import type { GameRef, RewardPayload } from "@/contracts/gamification";
 
 const props = defineProps<{
   open: boolean;
@@ -56,6 +58,7 @@ const form = ref<Partial<Mission>>(emptyMission());
 const errors = ref<Record<string, string>>({});
 const saving = ref(false);
 const tab = ref("geral");
+const freespinGames = ref<GameRef[]>([]);
 
 const isEdit = computed(() => Boolean(props.mission?.id));
 
@@ -93,6 +96,10 @@ watch(
     form.value = props.mission
       ? JSON.parse(JSON.stringify(props.mission))
       : emptyMission();
+    void catalog
+      .games(String(props.projectId))
+      .then((loaded) => (freespinGames.value = loaded.games))
+      .catch(() => (freespinGames.value = []));
   },
   { immediate: true },
 );
@@ -143,12 +150,11 @@ async function save() {
 }
 
 function onDate(field: "validFrom" | "validUntil", value: string) {
-  form.value[field] = value ? new Date(value).toISOString() : null;
+  form.value[field] = fromLocalInput(value);
 }
 
 function dateValue(value: string | null | undefined) {
-  if (!value) return "";
-  return new Date(value).toISOString().slice(0, 16);
+  return toLocalInput(value);
 }
 
 function addObjective() {
@@ -305,7 +311,11 @@ function removeObjective(index: number) {
                 <p class="text-xs text-muted-foreground">
                   Só contam apostas nesses jogos/provedores. Deixe vazio para todos.
                 </p>
-                <GameFilterPicker :model-value="[]" :project-id="projectId" />
+                <GameFilterPicker
+                  :model-value="form.gameFilters ?? []"
+                  :project-id="projectId"
+                  @update:model-value="(value) => (form.gameFilters = value)"
+                />
               </div>
 
               <div class="mt-3 grid gap-3 sm:grid-cols-3">
@@ -377,7 +387,12 @@ function removeObjective(index: number) {
           </TabsContent>
 
           <TabsContent value="recompensas" class="space-y-4 pt-4">
-            <RewardFields v-model="rewards" provider="itech" :supports="{ freespin: true, bonus: true, realBalance: true, coupon: true }" />
+            <RewardFields
+              v-model="rewards"
+              provider="itech"
+              :supports="{ freespin: true, bonus: true, realBalance: true, coupon: true }"
+              :freespin-games="freespinGames"
+            />
 
             <div v-if="badges.length" class="space-y-1.5">
               <Label>Conquista</Label>

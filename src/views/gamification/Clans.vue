@@ -130,6 +130,13 @@ async function save() {
     formError.value = "Informe o valor da entrada em pontos.";
     return;
   }
+  if (editing.value) {
+    const members = state.value.memberCounts[editing.value.id] ?? 0;
+    if ((form.value.capacity ?? 0) < members) {
+      formError.value = `A capacidade não pode ser menor que os ${members} membros atuais.`;
+      return;
+    }
+  }
 
   if (!filterId.value) return;
   saving.value = true;
@@ -215,7 +222,14 @@ function onWorkspaceOpen() {
 }
 
 onMounted(load);
-watch(filterId, load);
+watch(filterId, () => {
+  formOpen.value = false;
+  settingsOpen.value = false;
+  membersOpen.value = false;
+  editing.value = null;
+  membersClan.value = null;
+  void load();
+});
 </script>
 
 <template>
@@ -276,8 +290,8 @@ watch(filterId, load);
           <Button variant="outline" size="sm" @click="openMembers(clan)">
             <Users class="mr-1 h-3.5 w-3.5" /> Membros
           </Button>
-          <Button variant="outline" size="sm" @click="openEdit(clan)">Editar</Button>
-          <Button variant="outline" size="sm" @click="duplicate(clan)">Duplicar</Button>
+          <Button variant="outline" size="sm" data-test="edit-clan" :disabled="!canManage" @click="openEdit(clan)">Editar</Button>
+          <Button variant="outline" size="sm" :disabled="!canManage" @click="duplicate(clan)">Duplicar</Button>
         </div>
       </div>
     </div>

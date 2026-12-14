@@ -98,6 +98,7 @@ describe("Orders page", () => {
     } as never);
     vi.mocked(orders.approve).mockReset().mockResolvedValue();
     vi.mocked(orders.cancel).mockReset().mockResolvedValue();
+    vi.mocked(orders.show).mockReset().mockResolvedValue({ ...order, shippingAddress: "Rua A, 10" } as never);
   });
 
   afterEach(() => {
@@ -112,6 +113,16 @@ describe("Orders page", () => {
     expect(bodyText()).toContain("Bônus R$10");
     expect(bodyText()).toContain("Pendente");
     expect(bodyText()).toContain("Página 1 de 516 (25756 pedidos)");
+  });
+
+  it("busca o detalhe completo do pedido ao abrir", async () => {
+    mount(Orders, { attachTo: document.body });
+    await flushPromises();
+
+    (document.body.querySelector('[data-test="view-order"]') as HTMLElement).click();
+    await flushPromises();
+
+    expect(orders.show).toHaveBeenCalledWith(122060);
   });
 
   it("filtra por status", async () => {

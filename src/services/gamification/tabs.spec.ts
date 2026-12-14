@@ -47,8 +47,10 @@ describe("sanitizeHtml", () => {
     expect(sanitizeHtml('<p onclick="x()">ok</p><script>alert(1)</script>')).toBe("<p>ok</p>");
   });
 
-  it("bloqueia javascript: em links", () => {
+  it("bloqueia javascript: em links, inclusive com caracteres de controle", () => {
     expect(sanitizeHtml('<a href="javascript:x">x</a>')).toBe("<a>x</a>");
+    expect(sanitizeHtml('<a href="java&#10;script:alert(1)">x</a>')).toBe("<a>x</a>");
+    expect(sanitizeHtml('<a href="https://x/y">ok</a>')).toBe('<a href="https://x/y">ok</a>');
   });
 
   it("mantém imagens https e estilo permitido", () => {

@@ -99,6 +99,17 @@ describe("Raffles page", () => {
     expect(bodyText()).toContain("Preço:");
   });
 
+  it("bloqueia preço e total ao editar rifa com bilhetes vendidos", async () => {
+    mount(Raffles, { attachTo: document.body });
+    await flushPromises();
+
+    (document.body.querySelector('[data-test="edit-raffle"]') as HTMLElement).click();
+    await flushPromises();
+
+    expect((document.body.querySelector('[data-test="raffle-price"]') as HTMLInputElement).disabled).toBe(true);
+    expect((document.body.querySelector('[data-test="raffle-total"]') as HTMLInputElement).disabled).toBe(true);
+  });
+
   it("sorteia após confirmação", async () => {
     mount(Raffles, { attachTo: document.body });
     await flushPromises();

@@ -83,7 +83,13 @@ function onWorkspaceOpen() {
 }
 
 onMounted(load);
-watch(filterId, load);
+watch(filterId, () => {
+  formOpen.value = false;
+  detailOpen.value = false;
+  editing.value = null;
+  detail.value = null;
+  void load();
+});
 </script>
 
 <template>

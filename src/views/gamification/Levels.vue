@@ -146,7 +146,11 @@ function onWorkspaceOpen() {
 }
 
 onMounted(load);
-watch(filterId, load);
+watch(filterId, () => {
+  resetOpen.value = false;
+  removeTarget.value = null;
+  void load();
+});
 </script>
 
 <template>

@@ -151,8 +151,14 @@ export function sanitizeHtml(html: string): string {
           child.removeAttribute(attribute.name);
           continue;
         }
-        if (name === "href" && value.startsWith("javascript:")) {
+
+        const scheme = value.replace(/[\u0000-\u0020\u007f]/g, "");
+        if (name === "href" && !/^(https?:|mailto:|tel:|#|\/)/.test(scheme)) {
           child.removeAttribute("href");
+          continue;
+        }
+        if (name === "src" && !/^https?:/.test(scheme) && !/^data:image\//.test(scheme)) {
+          child.removeAttribute("src");
           continue;
         }
         if (name === "style" && !/^(color|text-align)\s*:/.test(value)) {

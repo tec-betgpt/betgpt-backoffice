@@ -33,6 +33,7 @@ import {
   type Tournament,
   type TournamentResponse,
 } from "@/services/gamification/tournaments";
+import { fromLocalInput, toLocalInput } from "@/lib/localDateTime";
 import { useWorkspaceScope } from "@/composables/useWorkspaceScope";
 import { useGamificationPermissions } from "@/composables/useGamificationPermissions";
 
@@ -70,6 +71,9 @@ const tab = ref("geral");
 
 const removeTarget = ref<Tournament | null>(null);
 const removing = ref(false);
+const closeTarget = ref<Tournament | null>(null);
+const closing = ref(false);
+const botConfirmOpen = ref(false);
 
 const rankingOpen = ref(false);
 const rankingTarget = ref<Tournament | null>(null);
@@ -143,12 +147,11 @@ function openEdit(record: Tournament) {
 }
 
 function onDate(field: "startsAt" | "endsAt", value: string) {
-  form.value[field] = value ? new Date(value).toISOString() : "";
+  form.value[field] = fromLocalInput(value) ?? "";
 }
 
 function dateValue(value?: string | null) {
-  if (!value) return "";
-  return new Date(value).toISOString().slice(0, 16);
+  return toLocalInput(value);
 }
 
 function addPrize() {
@@ -193,6 +196,27 @@ async function save() {
     return;
   }
 
+  const ranges = [...(form.value.prizePlaces ?? [])].sort((a, b) => a.from - b.from);
+  for (let index = 0; index < ranges.length; index += 1) {
+    const place = ranges[index];
+    if (place.from < 1 || place.to < place.from) {
+      formError.value = "Cada faixa de prêmio precisa ter De ≤ Até.";
+      tab.value = "pontuacao";
+      return;
+    }
+    if (index > 0 && place.from <= ranges[index - 1].to) {
+      formError.value = "As faixas de prêmio não podem se sobrepor.";
+      tab.value = "pontuacao";
+      return;
+    }
+  }
+
+  if (form.value.rankingType === "clans" && !(form.value.clanPrizePlaces ?? []).length) {
+    formError.value = "Torneios de clãs precisam de prêmios por clã.";
+    tab.value = "pontuacao";
+    return;
+  }
+
   if (!filterId.value) return;
   saving.value = true;
   try {
@@ -234,15 +258,27 @@ async function remove() {
   }
 }
 
-async function close(record: Tournament) {
-  if (!filterId.value) return;
+async function close() {
+  if (!closeTarget.value || !filterId.value) return;
+  closing.value = true;
   try {
-    await tournamentsService.close(record.id, filterId.value as string);
+    await tournamentsService.close(closeTarget.value.id, filterId.value as string);
     toast.success("Torneio encerrado");
+    closeTarget.value = null;
     await load();
   } catch {
     toast.error("Não foi possível encerrar o torneio.");
+  } finally {
+    closing.value = false;
   }
+}
+
+function requestBot(value: boolean) {
+  if (!value) {
+    form.value.botEnabled = false;
+    return;
+  }
+  botConfirmOpen.value = true;
 }
 
 async function openRanking(record: Tournament) {
@@ -267,7 +303,15 @@ function onWorkspaceOpen() {
 }
 
 onMounted(load);
-watch(filterId, load);
+watch(filterId, () => {
+  formOpen.value = false;
+  rankingOpen.value = false;
+  editing.value = null;
+  rankingTarget.value = null;
+  closeTarget.value = null;
+  removeTarget.value = null;
+  void load();
+});
 </script>
 
 <template>
@@ -322,14 +366,20 @@ watch(filterId, load);
             <Button variant="outline" size="sm" data-test="ranking-tournament" @click="openRanking(record)">
               Ranking
             </Button>
-            <Button v-if="record.status === 'active'" variant="outline" size="sm" @click="close(record)">
+            <Button
+              v-if="record.status === 'active'"
+              variant="outline"
+              size="sm"
+              :disabled="!canManage"
+              @click="closeTarget = record"
+            >
               Encerrar
             </Button>
-            <Button variant="outline" size="sm" @click="openEdit(record)">Editar</Button>
-            <Button variant="outline" size="sm" :disabled="record.status === 'active'" @click="duplicate(record)">
+            <Button variant="outline" size="sm" :disabled="!canManage" @click="openEdit(record)">Editar</Button>
+            <Button variant="outline" size="sm" :disabled="!canManage || record.status === 'active'" @click="duplicate(record)">
               <Copy class="mr-1 h-3.5 w-3.5" /> Duplicar
             </Button>
-            <Button variant="outline" size="sm" class="text-destructive" @click="removeTarget = record">
+            <Button variant="outline" size="sm" class="text-destructive" :disabled="!canManage" @click="removeTarget = record">
               <Trash2 class="mr-1 h-3.5 w-3.5" /> Excluir
             </Button>
           </div>
@@ -426,7 +476,7 @@ watch(filterId, load);
               </label>
               <label class="flex items-center justify-between rounded-md border border-border p-3 text-sm">
                 Adicionar bot no ranking
-                <Switch v-model:checked="form.botEnabled" />
+                <Switch :checked="form.botEnabled" @update:checked="requestBot" />
               </label>
             </TabsContent>
 
@@ -642,6 +692,25 @@ watch(filterId, load);
         </div>
       </DialogContent>
     </Dialog>
+
+    <ConfirmAction
+      :open="botConfirmOpen"
+      title="Adicionar bot ao ranking"
+      description="Isso adiciona um jogador fictício ao ranking e ele pode terminar em primeiro."
+      confirm-label="Adicionar bot"
+      @update:open="(value) => !value && (botConfirmOpen = false)"
+      @confirm="() => { form.botEnabled = true; botConfirmOpen = false; }"
+    />
+
+    <ConfirmAction
+      :open="Boolean(closeTarget)"
+      title="Encerrar torneio"
+      description="O ranking será congelado e os prêmios distribuídos. Não pode ser desfeito."
+      confirm-label="Encerrar"
+      :busy="closing"
+      @update:open="(value) => !value && (closeTarget = null)"
+      @confirm="close"
+    />
 
     <ConfirmAction
       :open="Boolean(removeTarget)"

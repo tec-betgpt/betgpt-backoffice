@@ -60,6 +60,10 @@ const period = computed(() => {
   return `${from} → ${to}`;
 });
 
+const expired = computed(
+  () => Boolean(props.mission.validUntil) && new Date(props.mission.validUntil as string) < new Date(),
+);
+
 const goal = computed(() => {
   const unit = props.mission.progressType === "sum" ? "R$" : "x";
   return props.mission.progressType === "sum"
@@ -69,7 +73,7 @@ const goal = computed(() => {
 </script>
 
 <template>
-  <Card :class="cn('flex h-full flex-col p-4', !mission.active && 'opacity-60')">
+  <Card :class="cn('flex h-full flex-col p-4', (!mission.active || expired) && 'opacity-60')">
     <div class="flex items-start gap-2">
       <span class="text-xl">{{ mission.icon || "🎯" }}</span>
       <div class="min-w-0 flex-1">
@@ -80,7 +84,8 @@ const goal = computed(() => {
               v-if="mission.featured"
               class="h-3.5 w-3.5 fill-amber-400 text-amber-400"
             />
-            <Badge v-if="mission.active" class="bg-emerald-500/15 text-emerald-400" variant="outline">
+            <Badge v-if="expired" variant="outline" class="border-red-500/40 text-red-400">Expirada</Badge>
+            <Badge v-else-if="mission.active" class="bg-emerald-500/15 text-emerald-400" variant="outline">
               Ativa
             </Badge>
             <Badge v-else variant="outline">Inativa</Badge>

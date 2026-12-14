@@ -197,7 +197,13 @@ function onWorkspaceOpen() {
 }
 
 onMounted(load);
-watch(filterId, load);
+watch(filterId, () => {
+  formOpen.value = false;
+  aiOpen.value = false;
+  removeTarget.value = null;
+  editing.value = null;
+  void load();
+});
 </script>
 
 <template>
@@ -249,19 +255,19 @@ watch(filterId, load);
         </div>
 
         <div class="flex items-center gap-1">
-          <Button variant="ghost" size="icon" class="h-8 w-8" :data-test="`move-up-${tab.id}`" @click="move(tab, -1)">
+          <Button variant="ghost" size="icon" class="h-8 w-8" :data-test="`move-up-${tab.id}`" :disabled="!canManage" @click="move(tab, -1)">
             <ArrowUp class="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" class="h-8 w-8" :data-test="`move-down-${tab.id}`" @click="move(tab, 1)">
+          <Button variant="ghost" size="icon" class="h-8 w-8" :data-test="`move-down-${tab.id}`" :disabled="!canManage" @click="move(tab, 1)">
             <ArrowDown class="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" class="h-8 w-8" @click="duplicate(tab)">
+          <Button variant="ghost" size="icon" class="h-8 w-8" :disabled="!canManage" @click="duplicate(tab)">
             <Copy class="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" class="h-8 w-8" @click="openEdit(tab)">
+          <Button variant="ghost" size="icon" class="h-8 w-8" :disabled="!canManage" @click="openEdit(tab)">
             <Pencil class="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" class="h-8 w-8 text-destructive" @click="removeTarget = tab">
+          <Button variant="ghost" size="icon" class="h-8 w-8 text-destructive" :disabled="!canManage" @click="removeTarget = tab">
             <Trash2 class="h-4 w-4" />
           </Button>
         </div>

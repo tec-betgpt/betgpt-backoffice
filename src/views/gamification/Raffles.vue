@@ -30,6 +30,7 @@ import {
   type Raffle,
   type RafflesResponse,
 } from "@/services/gamification/raffles";
+import { fromLocalInput, toLocalInput } from "@/lib/localDateTime";
 import { useWorkspaceScope } from "@/composables/useWorkspaceScope";
 import { useGamificationPermissions } from "@/composables/useGamificationPermissions";
 
@@ -105,12 +106,11 @@ function openEdit(record: Raffle) {
 }
 
 function onDate(field: "endsAt" | "drawAt", value: string) {
-  form.value[field] = value ? new Date(value).toISOString() : "";
+  form.value[field] = fromLocalInput(value) ?? "";
 }
 
 function dateValue(value?: string | null) {
-  if (!value) return "";
-  return new Date(value).toISOString().slice(0, 16);
+  return toLocalInput(value);
 }
 
 async function save() {
@@ -121,6 +121,16 @@ async function save() {
   if (!form.value.prizeName?.trim()) {
     formError.value = "Informe o nome do prêmio.";
     return;
+  }
+  if (editing.value && editing.value.ticketsSold > 0) {
+    if (form.value.ticketPrice !== editing.value.ticketPrice) {
+      formError.value = "Já existem bilhetes vendidos: o preço não pode ser alterado.";
+      return;
+    }
+    if (form.value.totalTickets !== editing.value.totalTickets) {
+      formError.value = "Já existem bilhetes vendidos: o total de bilhetes não pode ser alterado.";
+      return;
+    }
   }
   if ((form.value.maxTicketsPerUser ?? 0) > (form.value.totalTickets ?? 0)) {
     formError.value = "O máximo por usuário não pode passar do total de bilhetes.";
@@ -222,7 +232,15 @@ function onWorkspaceOpen() {
 }
 
 onMounted(load);
-watch(filterId, load);
+watch(filterId, () => {
+  formOpen.value = false;
+  editing.value = null;
+  viewTarget.value = null;
+  cancelTarget.value = null;
+  removeTarget.value = null;
+  drawTarget.value = null;
+  void load();
+});
 </script>
 
 <template>
@@ -284,10 +302,10 @@ watch(filterId, load);
             <Button variant="ghost" size="icon" class="h-8 w-8" @click="viewTarget = record">
               <Eye class="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="icon" class="h-8 w-8" @click="duplicate(record)">
+            <Button variant="ghost" size="icon" class="h-8 w-8" :disabled="!canManage" @click="duplicate(record)">
               <Copy class="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="icon" class="h-8 w-8" @click="openEdit(record)">
+            <Button variant="ghost" size="icon" class="h-8 w-8" data-test="edit-raffle" :disabled="!canManage" @click="openEdit(record)">
               <Pencil class="h-4 w-4" />
             </Button>
             <Button
@@ -296,6 +314,7 @@ watch(filterId, load);
               size="sm"
               class="ml-auto"
               data-test="draw-raffle"
+              :disabled="!canManage"
               @click="drawTarget = record"
             >
               <Play class="mr-1 h-3.5 w-3.5" /> Sortear
@@ -303,13 +322,20 @@ watch(filterId, load);
           </div>
 
           <div class="flex flex-wrap gap-1">
-            <Button variant="outline" size="sm" class="h-7 text-[11px]" @click="pause(record)">
+            <Button variant="outline" size="sm" class="h-7 text-[11px]" :disabled="!canManage" @click="pause(record)">
               {{ record.status === "active" ? "Pausar" : "Retomar" }}
             </Button>
-            <Button variant="outline" size="sm" class="h-7 text-[11px] text-destructive" @click="openCancel(record)">
+            <Button
+              v-if="['draft', 'active', 'paused'].includes(record.status)"
+              variant="outline"
+              size="sm"
+              class="h-7 text-[11px] text-destructive"
+              :disabled="!canManage"
+              @click="openCancel(record)"
+            >
               Cancelar
             </Button>
-            <Button variant="ghost" size="sm" class="h-7 text-[11px] text-destructive" @click="removeTarget = record">
+            <Button variant="ghost" size="sm" class="h-7 text-[11px] text-destructive" :disabled="!canManage" @click="removeTarget = record">
               <Trash2 class="mr-1 h-3.5 w-3.5" /> Excluir
             </Button>
           </div>
@@ -363,11 +389,23 @@ watch(filterId, load);
           <div class="grid gap-3 sm:grid-cols-3">
             <div class="space-y-1.5">
               <Label>Preço (pts)</Label>
-              <Input v-model.number="form.ticketPrice" type="number" min="1" />
+              <Input
+                v-model.number="form.ticketPrice"
+                type="number"
+                min="1"
+                data-test="raffle-price"
+                :disabled="Boolean(editing && editing.ticketsSold > 0)"
+              />
             </div>
             <div class="space-y-1.5">
               <Label>Total</Label>
-              <Input v-model.number="form.totalTickets" type="number" min="1" />
+              <Input
+                v-model.number="form.totalTickets"
+                type="number"
+                min="1"
+                data-test="raffle-total"
+                :disabled="Boolean(editing && editing.ticketsSold > 0)"
+              />
             </div>
             <div class="space-y-1.5">
               <Label>Máx/Usuário</Label>

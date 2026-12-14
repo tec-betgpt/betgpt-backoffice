@@ -81,9 +81,12 @@ const resetting = ref(false);
 const hasWorkspace = computed(() => Boolean(filterId.value));
 const config = computed(() => payload.value?.config);
 
+const ALL_TAB_KEYS = Object.keys(TAB_LABEL) as WidgetTabKey[];
+
 const tabsOrder = computed<WidgetTabKey[]>(() => {
-  const order = config.value?.widgetTabOrder ?? [];
-  return order.filter((key) => key in TAB_LABEL);
+  const order = (config.value?.widgetTabOrder ?? []).filter((key) => key in TAB_LABEL);
+  const missing = ALL_TAB_KEYS.filter((key) => !order.includes(key));
+  return [...order, ...missing];
 });
 
 const currentThemeName = computed(() => {
@@ -178,14 +181,20 @@ async function saveTheme() {
 function openScoring() {
   const current = config.value;
   if (!current) return;
-  const score = current.scoring;
+  const extra = current as unknown as Partial<ScoringPayload> & {
+    dailyPointCaps?: ScoringPayload["dailyPointCaps"];
+    weeklyPointCaps?: ScoringPayload["weeklyPointCaps"];
+    roundEligibility?: ScoringPayload["roundEligibility"];
+    lockedPointsRolloverPercent?: number;
+    resetLockedPointsOnWithdrawal?: boolean;
+  };
   scoring.value = {
-    ...score,
-    lockedPointsRolloverPercent: 100,
-    resetLockedPointsOnWithdrawal: true,
-    dailyPointCaps: { games: {}, providers: {} },
-    weeklyPointCaps: { games: {}, providers: {} },
-    roundEligibility: {
+    ...current.scoring,
+    lockedPointsRolloverPercent: extra.lockedPointsRolloverPercent ?? 100,
+    resetLockedPointsOnWithdrawal: extra.resetLockedPointsOnWithdrawal ?? true,
+    dailyPointCaps: extra.dailyPointCaps ?? { games: {}, providers: {} },
+    weeklyPointCaps: extra.weeklyPointCaps ?? { games: {}, providers: {} },
+    roundEligibility: extra.roundEligibility ?? {
       minDepositRequired: false,
       minDepositAmount: 0,
       minDepositWindowDays: 0,
@@ -266,7 +275,13 @@ function onWorkspaceOpen() {
 }
 
 onMounted(load);
-watch(filterId, load);
+watch(filterId, () => {
+  themeOpen.value = false;
+  scoringOpen.value = false;
+  whitelistOpen.value = false;
+  resetOpen.value = false;
+  void load();
+});
 </script>
 
 <template>
@@ -313,7 +328,7 @@ watch(filterId, load);
                   <button
                     type="button"
                     class="text-[10px] leading-none text-muted-foreground disabled:opacity-30"
-                    :disabled="index === 0"
+                    :disabled="!canManage || index === 0"
                     :aria-label="`Mover ${TAB_LABEL[key]} para cima`"
                     @click="moveTab(key, -1)"
                   >
@@ -322,7 +337,7 @@ watch(filterId, load);
                   <button
                     type="button"
                     class="text-[10px] leading-none text-muted-foreground disabled:opacity-30"
-                    :disabled="index === tabsOrder.length - 1"
+                    :disabled="!canManage || index === tabsOrder.length - 1"
                     :aria-label="`Mover ${TAB_LABEL[key]} para baixo`"
                     @click="moveTab(key, 1)"
                   >
@@ -414,7 +429,7 @@ watch(filterId, load);
         <section class="rounded-xl border border-border bg-card p-4">
           <div class="flex items-center justify-between">
             <h3 class="text-sm font-semibold">Regras de Pontuação</h3>
-            <Button variant="outline" size="sm" :disabled="!canManage" @click="openScoring">Editar regras</Button>
+            <Button variant="outline" size="sm" data-test="edit-scoring" :disabled="!canManage" @click="openScoring">Editar regras</Button>
           </div>
           <div class="mt-3 grid grid-cols-2 gap-4 text-xs">
             <div class="space-y-1">
@@ -572,7 +587,7 @@ watch(filterId, load);
 
         <DialogFooter>
           <Button variant="outline" @click="scoringOpen = false">Cancelar</Button>
-          <Button @click="saveScoring">Salvar</Button>
+          <Button data-test="save-scoring" @click="saveScoring">Salvar</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

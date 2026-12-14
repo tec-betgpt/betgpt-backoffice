@@ -34,6 +34,7 @@ import {
   type CheckinDay,
   type CheckinResponse,
 } from "@/services/gamification/checkin";
+import { fromLocalInput, toLocalInput } from "@/lib/localDateTime";
 import { useWorkspaceScope } from "@/composables/useWorkspaceScope";
 import { useGamificationPermissions } from "@/composables/useGamificationPermissions";
 
@@ -225,7 +226,14 @@ function onWorkspaceOpen() {
 }
 
 onMounted(load);
-watch(filterId, load);
+watch(filterId, () => {
+  formOpen.value = false;
+  claimsOpen.value = false;
+  editing.value = null;
+  claimsTarget.value = null;
+  removeTarget.value = null;
+  void load();
+});
 </script>
 
 <template>
@@ -288,15 +296,15 @@ watch(filterId, load);
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="sm" data-test="pause-checkin" @click="toggleStatus(record)">
+            <Button variant="outline" size="sm" data-test="pause-checkin" :disabled="!canManage" @click="toggleStatus(record)">
               <component :is="record.status === 'active' ? Pause : Play" class="mr-1 h-3.5 w-3.5" />
               {{ record.status === "active" ? "Pausar" : "Retomar" }}
             </Button>
             <Button variant="outline" size="sm" @click="openClaims(record)">Resgates</Button>
-            <Button variant="outline" size="sm" @click="openEdit(record)">Editar</Button>
-            <Button variant="outline" size="sm" @click="duplicate(record)">Duplicar</Button>
-            <Button variant="outline" size="sm" @click="archive(record)">Arquivar</Button>
-            <Button variant="outline" size="sm" class="text-destructive" @click="removeTarget = record">
+            <Button variant="outline" size="sm" :disabled="!canManage" @click="openEdit(record)">Editar</Button>
+            <Button variant="outline" size="sm" :disabled="!canManage" @click="duplicate(record)">Duplicar</Button>
+            <Button variant="outline" size="sm" :disabled="!canManage" @click="archive(record)">Arquivar</Button>
+            <Button variant="outline" size="sm" class="text-destructive" :disabled="!canManage" @click="removeTarget = record">
               <Trash2 class="mr-1 h-3.5 w-3.5" /> Excluir
             </Button>
           </div>
@@ -489,16 +497,16 @@ watch(filterId, load);
                     <Label>Início</Label>
                     <Input
                       type="datetime-local"
-                      :model-value="form.startsAt ? form.startsAt.slice(0, 16) : ''"
-                      @update:model-value="(value) => (form.startsAt = value ? new Date(String(value)).toISOString() : null)"
+                      :model-value="toLocalInput(form.startsAt)"
+                      @update:model-value="(value) => (form.startsAt = fromLocalInput(String(value)))"
                     />
                   </div>
                   <div class="space-y-1.5">
                     <Label>Término</Label>
                     <Input
                       type="datetime-local"
-                      :model-value="form.endsAt ? form.endsAt.slice(0, 16) : ''"
-                      @update:model-value="(value) => (form.endsAt = value ? new Date(String(value)).toISOString() : null)"
+                      :model-value="toLocalInput(form.endsAt)"
+                      @update:model-value="(value) => (form.endsAt = fromLocalInput(String(value)))"
                     />
                   </div>
                   <div class="space-y-1.5">

@@ -67,6 +67,7 @@ describe("Clans page", () => {
     } as never);
     vi.mocked(clans.store).mockReset().mockResolvedValue(clan as never);
     vi.mocked(clans.saveSettings).mockReset().mockResolvedValue();
+    vi.mocked(clans.update).mockReset().mockResolvedValue(clan as never);
   });
 
   afterEach(() => {
@@ -105,6 +106,25 @@ describe("Clans page", () => {
       "project_207",
       expect.objectContaining({ name: "Os Parças", capacity: 30 }),
     );
+  });
+
+  it("bloqueia capacidade menor que os membros atuais", async () => {
+    mount(Clans, { attachTo: document.body });
+    await flushPromises();
+
+    (document.body.querySelector('[data-test="edit-clan"]') as HTMLElement).click();
+    await flushPromises();
+
+    const capacity = document.body.querySelector("#clan-capacity") as HTMLInputElement;
+    capacity.value = "10";
+    capacity.dispatchEvent(new Event("input"));
+    await flushPromises();
+
+    (document.body.querySelector('[data-test="save-clan"]') as HTMLElement).click();
+    await flushPromises();
+
+    expect(clans.update).not.toHaveBeenCalled();
+    expect(bodyText()).toContain("A capacidade não pode ser menor que os 29 membros atuais.");
   });
 
   it("salva configurações de clãs", async () => {

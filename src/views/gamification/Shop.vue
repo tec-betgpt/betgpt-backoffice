@@ -214,7 +214,13 @@ function onWorkspaceOpen() {
 }
 
 onMounted(load);
-watch(filterId, load);
+watch(filterId, () => {
+  formOpen.value = false;
+  viewTarget.value = null;
+  removeTarget.value = null;
+  editing.value = null;
+  void load();
+});
 </script>
 
 <template>
@@ -275,13 +281,13 @@ watch(filterId, load);
           <Button variant="ghost" size="icon" class="h-8 w-8" @click="viewTarget = item">
             <Eye class="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" class="h-8 w-8" @click="duplicate(item)">
+          <Button variant="ghost" size="icon" class="h-8 w-8" :disabled="!canManage" @click="duplicate(item)">
             <Copy class="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" class="h-8 w-8" @click="openEdit(item)">
+          <Button variant="ghost" size="icon" class="h-8 w-8" :disabled="!canManage" @click="openEdit(item)">
             <Pencil class="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" class="h-8 w-8 text-destructive" @click="removeTarget = item">
+          <Button variant="ghost" size="icon" class="h-8 w-8 text-destructive" :disabled="!canManage" @click="removeTarget = item">
             <Trash2 class="h-4 w-4" />
           </Button>
         </div>

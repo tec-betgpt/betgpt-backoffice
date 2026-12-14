@@ -126,14 +126,18 @@ async function save() {
     formError.value = "Informe o nome do campo.";
     return;
   }
-  const duplicate = new Set<string>();
-  for (const field of custom) {
-    const key = field.key || slugify(field.label);
-    if (duplicate.has(key)) {
-      formError.value = "Existem campos com o mesmo nome.";
-      return;
+  const used = new Set<string>(SYSTEM_PROFILE_KEYS);
+  for (const field of form.value.fields) {
+    if (isSystem(field)) continue;
+    const base = field.key || slugify(field.label);
+    let key = base;
+    let suffix = 2;
+    while (used.has(key)) {
+      key = `${base}-${suffix}`;
+      suffix += 1;
     }
-    duplicate.add(key);
+    used.add(key);
+    field.key = key;
   }
   if (custom.some((field) => field.type === "select" && (field.options ?? []).filter((option) => option.label.trim()).length < 2)) {
     formError.value = "Cada campo de seleção precisa de pelo menos 2 opções.";

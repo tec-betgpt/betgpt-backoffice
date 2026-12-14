@@ -83,7 +83,13 @@ function onWorkspaceOpen() {
 }
 
 onMounted(load);
-watch(filterId, load);
+watch(filterId, () => {
+  configOpen.value = false;
+  previewOpen.value = false;
+  configTarget.value = null;
+  previewTarget.value = null;
+  void load();
+});
 </script>
 
 <template>
@@ -122,7 +128,7 @@ watch(filterId, load);
         :busy="busy === game.code"
         @toggle="(value) => toggle(game, value)"
         @preview="openPreview(game)"
-        @configure="openConfig(game)"
+        @configure="canManage && openConfig(game)"
       />
     </div>
 
