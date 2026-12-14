@@ -60,10 +60,21 @@
                 Link de envio (automação)
               </Button>
             </div>
-            <div class="flex items-center gap-2">
-              <Label for="banner-expiration" class="text-sm font-normal text-muted-foreground">Remover depois de</Label>
+            <div class="flex flex-wrap items-center gap-2">
+              <Label for="banner-resize" class="text-sm font-normal text-muted-foreground">Tamanho</Label>
+              <Select v-model="resize">
+                <SelectTrigger id="banner-resize" class="h-9 w-52">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="option in RESIZE_OPTIONS" :key="option.value" :value="option.value">
+                    {{ option.label }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <Label for="banner-expiration" class="ml-2 text-sm font-normal text-muted-foreground">Remover depois de</Label>
               <Select v-model="expiresIn">
-                <SelectTrigger id="banner-expiration" class="h-9 w-36">
+                <SelectTrigger id="banner-expiration" class="h-9 w-40">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -72,8 +83,20 @@
                   </SelectItem>
                 </SelectContent>
               </Select>
+              <Input
+                v-if="expiresIn === 'custom'"
+                v-model="expiresAtCustom"
+                type="datetime-local"
+                :min="minDateTime()"
+                class="h-9 w-52"
+                aria-label="Data e hora da remoção"
+              />
             </div>
           </div>
+          <p v-if="resize !== 'none'" class="mt-2 text-xs text-muted-foreground">
+            A imagem é reduzida para caber em {{ resize.replace("x", "×") }}, sem esticar nem cortar. Imagens menores e GIFs
+            ficam no tamanho original.
+          </p>
         </CardContent>
       </Card>
 
@@ -195,7 +218,7 @@
           <DialogTitle>Importar de um link</DialogTitle>
           <DialogDescription>
             A Elevate baixa a imagem do endereço e passa a hospedar uma cópia. O link precisa ser https e público.
-            <template v-if="Number(expiresIn) > 0">Ela sai do ar em {{ expirationLabel(expiresIn) }}.</template>
+            <template v-if="expiresIn !== 'never'">Ela sai do ar {{ removalText(expiresIn, expiresAtCustom) }}.</template>
           </DialogDescription>
         </DialogHeader>
         <div class="grid gap-4">
@@ -226,8 +249,8 @@
             Serve para mandar imagens sem login, por automação ou terminal. Vale para um envio só e expira
             {{ uploadLink ? formatDateTime(uploadLink.expires_at) : "" }}. Quem tiver o link consegue enviar, então não
             compartilhe.
-            <template v-if="Number(expiresIn) > 0">
-              Os banners enviados por ele saem do ar em {{ expirationLabel(expiresIn) }}.
+            <template v-if="expiresIn !== 'never'">
+              Os banners enviados por ele saem do ar {{ removalText(expiresIn, expiresAtCustom) }}.
             </template>
           </DialogDescription>
         </DialogHeader>
@@ -292,10 +315,23 @@
           </SelectTrigger>
           <SelectContent>
             <SelectItem v-for="option in EXPIRATION_OPTIONS" :key="option.value" :value="option.value">
-              {{ option.value === "0" ? "Nunca remover" : `Remover em ${option.label}` }}
+              {{
+                option.value === "never"
+                  ? "Nunca remover"
+                  : option.value === "custom"
+                    ? "Remover numa data específica"
+                    : `Remover em ${option.label}`
+              }}
             </SelectItem>
           </SelectContent>
         </Select>
+        <Input
+          v-if="expirationValue === 'custom'"
+          v-model="expirationCustom"
+          type="datetime-local"
+          :min="minDateTime()"
+          aria-label="Data e hora da remoção"
+        />
         <DialogFooter>
           <Button variant="outline" @click="changingExpiration = null">Cancelar</Button>
           <Button :disabled="busyExpiration" @click="saveExpiration">
@@ -381,15 +417,37 @@ import {
 import { useWorkspaceStore } from "@/stores/workspace";
 import { useWorkspaceScope } from "@/composables/useWorkspaceScope";
 import { useScreenContext } from "@/composables/useScreenContext";
-import Banners, { type Banner, type BannerPage, type BannerUploadLink } from "@/services/banners";
+import Banners, { type Banner, type BannerOptions, type BannerPage, type BannerUploadLink } from "@/services/banners";
 
 const ACCEPTED = ["image/jpeg", "image/png", "image/gif", "image/webp"];
 const BATCH_BYTES = 40 * 1024 * 1024;
 const EXPIRATION_OPTIONS = [
-  { value: "0", label: "Nunca" },
-  { value: "1", label: "1 dia" },
-  { value: "7", label: "7 dias" },
-  { value: "31", label: "31 dias" },
+  { value: "never", label: "Nunca" },
+  { value: "1h", label: "1 hora" },
+  { value: "6h", label: "6 horas" },
+  { value: "12h", label: "12 horas" },
+  { value: "1d", label: "1 dia" },
+  { value: "3d", label: "3 dias" },
+  { value: "7d", label: "7 dias" },
+  { value: "15d", label: "15 dias" },
+  { value: "30d", label: "30 dias" },
+  { value: "60d", label: "60 dias" },
+  { value: "90d", label: "90 dias" },
+  { value: "180d", label: "6 meses" },
+  { value: "365d", label: "1 ano" },
+  { value: "custom", label: "Data específica…" },
+];
+// Mesmas caixas do postimages: a imagem é reduzida para caber, sem esticar.
+const RESIZE_OPTIONS = [
+  { value: "none", label: "Original" },
+  { value: "100x75", label: "100×75 (avatar)" },
+  { value: "150x112", label: "150×112 (miniatura)" },
+  { value: "320x240", label: "320×240 (sites e e-mail)" },
+  { value: "640x480", label: "640×480 (fóruns)" },
+  { value: "800x600", label: "800×600 (tela de 15\")" },
+  { value: "1024x768", label: "1024×768 (tela de 17\")" },
+  { value: "1280x1024", label: "1280×1024 (tela de 19\")" },
+  { value: "1600x1200", label: "1600×1200 (tela de 21\")" },
 ];
 
 const workspace = useWorkspaceStore();
@@ -398,7 +456,7 @@ const { onWorkspaceChange } = useWorkspaceScope();
 const banners = ref<Banner[]>([]);
 const meta = ref<BannerPage["meta"]>({ current_page: 1, last_page: 1, total: 0 });
 const usage = ref<BannerPage["usage"]>({ count: 0, bytes: 0 });
-const limits = ref<BannerPage["limits"]>({ max_mb: 10, max_files: 20, types: [], expiration_days: [0, 1, 7, 31] });
+const limits = ref<BannerPage["limits"]>({ max_mb: 10, max_files: 20, types: [], expirations: [], resize: [] });
 const isLoading = ref(true);
 const page = ref(1);
 const search = ref("");
@@ -416,9 +474,12 @@ const linkOpen = ref(false);
 const busyLink = ref(false);
 const uploadLink = ref<BannerUploadLink | null>(null);
 
-const expiresIn = ref("0");
+const expiresIn = ref("never");
+const expiresAtCustom = ref("");
+const resize = ref("none");
 const changingExpiration = ref<Banner | null>(null);
-const expirationValue = ref("0");
+const expirationValue = ref("never");
+const expirationCustom = ref("");
 const busyExpiration = ref(false);
 
 const renaming = ref<Banner | null>(null);
@@ -497,6 +558,8 @@ const upload = async (files: File[]) => {
     });
   }
   if (!ok.length) return;
+  const options = sendOptions();
+  if (!options) return;
 
   // O servidor aceita até ~50 MB por pedido: vários arquivos grandes vão em lotes.
   const batches: File[][] = [];
@@ -516,7 +579,7 @@ const upload = async (files: File[]) => {
   try {
     for (const batch of batches) {
       const batchBytes = batch.reduce((sum, file) => sum + file.size, 0);
-      const result = await Banners.upload(projectId.value, batch, Number(expiresIn.value), (percent) => {
+      const result = await Banners.upload(projectId.value, batch, options, (percent) => {
         progress.value = Math.round(((sentBytes + (batchBytes * percent) / 100) / totalBytes) * 100);
       });
       sentBytes += batchBytes;
@@ -558,13 +621,15 @@ const onPaste = (event: ClipboardEvent) => {
 
 const importUrl = async () => {
   if (!projectId.value || !urlForm.value.url.trim()) return;
+  const options = sendOptions();
+  if (!options) return;
   busyUrl.value = true;
   try {
     const result = await Banners.importUrl(
       projectId.value,
       urlForm.value.url.trim(),
       urlForm.value.name.trim(),
-      Number(expiresIn.value),
+      options,
     );
     toast("Sucesso", { description: result.message });
     urlOpen.value = false;
@@ -580,9 +645,11 @@ const importUrl = async () => {
 
 const createUploadLink = async () => {
   if (!projectId.value) return;
+  const options = sendOptions();
+  if (!options) return;
   busyLink.value = true;
   try {
-    uploadLink.value = await Banners.uploadLink(projectId.value, Number(expiresIn.value));
+    uploadLink.value = await Banners.uploadLink(projectId.value, options);
     linkOpen.value = true;
   } catch (error) {
     toast.error("Erro", { description: errorMessage(error, "Não foi possível criar o link de envio.") });
@@ -612,16 +679,17 @@ const saveRename = async () => {
 
 const startExpiration = (banner: Banner) => {
   changingExpiration.value = banner;
-  expirationValue.value = "0";
+  expirationValue.value = "never";
+  expirationCustom.value = "";
 };
 
 const saveExpiration = async () => {
   if (!projectId.value || !changingExpiration.value) return;
   busyExpiration.value = true;
   try {
-    const updated = await Banners.update(projectId.value, changingExpiration.value.id, {
-      expires_in_days: Number(expirationValue.value),
-    });
+    const expiration = expirationPayload(expirationValue.value, expirationCustom.value);
+    if (!expiration) return;
+    const updated = await Banners.update(projectId.value, changingExpiration.value.id, expiration);
     banners.value = banners.value.map((banner) => (banner.id === updated.id ? updated : banner));
     changingExpiration.value = null;
     toast("Sucesso", {
@@ -667,7 +735,34 @@ const formatBytes = (bytes: number) => {
   return `${(bytes / 1024 / 1024).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} MB`;
 };
 
-const expirationLabel = (value: string) => EXPIRATION_OPTIONS.find((option) => option.value === value)?.label ?? "";
+const pad = (value: number) => String(value).padStart(2, "0");
+const minDateTime = () => {
+  const date = new Date(Date.now() + 5 * 60 * 1000);
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
+
+/** Validade no formato da API; null (com aviso) quando a data específica está vazia ou no passado. */
+const expirationPayload = (value: string, custom: string): { expires_in?: string; expires_at?: string } | null => {
+  if (value !== "custom") return { expires_in: value };
+  const date = custom ? new Date(custom) : null;
+  if (!date || Number.isNaN(date.getTime()) || date.getTime() <= Date.now()) {
+    toast.error("Validação", { description: "Escolha uma data e hora futuras para a remoção." });
+    return null;
+  }
+  return { expires_at: date.toISOString() };
+};
+
+const sendOptions = (): BannerOptions | null => {
+  const expiration = expirationPayload(expiresIn.value, expiresAtCustom.value);
+  return expiration ? { ...expiration, resize: resize.value } : null;
+};
+
+const removalText = (value: string, custom: string) => {
+  if (value === "custom") {
+    return custom ? `em ${new Date(custom).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}` : "na data escolhida";
+  }
+  return `em ${EXPIRATION_OPTIONS.find((option) => option.value === value)?.label ?? ""}`;
+};
 
 const expiresSoon = (iso: string) => new Date(iso).getTime() - Date.now() < 24 * 60 * 60 * 1000;
 
