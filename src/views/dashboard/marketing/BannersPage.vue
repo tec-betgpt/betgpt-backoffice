@@ -323,6 +323,7 @@ import { useScreenContext } from "@/composables/useScreenContext";
 import Banners, { type Banner, type BannerPage, type BannerUploadLink } from "@/services/banners";
 
 const ACCEPTED = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+const BATCH_BYTES = 40 * 1024 * 1024;
 
 const workspace = useWorkspaceStore();
 const { onWorkspaceChange } = useWorkspaceScope();
@@ -425,19 +426,41 @@ const upload = async (files: File[]) => {
   }
   if (!ok.length) return;
 
+  // O servidor aceita até ~50 MB por pedido: vários arquivos grandes vão em lotes.
+  const batches: File[][] = [];
+  ok.forEach((file) => {
+    const last = batches[batches.length - 1];
+    const lastSize = last?.reduce((sum, item) => sum + item.size, 0) ?? 0;
+    if (last && lastSize + file.size <= BATCH_BYTES) last.push(file);
+    else batches.push([file]);
+  });
+
+  const totalBytes = ok.reduce((sum, file) => sum + file.size, 0);
+  let sentBytes = 0;
+  let created = 0;
+
   uploading.value = true;
   progress.value = 0;
   try {
-    const result = await Banners.upload(projectId.value, ok, (percent) => (progress.value = percent));
-    toast("Sucesso", { description: result.message });
-    result.errors.forEach((error) => toast.error(error.name, { description: error.message }));
-    page.value = 1;
-    search.value = "";
-    await load();
+    for (const batch of batches) {
+      const batchBytes = batch.reduce((sum, file) => sum + file.size, 0);
+      const result = await Banners.upload(projectId.value, batch, (percent) => {
+        progress.value = Math.round(((sentBytes + (batchBytes * percent) / 100) / totalBytes) * 100);
+      });
+      sentBytes += batchBytes;
+      created += result.items.length;
+      result.errors.forEach((error) => toast.error(error.name, { description: error.message }));
+    }
+    toast("Sucesso", { description: created === 1 ? "Banner enviado." : `${created} banners enviados.` });
   } catch (error) {
     toast.error("Erro", { description: errorMessage(error, "Não foi possível enviar as imagens.") });
   } finally {
     uploading.value = false;
+    if (created) {
+      page.value = 1;
+      search.value = "";
+      await load();
+    }
   }
 };
 
