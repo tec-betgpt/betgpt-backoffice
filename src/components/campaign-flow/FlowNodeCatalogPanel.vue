@@ -16,7 +16,7 @@
               :key="String(item.key)"
               type="button"
               class="flex flex-col items-center gap-2 rounded-lg border border-border p-4 text-center transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
-              :disabled="disabled || (item.category === 'trigger' && hasTrigger && !isCurrentTrigger(String(item.key)))"
+              :disabled="disabled || (item.category === 'trigger' && hasTrigger && !isCurrentTrigger(String(item.key))) || !isNodeCompatible(item, triggerMode ?? null)"
               :title="item.description"
               @click="emit('add-node', item)"
             >
@@ -32,6 +32,9 @@
                 class="text-[10px] text-muted-foreground"
               >
                 1 por fluxo
+              </span>
+              <span v-else-if="!isNodeCompatible(item, triggerMode ?? null)" class="text-[10px] text-muted-foreground">
+                {{ flowModeFor(item) === "player" ? "Precisa de jogador" : "Só no fluxo por horário" }}
               </span>
             </button>
           </div>
@@ -57,11 +60,17 @@ import {
   MessageSquare,
   Zap,
   Radar,
-   AppWindow,
+  AppWindow,
+  CalendarClock,
+  Reply,
+  Send,
 } from "lucide-vue-next";
 import { Input } from "@/components/ui/input";
 import {
   FLOW_NODE_CATEGORY_LABELS,
+  flowModeFor,
+  isNodeCompatible,
+  type FlowMode,
   type FlowNodeCategory,
   type FlowNodeTypeCatalogItem,
 } from "@/contracts/campaignFlow";
@@ -72,6 +81,8 @@ const props = defineProps<{
   disabled?: boolean;
   /** Tipos de gatilho já presentes no canvas (máximo 1 gatilho por fluxo). */
   triggerTypes?: string[];
+  /** Modo do gatilho atual; nós de outro modo ficam desabilitados. */
+  triggerMode?: FlowMode | null;
 }>();
 
 const emit = defineEmits<{
@@ -95,12 +106,15 @@ const NODE_ICONS: Record<string, typeof Zap> = {
   deposit_made: Zap,
   site_page_viewed: Radar,
   site_event: Radar,
+  schedule: CalendarClock,
   wait_for_deposit: DollarSign,
   delay: Clock,
   send_sms: MessageSquare,
   send_email: Mail,
   send_popup: AppWindow,
   send_notification: Bell,
+  send_telegram: Send,
+  reply_telegram: Reply,
   mark_converted: CheckCircle2,
 };
 

@@ -135,6 +135,12 @@ export function createDefaultNodeConfig(nodeType: string): Record<string, unknow
       return { subject: "", message: "", link_id: null };
     case "send_popup":
       return { asset_id: null, expires_hours: 24 };
+    case "schedule":
+      return { mode: "interval", every_value: 6, every_unit: "minutes", times: [], window_start: null, window_end: null, weekdays: [], skip_if_running: true };
+    case "send_telegram":
+      return { chat_ids: [], asset_id: null, message: "", link_id: null, disable_preview: false };
+    case "reply_telegram":
+      return { reply_to: null, asset_id: null, message: "GREENNNN ✅✅", link_id: null, disable_preview: false };
     case "send_notification":
       return { title: "", body: "", link_url: "", link_label: "", image_url: "", expires_hours: 72 };
     default:
