@@ -257,6 +257,40 @@ export type FlowRecoveryReportParams = {
   fee_percent?: number;
 };
 
+/** Relatório da jornada por horário (GET /v1/campaigns/{id}/flow/schedule-report). */
+export type FlowScheduleReportGroup = {
+  id: number;
+  name: string;
+  exists: boolean;
+  in_flow: boolean;
+  can_post: boolean;
+  bot: { name: string; username: string; status: string } | null;
+  last_error: string | null;
+  sent: number;
+  failed: number;
+  last_sent_at: string | null;
+  last_failure_at: string | null;
+  last_failure: string | null;
+};
+
+export type FlowScheduleReport = {
+  period: { start: string; end: string };
+  retention_days: number;
+  totals: {
+    runs: number;
+    completed: number;
+    failed: number;
+    open: number;
+    sent: number;
+    send_failures: number;
+    link_clicks: number;
+  };
+  daily: { date: string; runs: number; sent: number; failed: number }[];
+  hourly: { hour: number; runs: number; sent: number }[];
+  groups: FlowScheduleReportGroup[];
+  links: { id: number; code: string; short_url: string; clicks: number }[];
+};
+
 export const FLOW_NODE_CATEGORY_LABELS: Record<FlowNodeCategory, string> = {
   trigger: "Gatilhos",
   condition: "Condições",

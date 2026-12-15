@@ -284,7 +284,7 @@
             </div>
 
             <div v-else class="mx-auto w-full max-w-4xl space-y-6 px-6 pb-10 pt-8">
-              <Card v-if="flowStats">
+              <Card v-if="flowStats && !isScheduleFlow">
                 <CardHeader>
                   <CardTitle>Resultados da jornada</CardTitle>
                   <CardDescription>Jogadores que entraram pelo gatilho desde a ativação.</CardDescription>
@@ -308,7 +308,8 @@
                   </div>
                 </CardContent>
               </Card>
-              <FlowRecoveryReport v-if="flowStats && campaign?.id" :campaign-id="campaign.id" />
+              <FlowScheduleReport v-if="flowStats && campaign?.id && isScheduleFlow" :campaign-id="campaign.id" />
+              <FlowRecoveryReport v-else-if="flowStats && campaign?.id" :campaign-id="campaign.id" />
               <FlowSummaryPanel :definition="form.flow_config?.definition || null" />
               <FlowEstimatePanel
                 :estimate="flowEstimate"
@@ -822,6 +823,7 @@ import FlowEditorCanvas from "@/components/campaign-flow/FlowEditorCanvas.vue";
 import FlowEstimatePanel from "@/components/campaign-flow/FlowEstimatePanel.vue";
 import FlowSummaryPanel from "@/components/campaign-flow/FlowSummaryPanel.vue";
 import FlowRecoveryReport from "@/components/campaign-flow/FlowRecoveryReport.vue";
+import FlowScheduleReport from "@/components/campaign-flow/FlowScheduleReport.vue";
 import {
   createCampaign,
   deleteCampaign,
@@ -1001,6 +1003,8 @@ const FLOW_ACTION_TOASTS: Record<FlowLifecycleAction, string> = {
 const FLOW_STATS_POLL_MS = 30000;
 
 const flowStats = ref<FlowStatsResponse | null>(null);
+// A jornada por horário não tem jogador: troca os resultados de recuperação pelo relatório dos grupos.
+const isScheduleFlow = computed(() => (form.flow_config?.definition?.nodes || []).some((node) => node.type === "schedule"));
 const flowAction = ref<FlowLifecycleAction | null>(null);
 const isFlowActivateDialogOpen = ref(false);
 const isFlowCancelDialogOpen = ref(false);
