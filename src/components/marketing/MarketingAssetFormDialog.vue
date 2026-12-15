@@ -130,7 +130,25 @@
             </div>
           </div>
 
-          <div v-if="channel !== 'callcenter'" class="space-y-2 md:col-span-2">
+          <div v-if="channel === 'telegram'" class="grid gap-4 md:col-span-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
+            <div class="space-y-2">
+              <Label for="asset-body">Mensagem</Label>
+              <TelegramTextEditor id="asset-body" v-model="form.body" />
+              <p class="text-xs text-muted-foreground">
+                {{ telegramLength }} / {{ TELEGRAM_MAX_LENGTH }} caracteres. Aceita negrito, itálico, sublinhado, riscado, link, código, citação e spoiler.
+              </p>
+              <label class="flex items-center gap-2 text-sm">
+                <Switch v-model="form.disablePreview" />
+                Não mostrar a prévia do primeiro link
+              </label>
+            </div>
+            <div class="space-y-2">
+              <Label>Como fica no Telegram</Label>
+              <TelegramMessagePreview :body="form.body" />
+            </div>
+          </div>
+
+          <div v-else-if="channel !== 'callcenter'" class="space-y-2 md:col-span-2">
             <Label for="asset-body">{{ bodyLabel }}</Label>
             <HtmlEditor v-if="usesHtmlEditor" v-model="form.body" />
             <Textarea
@@ -227,8 +245,12 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "vue-sonner";
+import { TELEGRAM_MAX_LENGTH, telegramVisibleLength } from "@/lib/telegramHtml";
+import TelegramMessagePreview from "./telegram/TelegramMessagePreview.vue";
+import TelegramTextEditor from "./telegram/TelegramTextEditor.vue";
 import { MARKETING_CHANNEL_LABELS, type MarketingAsset, type MarketingChannel } from "@/contracts/marketingAssets";
 import {
   createMarketingAsset,
@@ -265,6 +287,7 @@ const emailBuilder = ref<InstanceType<typeof EmailBuilderEditor> | null>(null);
 const emailEditorKey = ref(0);
 const channelLabel = computed(() => MARKETING_CHANNEL_LABELS[props.channel]);
 const isEmail = computed(() => props.channel === "email");
+const telegramLength = computed(() => telegramVisibleLength(form.body));
 const usesHtmlEditor = computed(() => ["inbox", "rcs", "popup"].includes(props.channel));
 const bodyLabel = computed(() => {
   if (props.channel === "sms" || props.channel === "whatsapp") return "Mensagem";

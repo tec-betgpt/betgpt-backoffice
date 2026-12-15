@@ -21,6 +21,23 @@ describe("marketingAssetForm", () => {
     expect(validateAssetForm(form, "email")).toBeNull();
   });
 
+  it("monta e preenche o template do Telegram", () => {
+    const form = { ...createEmptyAssetForm(), name: "Sinal", body: "<b>Entrada confirmada</b>", disablePreview: true };
+    expect(validateAssetForm(form, "telegram")).toBeNull();
+
+    const payload = buildAssetPayload(form, "telegram", 3);
+    expect(payload.channel).toBe("telegram");
+    expect(payload.payload).toEqual({ disable_preview: true });
+    expect(buildAssetPayload({ ...form, disablePreview: false }, "telegram", 3).payload).toBeNull();
+
+    const filled = fillAssetForm({ ...payload, id: 1, project_id: 3, payload: { disable_preview: true } } as MarketingAsset);
+    expect(filled.disablePreview).toBe(true);
+
+    expect(validateAssetForm({ ...form, body: "a".repeat(4097) }, "telegram")).toBe(
+      "A mensagem passa do limite de 4096 caracteres do Telegram.",
+    );
+  });
+
   it("monta payload de e-mail com remetente e JSON", () => {
     const form = {
       ...createEmptyAssetForm(),
