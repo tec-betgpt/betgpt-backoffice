@@ -396,7 +396,11 @@ async function sendTest() {
         ? { telegram_chat_id: Number(testRecipient.value) }
         : { recipient_phone: testRecipient.value.trim() };
     const result = await sendMarketingAssetTest(testAsset.value, payload);
-    toast.success("Envio de teste solicitado", { description: result.status ? `Status: ${result.status}` : `ID: ${result.message_id}` });
+    if (result.notice) {
+      toast.warning("Teste enviado", { description: result.notice, duration: 10000 });
+    } else {
+      toast.success("Envio de teste solicitado", { description: result.status ? `Status: ${result.status}` : `ID: ${result.message_id}` });
+    }
     testAsset.value = null;
   } catch (error: any) {
     testError.value = error?.response?.data?.message || error?.message || "Falha ao enviar o teste.";

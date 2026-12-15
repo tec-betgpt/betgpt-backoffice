@@ -137,6 +137,7 @@
               <p class="text-xs text-muted-foreground">
                 {{ telegramLength }} / {{ TELEGRAM_MAX_LENGTH }} caracteres. Aceita negrito, itálico, sublinhado, riscado, link, código, citação e spoiler.
               </p>
+              <p v-for="error in templateErrors" :key="error" class="text-xs font-medium text-destructive">{{ error }}</p>
               <label class="flex items-center gap-2 text-sm">
                 <Switch v-model="form.disablePreview" />
                 Não mostrar a prévia do primeiro link
@@ -249,6 +250,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "vue-sonner";
 import { TELEGRAM_MAX_LENGTH, telegramVisibleLength } from "@/lib/telegramHtml";
+import { templateFunctionErrors } from "@/lib/templateFunctions";
 import TelegramMessagePreview from "./telegram/TelegramMessagePreview.vue";
 import TelegramTextEditor from "./telegram/TelegramTextEditor.vue";
 import { MARKETING_CHANNEL_LABELS, type MarketingAsset, type MarketingChannel } from "@/contracts/marketingAssets";
@@ -288,6 +290,7 @@ const emailEditorKey = ref(0);
 const channelLabel = computed(() => MARKETING_CHANNEL_LABELS[props.channel]);
 const isEmail = computed(() => props.channel === "email");
 const telegramLength = computed(() => telegramVisibleLength(form.body));
+const templateErrors = computed(() => templateFunctionErrors(form.body));
 const usesHtmlEditor = computed(() => ["inbox", "rcs", "popup"].includes(props.channel));
 const bodyLabel = computed(() => {
   if (props.channel === "sms" || props.channel === "whatsapp") return "Mensagem";
