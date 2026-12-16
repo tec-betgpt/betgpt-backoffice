@@ -114,6 +114,9 @@ export function validateAssetForm(form: MarketingAssetFormState, channel: Market
     return `A mensagem passa do limite de ${TELEGRAM_MAX_LENGTH} caracteres do Telegram.`;
   }
   if (channel === "webpush" && !form.title.trim()) return "Informe o título do Webpush.";
+  if (channel === "webpush" && form.icon.trim() && !/^https:\/\//i.test(form.icon.trim())) {
+    return "O ícone do Webpush precisa de um endereço https.";
+  }
   if (channel === "inbox" && form.imageUrl.trim() && !/^https:\/\//i.test(form.imageUrl.trim())) {
     return "A imagem do Inbox precisa de um endereço https.";
   }

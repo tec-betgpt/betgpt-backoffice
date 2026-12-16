@@ -80,8 +80,9 @@
 
           <template v-if="channel === 'webpush'">
             <div class="space-y-2 md:col-span-2">
-              <Label for="asset-icon">Imagem (opcional)</Label>
+              <Label for="asset-icon">Ícone (opcional)</Label>
               <Input id="asset-icon" v-model="form.icon" type="url" placeholder="https://..." />
+              <p class="text-xs text-muted-foreground">Imagem quadrada em https, como o logo da casa. Aparece ao lado do título.</p>
             </div>
             <div class="space-y-2 md:col-span-2">
               <Label for="asset-action-url">Link</Label>

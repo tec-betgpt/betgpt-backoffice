@@ -157,6 +157,16 @@ export interface SiteNotificationConfig {
   icon?: "envelope" | "bell" | null;
 }
 
+export interface SitePushConfig {
+  enabled: boolean;
+  file?: string | null;
+  prompt_title?: string | null;
+  prompt_text?: string | null;
+  prompt_button?: string | null;
+  prompt_delay?: number | null;
+  color?: string | null;
+}
+
 export interface SiteTrackerSettings {
   public_key: string;
   is_active: boolean;
@@ -168,6 +178,10 @@ export interface SiteTrackerSettings {
   socket_config?: SiteSocketConfig | null;
   datalayer_config?: SiteSocketConfig | null;
   notification_config?: SiteNotificationConfig | null;
+  push_config?: SitePushConfig | null;
+  push_available?: boolean;
+  push_subscribers?: number;
+  push_worker?: string;
   snippet: string;
 }
 
@@ -188,6 +202,7 @@ export interface SiteTrackingSettingsPayload {
   socket_config?: SiteSocketConfig | null;
   datalayer_config?: SiteSocketConfig | null;
   notification_config?: SiteNotificationConfig | null;
+  push_config?: SitePushConfig | null;
 }
 
 export default {

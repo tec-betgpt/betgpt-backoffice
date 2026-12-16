@@ -138,6 +138,24 @@
 
         <div class="flex items-start justify-between gap-3 p-4">
           <div class="min-w-0 flex-1 space-y-1">
+            <p class="text-sm font-medium">8. Web Push (opcional)</p>
+            <p class="text-xs text-muted-foreground">
+              Notificação no navegador do jogador, mesmo com o site fechado. Enviada pelas campanhas de Web Push.
+            </p>
+            <p class="text-sm">
+              <span v-if="tracker.push_available === false" class="text-muted-foreground">Indisponível: faltam as chaves no servidor</span>
+              <span v-else-if="tracker.push_config?.enabled">
+                Ligado · {{ (tracker.push_subscribers ?? 0).toLocaleString("pt-BR") }}
+                {{ tracker.push_subscribers === 1 ? "jogador inscrito" : "jogadores inscritos" }}
+              </span>
+              <span v-else class="text-muted-foreground">Desligado</span>
+            </p>
+          </div>
+          <Button size="sm" variant="outline" class="shrink-0" :disabled="tracker.push_available === false" @click="openPush">Alterar</Button>
+        </div>
+
+        <div class="flex items-start justify-between gap-3 p-4">
+          <div class="min-w-0 flex-1 space-y-1">
             <p class="text-sm font-medium">Chave</p>
             <p class="font-mono text-xs break-all">{{ tracker.public_key }}</p>
           </div>
@@ -415,6 +433,79 @@
     </DialogContent>
   </Dialog>
 
+  <Dialog v-model:open="pushOpen">
+    <DialogContent class="sm:max-w-lg">
+      <DialogHeader>
+        <DialogTitle>Web Push</DialogTitle>
+        <DialogDescription>
+          O jogador logado recebe um convite para ativar as notificações. As mensagens são enviadas em Campanhas, no canal Web Push.
+        </DialogDescription>
+      </DialogHeader>
+      <div class="max-h-[65vh] space-y-4 overflow-y-auto pr-1">
+        <label class="flex items-center gap-3 text-sm">
+          <Switch v-model:checked="pushForm.enabled" />
+          Convidar os jogadores a ativar
+        </label>
+        <div class="space-y-1.5 rounded-md border bg-muted/40 p-3">
+          <p class="text-sm font-medium">Arquivo no site do cliente</p>
+          <p class="text-xs text-muted-foreground">
+            Publicar na raiz do domínio um arquivo com o nome abaixo e só esta linha. Se o site já tiver outro service worker
+            (como o das plataformas que têm notificação própria), o Web Push não liga, para não substituir o dele.
+          </p>
+          <div class="space-y-1.5">
+            <Label>Nome do arquivo</Label>
+            <Input v-model="pushForm.file" class="font-mono" placeholder="/elevate-sw.js" maxlength="120" :disabled="!pushForm.enabled" />
+          </div>
+          <div class="relative">
+            <pre class="overflow-x-auto rounded bg-background p-2 pr-10 font-mono text-xs">{{ tracker?.push_worker }}</pre>
+            <Button size="sm" variant="ghost" class="absolute right-1 top-1" @click="copy(tracker?.push_worker ?? '', 'Conteúdo copiado')">
+              <Copy class="size-4" />
+            </Button>
+          </div>
+        </div>
+        <div class="space-y-1.5">
+          <Label>Título do convite</Label>
+          <Input v-model="pushForm.prompt_title" placeholder="Ative as notificações" maxlength="80" :disabled="!pushForm.enabled" />
+        </div>
+        <div class="space-y-1.5">
+          <Label>Texto do convite</Label>
+          <Textarea
+            v-model="pushForm.prompt_text"
+            rows="2"
+            placeholder="Receba avisos de bônus e novidades direto no seu navegador."
+            maxlength="200"
+            :disabled="!pushForm.enabled"
+          />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="space-y-1.5">
+            <Label>Botão</Label>
+            <Input v-model="pushForm.prompt_button" placeholder="Ativar" maxlength="30" :disabled="!pushForm.enabled" />
+          </div>
+          <div class="space-y-1.5">
+            <Label>Mostrar após (segundos)</Label>
+            <Input v-model.number="pushForm.prompt_delay" type="number" min="0" max="600" :disabled="!pushForm.enabled" />
+          </div>
+        </div>
+        <div class="space-y-1.5">
+          <Label>Cor do botão</Label>
+          <div class="flex items-center gap-2">
+            <input v-model="pushForm.color" type="color" class="h-9 w-12 cursor-pointer rounded border" :disabled="!pushForm.enabled" />
+            <Input v-model="pushForm.color" class="w-32 font-mono" maxlength="7" :disabled="!pushForm.enabled" />
+          </div>
+        </div>
+        <p class="text-xs text-muted-foreground">Quem recusar o convite só vê de novo depois de 7 dias.</p>
+      </div>
+      <DialogFooter>
+        <Button variant="outline" @click="pushOpen = false">Cancelar</Button>
+        <Button :disabled="isBusy || !pushFormValid" @click="savePush">
+          <Spinner v-if="isBusy" class="mr-2 size-4" />
+          Salvar
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+
   <AlertDialog v-model:open="rotateOpen">
     <AlertDialogContent>
       <AlertDialogHeader>
@@ -503,6 +594,50 @@ const saveNotices = async () => {
     ? { enabled: true, selector: form.selector.trim() || null, color: form.color, icon: form.icon }
     : { enabled: false };
   if (await save({ notification_config: payload }, form.enabled ? "Inbox ligado" : "Inbox desligado")) noticesOpen.value = false;
+};
+
+const pushOpen = ref(false);
+const pushForm = ref({ enabled: false, file: "", prompt_title: "", prompt_text: "", prompt_button: "", prompt_delay: 8 as number | "", color: "#16a34a" });
+const pushFormValid = computed(() => {
+  const form = pushForm.value;
+  if (!form.enabled) return true;
+  const delay = form.prompt_delay === "" ? 8 : Number(form.prompt_delay);
+  return (
+    /^#[0-9a-fA-F]{6}$/.test(form.color) &&
+    (!form.file.trim() || /^\/[\w\-/.]*\.js$/.test(form.file.trim())) &&
+    Number.isInteger(delay) && delay >= 0 && delay <= 600
+  );
+});
+
+const openPush = () => {
+  const config = props.tracker?.push_config;
+  pushForm.value = {
+    enabled: Boolean(config?.enabled),
+    file: config?.file ?? "",
+    prompt_title: config?.prompt_title ?? "",
+    prompt_text: config?.prompt_text ?? "",
+    prompt_button: config?.prompt_button ?? "",
+    prompt_delay: config?.prompt_delay ?? 8,
+    color: config?.color ?? "#16a34a",
+  };
+  pushOpen.value = true;
+};
+
+const savePush = async () => {
+  const form = pushForm.value;
+  const text = (value: string) => value.trim() || null;
+  const payload = form.enabled
+    ? {
+        enabled: true,
+        file: text(form.file),
+        prompt_title: text(form.prompt_title),
+        prompt_text: text(form.prompt_text),
+        prompt_button: text(form.prompt_button),
+        prompt_delay: form.prompt_delay === "" ? 8 : Number(form.prompt_delay),
+        color: form.color,
+      }
+    : { enabled: false };
+  if (await save({ push_config: payload }, form.enabled ? "Web Push ligado" : "Web Push desligado")) pushOpen.value = false;
 };
 
 const socketRules = computed(() =>

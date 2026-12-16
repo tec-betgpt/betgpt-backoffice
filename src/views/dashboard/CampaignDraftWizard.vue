@@ -746,6 +746,7 @@
           <AlertDialogDescription>
             A campanha <strong>{{ campaign?.name }}</strong> será validada e enviada para o pipeline de disparo
             <template v-if="form.channel === 'email'"> via SMTP (e-mail).</template>
+            <template v-else-if="form.channel === 'webpush'"> pelo Elevate Pulse (Web Push), só para jogadores que ativaram as notificações no site.</template>
             <template v-else-if="isSiteChannel"> pelo Elevate Pulse ({{ form.channel === 'inbox' ? 'Inbox' : 'OnSite' }}), só para jogadores já reconhecidos no site.</template>
             <template v-else> via SMS Funnel.</template>
             <span v-if="launchEstimate">
@@ -1030,7 +1031,7 @@ const detectedMessageLinks = computed(() => Array.from(new Set(
   form.messages.flatMap((message) => message.detected_links || []),
 )));
 
-const isSiteChannel = computed(() => form.channel === "inbox" || form.channel === "popup");
+const isSiteChannel = computed(() => ["inbox", "popup", "webpush"].includes(form.channel ?? ""));
 
 function onChannelsChange() {
   const primaryMessage = form.messages[0];
