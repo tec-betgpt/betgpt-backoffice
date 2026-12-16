@@ -145,7 +145,7 @@
             <p class="text-sm">
               <span v-if="tracker.push_available === false" class="text-muted-foreground">Indisponível: faltam as chaves no servidor</span>
               <span v-else-if="tracker.push_config?.enabled">
-                Ligado · {{ (tracker.push_subscribers ?? 0).toLocaleString("pt-BR") }}
+                Ligado{{ tracker.push_config.worker === "site" ? ", pelo service worker do site" : "" }} · {{ (tracker.push_subscribers ?? 0).toLocaleString("pt-BR") }}
                 {{ tracker.push_subscribers === 1 ? "jogador inscrito" : "jogadores inscritos" }}
               </span>
               <span v-else class="text-muted-foreground">Desligado</span>
@@ -446,11 +446,38 @@
           <Switch v-model:checked="pushForm.enabled" />
           Convidar os jogadores a ativar
         </label>
-        <div class="space-y-1.5 rounded-md border bg-muted/40 p-3">
+        <RadioGroup v-model="pushForm.worker" class="space-y-2" :disabled="!pushForm.enabled">
+          <div class="flex items-start gap-2">
+            <RadioGroupItem id="push-own" value="own" class="mt-0.5" />
+            <Label for="push-own" class="font-normal leading-snug">
+              Arquivo nosso no site
+              <span class="block text-xs text-muted-foreground">Para site próprio do cliente, onde dá para publicar um arquivo.</span>
+            </Label>
+          </div>
+          <div class="flex items-start gap-2">
+            <RadioGroupItem id="push-site" value="site" class="mt-0.5" />
+            <Label for="push-site" class="font-normal leading-snug">
+              Service worker que o site já tem
+              <span class="block text-xs text-muted-foreground">
+                Para sites de plataforma (ex.: /sw.js). Só funciona com o push da plataforma desligado no painel dela: quem ela
+                já inscreveu continua com ela.
+              </span>
+            </Label>
+          </div>
+        </RadioGroup>
+        <div v-if="pushForm.worker === 'site'" class="space-y-1.5 rounded-md border bg-muted/40 p-3">
+          <Label>Arquivo do service worker do site</Label>
+          <Input v-model="pushForm.file" class="font-mono" placeholder="/sw.js" maxlength="120" :disabled="!pushForm.enabled" />
+          <p class="text-xs text-muted-foreground">
+            O service worker do site precisa mostrar notificações no formato padrão (título, texto, ícone e link). O das
+            plataformas que conhecemos já faz isso.
+          </p>
+        </div>
+        <div v-else class="space-y-1.5 rounded-md border bg-muted/40 p-3">
           <p class="text-sm font-medium">Arquivo no site do cliente</p>
           <p class="text-xs text-muted-foreground">
-            Publicar na raiz do domínio um arquivo com o nome abaixo e só esta linha. Se o site já tiver outro service worker
-            (como o das plataformas que têm notificação própria), o Web Push não liga, para não substituir o dele.
+            Publicar na raiz do domínio um arquivo com o nome abaixo e só esta linha. Se o site já tiver outro service worker,
+            o Web Push não liga, para não substituir o dele: nesse caso, use a outra opção.
           </p>
           <div class="space-y-1.5">
             <Label>Nome do arquivo</Label>
@@ -597,14 +624,14 @@ const saveNotices = async () => {
 };
 
 const pushOpen = ref(false);
-const pushForm = ref({ enabled: false, file: "", prompt_title: "", prompt_text: "", prompt_button: "", prompt_delay: 8 as number | "", color: "#16a34a" });
+const pushForm = ref({ enabled: false, worker: "own" as "own" | "site", file: "", prompt_title: "", prompt_text: "", prompt_button: "", prompt_delay: 8 as number | "", color: "#16a34a" });
 const pushFormValid = computed(() => {
   const form = pushForm.value;
   if (!form.enabled) return true;
   const delay = form.prompt_delay === "" ? 8 : Number(form.prompt_delay);
   return (
     /^#[0-9a-fA-F]{6}$/.test(form.color) &&
-    (!form.file.trim() || /^\/[\w\-/.]*\.js$/.test(form.file.trim())) &&
+    (form.worker === "site" ? /^\/[\w\-/.]*\.js$/.test(form.file.trim()) : !form.file.trim() || /^\/[\w\-/.]*\.js$/.test(form.file.trim())) &&
     Number.isInteger(delay) && delay >= 0 && delay <= 600
   );
 });
@@ -613,6 +640,7 @@ const openPush = () => {
   const config = props.tracker?.push_config;
   pushForm.value = {
     enabled: Boolean(config?.enabled),
+    worker: config?.worker === "site" ? "site" : "own",
     file: config?.file ?? "",
     prompt_title: config?.prompt_title ?? "",
     prompt_text: config?.prompt_text ?? "",
@@ -629,6 +657,7 @@ const savePush = async () => {
   const payload = form.enabled
     ? {
         enabled: true,
+        worker: form.worker,
         file: text(form.file),
         prompt_title: text(form.prompt_title),
         prompt_text: text(form.prompt_text),
