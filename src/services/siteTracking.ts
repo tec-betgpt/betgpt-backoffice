@@ -114,19 +114,6 @@ export type PulseDeliveryTarget =
   | ({ target: "list"; list: PulseList; path?: string | null } & PulsePeriod)
   | { target: "target_audience"; target_audience_id?: number | null };
 
-export interface PulseDelivery {
-  id: string;
-  popup: string | null;
-  created_by: string | null;
-  created_at: string;
-  expires_at: string;
-  total: number;
-  delivered: number;
-  shown: number;
-  clicked: number;
-  closed: number;
-}
-
 export interface SiteFavoriteConfig {
   selector?: string | null;
   active_selector?: string | null;
@@ -167,35 +154,17 @@ export interface SiteNotificationConfig {
   enabled: boolean;
   selector?: string | null;
   color?: string | null;
+  icon?: "envelope" | "bell" | null;
 }
 
-export type PulseNotificationTarget = "everyone" | "list" | "target_audience";
-
-export interface PulseNotificationInput {
-  title: string;
-  body?: string | null;
-  image_url?: string | null;
-  link_url?: string | null;
-  link_label?: string | null;
-  target: PulseNotificationTarget;
-  list?: PulseList | null;
-  target_audience_id?: number | null;
-  expires_days: number;
-}
-
-export interface PulseNotification {
-  id: number;
-  title: string;
-  body: string | null;
-  image_url: string | null;
-  link_url: string | null;
-  link_label: string | null;
-  audience: string | null;
-  recipients: number;
-  reads: number;
-  created_by: string | null;
-  created_at: string;
-  expires_at: string | null;
+export interface SitePushConfig {
+  enabled: boolean;
+  file?: string | null;
+  prompt_title?: string | null;
+  prompt_text?: string | null;
+  prompt_button?: string | null;
+  prompt_delay?: number | null;
+  color?: string | null;
 }
 
 export interface SiteTrackerSettings {
@@ -209,6 +178,10 @@ export interface SiteTrackerSettings {
   socket_config?: SiteSocketConfig | null;
   datalayer_config?: SiteSocketConfig | null;
   notification_config?: SiteNotificationConfig | null;
+  push_config?: SitePushConfig | null;
+  push_available?: boolean;
+  push_subscribers?: number;
+  push_worker?: string;
   snippet: string;
 }
 
@@ -229,6 +202,7 @@ export interface SiteTrackingSettingsPayload {
   socket_config?: SiteSocketConfig | null;
   datalayer_config?: SiteSocketConfig | null;
   notification_config?: SiteNotificationConfig | null;
+  push_config?: SitePushConfig | null;
 }
 
 export default {
@@ -270,25 +244,6 @@ export default {
   async deleteRule(projectId: number, id: number): Promise<void> {
     await api.delete(`/projects/${projectId}/site-rules/${id}`);
   },
-  async notifications(projectId: number): Promise<PulseNotification[]> {
-    const { data } = await api.get(`/projects/${projectId}/site-notifications`);
-    return data.data;
-  },
-
-  async sendNotification(projectId: number, payload: PulseNotificationInput): Promise<{ message: string; recipients: number }> {
-    const { data } = await api.post(`/projects/${projectId}/site-notifications`, payload);
-    return { message: data.message, recipients: data.data.recipients };
-  },
-
-  async deleteNotification(projectId: number, id: number): Promise<void> {
-    await api.delete(`/projects/${projectId}/site-notifications/${id}`);
-  },
-
-  async deliveries(projectId: number): Promise<PulseDelivery[]> {
-    const { data } = await api.get(`/projects/${projectId}/site-deliveries`);
-    return data.data;
-  },
-
   async sendPopup(
     projectId: number,
     payload: Record<string, unknown> & { marketing_asset_id: number; expires_minutes: number },

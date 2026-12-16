@@ -16,10 +16,6 @@
             <RefreshCw v-else class="size-4" />
             Atualizar
           </Button>
-          <Button v-if="meta?.total" size="sm" variant="outline" @click="sendToList">
-            <Send class="size-4" />
-            Enviar pop-up
-          </Button>
           <Button v-if="canCreateAudience" size="sm" @click="createAudience">
             <UsersRound class="size-4" />
             Criar público
@@ -240,16 +236,6 @@ const audiencePrefill = () => {
 };
 
 const sendDialog = ref<InstanceType<typeof PulseSendPopupDialog> | null>(null);
-
-const sendToList = () => {
-  sendDialog.value?.open({
-    target: "list",
-    list: list.value,
-    path: path.value,
-    ...period.value,
-    label: `Para os ${formatNumber(meta.value?.total ?? 0)} jogador(es) desta lista: ${title.value.toLowerCase()}.`,
-  });
-};
 
 const sendToPlayer = (player: PulsePlayer) => {
   sendDialog.value?.open({

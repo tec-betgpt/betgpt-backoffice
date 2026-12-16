@@ -80,8 +80,9 @@
 
           <template v-if="channel === 'webpush'">
             <div class="space-y-2 md:col-span-2">
-              <Label for="asset-icon">Imagem (opcional)</Label>
+              <Label for="asset-icon">Ícone (opcional)</Label>
               <Input id="asset-icon" v-model="form.icon" type="url" placeholder="https://..." />
+              <p class="text-xs text-muted-foreground">Imagem quadrada em https, como o logo da casa. Aparece ao lado do título.</p>
             </div>
             <div class="space-y-2 md:col-span-2">
               <Label for="asset-action-url">Link</Label>
@@ -91,8 +92,17 @@
 
           <template v-if="channel === 'inbox'">
             <div class="space-y-2 md:col-span-2">
-              <Label for="asset-action-url">Link (opcional)</Label>
+              <Label for="asset-image-url">Imagem (opcional)</Label>
+              <Input id="asset-image-url" v-model="form.imageUrl" type="url" placeholder="https://..." />
+              <p class="text-xs text-muted-foreground">Endereço https da imagem, por exemplo um banner hospedado em Marketing › Banners.</p>
+            </div>
+            <div class="space-y-2">
+              <Label for="asset-action-url">Link do botão (opcional)</Label>
               <Input id="asset-action-url" v-model="form.actionUrl" type="url" placeholder="https://..." />
+            </div>
+            <div class="space-y-2">
+              <Label for="asset-action-label">Texto do botão</Label>
+              <Input id="asset-action-label" v-model="form.actionLabel" maxlength="40" placeholder="Ver oferta" />
             </div>
           </template>
 

@@ -160,7 +160,7 @@ export const FLOW_NODE_TYPE_LABELS: Record<string, string> = {
   send_sms: "Enviar SMS",
   send_email: "Enviar e-mail",
   send_popup: "Mostrar pop-up no site",
-  send_notification: "Notificar no sino do site",
+  send_notification: "Enviar para o Inbox do site",
   send_telegram: "Enviar no Telegram",
   reply_telegram: "Responder no Telegram",
   run_code: "Código JavaScript",
@@ -197,7 +197,7 @@ export type FlowNodeStats = {
   failed: number;
   yes: number;
   no: number;
-  /** Só nos nós de sino: jogadores que leram a notificação. */
+  /** Só nos nós de Inbox: jogadores que leram a notificação. */
   read?: number;
 };
 
