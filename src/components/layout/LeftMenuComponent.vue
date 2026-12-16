@@ -325,10 +325,12 @@ import {
   LogOut,
   ChevronsUpDown,
   Send,
+  SendHorizontal,
   ChartNoAxesCombined,
   MailCheck,
   Mail,
   AtSign,
+  Images,
   Radar,
   MessagesSquare,
   Album,
@@ -457,7 +459,7 @@ const navMenu = computed(() => {
       name: "Home",
       url: { name: "home" },
       icon: Home,
-      show: canAccess("access-to-dashboard"),
+      show: true,
     },
     {
       name: "Elevate Brain",
@@ -648,6 +650,14 @@ const navMenu = computed(() => {
             activeGroupProject.value?.type === "project",
         },
         {
+          name: "Banners",
+          url: { name: "marketing.banners" },
+          icon: Images,
+          show:
+            canAccess("access-to-marketing") &&
+            activeGroupProject.value?.type === "project",
+        },
+        {
           name: "Inbox",
           url: { name: "marketing.inbox" },
           icon: MessageCircleMore,
@@ -688,6 +698,14 @@ const navMenu = computed(() => {
           url: { name: "marketing.rcs" },
           icon: RadioTower,
           show: canAccess("access-to-marketing"),
+        },
+        {
+          name: "Telegram",
+          url: { name: "marketing.telegram" },
+          icon: SendHorizontal,
+          show:
+            canAccess("access-to-marketing") &&
+            activeGroupProject.value?.type === "project",
         },
       ],
     },

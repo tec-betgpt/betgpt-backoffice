@@ -9,6 +9,8 @@
 
 export type FlowNodeCategory = "trigger" | "condition" | "action";
 
+export type FlowMode = "player" | "schedule" | "any";
+
 /** Tipos de nó do catálogo do backend (App\Enums\CampaignFlowNodeType). */
 export type FlowNodeType =
   | "campaign_started"
@@ -18,11 +20,15 @@ export type FlowNodeType =
   | "pix_generated"
   | "site_page_viewed"
   | "site_event"
+  | "schedule"
   | "wait_for_deposit"
   | "delay"
   | "send_sms"
   | "send_email"
   | "send_popup"
+  | "send_notification"
+  | "send_telegram"
+  | "reply_telegram"
   | "mark_converted";
 
 export type FlowNodePosition = {
@@ -96,6 +102,8 @@ export type FlowNodeTypeCatalogItem = {
   description: string;
   event?: string | null;
   channel?: "sms" | "email" | string;
+  /** Com quem o nó funciona: fluxo de jogador, fluxo por horário ou os dois. */
+  flow_mode?: FlowMode;
   outputs?: string[];
   required_config?: string[];
   config_fields?: FlowConfigField[];
@@ -145,11 +153,15 @@ export const FLOW_NODE_TYPE_LABELS: Record<string, string> = {
   pix_generated: "Pix gerado",
   site_page_viewed: "Visitou uma página",
   site_event: "Evento do site",
+  schedule: "Por horário",
   wait_for_deposit: "Aguardar depósito",
   delay: "Aguardar",
   send_sms: "Enviar SMS",
   send_email: "Enviar e-mail",
   send_popup: "Mostrar pop-up no site",
+  send_notification: "Notificar no sino do site",
+  send_telegram: "Enviar no Telegram",
+  reply_telegram: "Responder no Telegram",
   mark_converted: "Marcar como convertido",
 };
 
@@ -161,11 +173,15 @@ export const FLOW_NODE_TYPE_CATEGORY: Record<string, FlowNodeCategory> = {
   pix_generated: "trigger",
   site_page_viewed: "trigger",
   site_event: "trigger",
+  schedule: "trigger",
   wait_for_deposit: "condition",
   delay: "condition",
   send_sms: "action",
   send_email: "action",
   send_popup: "action",
+  send_notification: "action",
+  send_telegram: "action",
+  reply_telegram: "action",
   mark_converted: "action",
 };
 
@@ -178,6 +194,8 @@ export type FlowNodeStats = {
   failed: number;
   yes: number;
   no: number;
+  /** Só nos nós de sino: jogadores que leram a notificação. */
+  read?: number;
 };
 
 export type FlowEnrollmentSummary = {
@@ -239,6 +257,40 @@ export type FlowRecoveryReportParams = {
   fee_percent?: number;
 };
 
+/** Relatório da jornada por horário (GET /v1/campaigns/{id}/flow/schedule-report). */
+export type FlowScheduleReportGroup = {
+  id: number;
+  name: string;
+  exists: boolean;
+  in_flow: boolean;
+  can_post: boolean;
+  bot: { name: string; username: string; status: string } | null;
+  last_error: string | null;
+  sent: number;
+  failed: number;
+  last_sent_at: string | null;
+  last_failure_at: string | null;
+  last_failure: string | null;
+};
+
+export type FlowScheduleReport = {
+  period: { start: string; end: string };
+  retention_days: number;
+  totals: {
+    runs: number;
+    completed: number;
+    failed: number;
+    open: number;
+    sent: number;
+    send_failures: number;
+    link_clicks: number;
+  };
+  daily: { date: string; runs: number; sent: number; failed: number }[];
+  hourly: { hour: number; runs: number; sent: number }[];
+  groups: FlowScheduleReportGroup[];
+  links: { id: number; code: string; short_url: string; clicks: number }[];
+};
+
 export const FLOW_NODE_CATEGORY_LABELS: Record<FlowNodeCategory, string> = {
   trigger: "Gatilhos",
   condition: "Condições",
@@ -255,6 +307,19 @@ export const FLOW_TIME_UNIT_LABELS: Record<string, string> = {
   hours: "Horas",
   days: "Dias",
 };
+
+/** Modo do fluxo pelo gatilho; nós sem `flow_mode` no catálogo são de jogador. */
+export function flowModeFor(item: Pick<FlowNodeTypeCatalogItem, "flow_mode"> | null | undefined): FlowMode {
+  return item?.flow_mode || "player";
+}
+
+export function isNodeCompatible(item: FlowNodeTypeCatalogItem, triggerMode: FlowMode | null): boolean {
+  if (item.category === "trigger" || !triggerMode) return true;
+  const mode = flowModeFor(item);
+  return mode === "any" || mode === triggerMode;
+}
+
+export const FLOW_WEEKDAY_LABELS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 export function flowNodeTypeLabel(type: string | undefined | null): string {
   if (!type) return "—";

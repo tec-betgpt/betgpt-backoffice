@@ -6,7 +6,8 @@ export type MarketingChannel =
   | "popup"
   | "callcenter"
   | "whatsapp"
-  | "rcs";
+  | "rcs"
+  | "telegram";
 
 export interface EmailAssetPayload {
   from_address?: string | null;
@@ -41,6 +42,10 @@ export interface MediaAssetPayload {
   } | null;
 }
 
+export interface TelegramAssetPayload {
+  disable_preview?: boolean | null;
+}
+
 export interface ChannelPayloadMap {
   email: EmailAssetPayload;
   sms: SmsAssetPayload;
@@ -50,6 +55,7 @@ export interface ChannelPayloadMap {
   callcenter: CallcenterAssetPayload;
   whatsapp: MediaAssetPayload;
   rcs: MediaAssetPayload;
+  telegram: TelegramAssetPayload;
 }
 
 export interface MarketingAsset<C extends MarketingChannel = MarketingChannel> {
@@ -118,6 +124,7 @@ export type MarketingAssetSummary = Record<MarketingChannel, MarketingAssetSumma
 export interface MarketingAssetTestPayload {
   recipient_email?: string;
   recipient_phone?: string;
+  telegram_chat_id?: number;
 }
 
 export interface MarketingAssetAudioResult {
@@ -127,12 +134,13 @@ export interface MarketingAssetAudioResult {
 
 export interface MarketingAssetTestResult {
   asset_id: number;
-  channel: "email" | "sms";
+  channel: "email" | "sms" | "telegram";
   provider?: string;
-  message_id: string;
+  message_id: string | number;
   status?: string;
   supplier_message_id?: string | null;
   supplier_dispatch_id?: string | null;
+  notice?: string | null;
 }
 
 export const MARKETING_CHANNEL_LABELS: Record<MarketingChannel, string> = {
@@ -144,6 +152,7 @@ export const MARKETING_CHANNEL_LABELS: Record<MarketingChannel, string> = {
   callcenter: "Callcenter",
   whatsapp: "Whatsapp",
   rcs: "RCS",
+  telegram: "Telegram",
 };
 
 // Nome do canal no meio de uma frase ("template de pop-up").
@@ -156,8 +165,10 @@ export const MARKETING_CHANNEL_NAMES: Record<MarketingChannel, string> = {
   callcenter: "call center",
   whatsapp: "WhatsApp",
   rcs: "RCS",
+  telegram: "Telegram",
 };
 
-export const MARKETING_CHANNEL_OPTIONS = Object.entries(MARKETING_CHANNEL_LABELS).map(
-  ([value, label]) => ({ value: value as MarketingChannel, label }),
-);
+// Canais de campanha para jogadores: o Telegram posta em grupos e fica de fora.
+export const MARKETING_CHANNEL_OPTIONS = Object.entries(MARKETING_CHANNEL_LABELS)
+  .filter(([value]) => value !== "telegram")
+  .map(([value, label]) => ({ value: value as MarketingChannel, label }));

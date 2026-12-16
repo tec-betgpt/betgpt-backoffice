@@ -94,6 +94,7 @@ import {
   PanelsTopLeft,
   Mic,
   Radio,
+  SendHorizontal,
 } from "lucide-vue-next";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -143,6 +144,7 @@ const icons: Record<CampaignChannel, Component> = {
   callcenter: Mic,
   whatsapp: MessageCircle,
   rcs: Radio,
+  telegram: SendHorizontal,
 };
 
 const visibleChannelOptions = computed(() =>
@@ -291,6 +293,7 @@ function channelLabel(channel: CampaignChannel) {
     callcenter: "Voz",
     whatsapp: "WhatsApp",
     rcs: MARKETING_CHANNEL_LABELS.rcs,
+    telegram: MARKETING_CHANNEL_LABELS.telegram,
   };
   return labels[channel];
 }

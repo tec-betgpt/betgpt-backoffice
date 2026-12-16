@@ -134,10 +134,68 @@ export interface SiteFavoriteConfig {
 }
 
 export interface SiteIdentifySource {
-  storage: "localStorage" | "sessionStorage" | "cookie" | "window";
+  /** request: token (JWT) que o site manda nas chamadas à própria API; key é o endereço da API. */
+  storage: "localStorage" | "sessionStorage" | "cookie" | "window" | "request";
   key: string;
   path?: string | null;
   jwt?: string | null;
+  prefix?: string | null;
+}
+
+export type SiteSocketWhen = "always" | "change" | "down" | "up";
+
+export interface SiteSocketRule {
+  message: string;
+  event?: string | null;
+  value_path?: string | null;
+  divide_by?: number | null;
+  when?: SiteSocketWhen;
+  fields?: string[] | null;
+  remember?: boolean;
+  needs_context?: boolean;
+  only_if_path?: string | null;
+  only_if_value?: string | null;
+  once_path?: string | null;
+}
+
+export interface SiteSocketConfig {
+  url?: string | null;
+  rules: SiteSocketRule[];
+}
+
+export interface SiteNotificationConfig {
+  enabled: boolean;
+  selector?: string | null;
+  color?: string | null;
+}
+
+export type PulseNotificationTarget = "everyone" | "list" | "target_audience";
+
+export interface PulseNotificationInput {
+  title: string;
+  body?: string | null;
+  image_url?: string | null;
+  link_url?: string | null;
+  link_label?: string | null;
+  target: PulseNotificationTarget;
+  list?: PulseList | null;
+  target_audience_id?: number | null;
+  expires_days: number;
+}
+
+export interface PulseNotification {
+  id: number;
+  title: string;
+  body: string | null;
+  image_url: string | null;
+  link_url: string | null;
+  link_label: string | null;
+  audience: string | null;
+  recipients: number;
+  reads: number;
+  created_by: string | null;
+  created_at: string;
+  expires_at: string | null;
 }
 
 export interface SiteTrackerSettings {
@@ -148,6 +206,9 @@ export interface SiteTrackerSettings {
   identify_source: SiteIdentifySource | null;
   favorite_config: SiteFavoriteConfig | null;
   consent_config: SiteConsentConfig | null;
+  socket_config?: SiteSocketConfig | null;
+  datalayer_config?: SiteSocketConfig | null;
+  notification_config?: SiteNotificationConfig | null;
   snippet: string;
 }
 
@@ -162,9 +223,12 @@ export interface SiteConsentConfig {
 export interface SiteTrackingSettingsPayload {
   is_active?: boolean;
   allowed_domains?: string[];
-  identify_source?: { storage: string; key: string; path?: string; jwt?: string } | null;
+  identify_source?: { storage: string; key: string; path?: string; jwt?: string; prefix?: string } | null;
   favorite_config?: SiteFavoriteConfig | null;
   consent_config?: SiteConsentConfig | null;
+  socket_config?: SiteSocketConfig | null;
+  datalayer_config?: SiteSocketConfig | null;
+  notification_config?: SiteNotificationConfig | null;
 }
 
 export default {
@@ -206,6 +270,20 @@ export default {
   async deleteRule(projectId: number, id: number): Promise<void> {
     await api.delete(`/projects/${projectId}/site-rules/${id}`);
   },
+  async notifications(projectId: number): Promise<PulseNotification[]> {
+    const { data } = await api.get(`/projects/${projectId}/site-notifications`);
+    return data.data;
+  },
+
+  async sendNotification(projectId: number, payload: PulseNotificationInput): Promise<{ message: string; recipients: number }> {
+    const { data } = await api.post(`/projects/${projectId}/site-notifications`, payload);
+    return { message: data.message, recipients: data.data.recipients };
+  },
+
+  async deleteNotification(projectId: number, id: number): Promise<void> {
+    await api.delete(`/projects/${projectId}/site-notifications/${id}`);
+  },
+
   async deliveries(projectId: number): Promise<PulseDelivery[]> {
     const { data } = await api.get(`/projects/${projectId}/site-deliveries`);
     return data.data;

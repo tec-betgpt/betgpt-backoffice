@@ -13,6 +13,9 @@
       <span v-if="nodeStats.waiting > 0" class="font-normal text-muted-foreground">
         · {{ formatCount(nodeStats.waiting) }} aguardando
       </span>
+      <span v-if="nodeStats.read !== undefined" class="font-normal text-muted-foreground">
+        · {{ formatCount(nodeStats.read) }} leram
+      </span>
     </div>
 
     <div class="flex items-start gap-2.5 px-3 py-2.5">
@@ -27,6 +30,14 @@
       </div>
     </div>
 
+    <p
+      v-if="incompatibleMessage"
+      class="flex items-start gap-1.5 border-t border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-700 dark:text-amber-300"
+    >
+      <TriangleAlert class="mt-0.5 size-3.5 shrink-0" />
+      {{ incompatibleMessage }}
+    </p>
+
     <div v-if="$slots.default" class="border-t border-border px-3 py-2">
       <slot />
     </div>
@@ -37,7 +48,7 @@
 
 <script setup lang="ts">
 import { computed, inject, type Component, type Ref } from "vue";
-import { Users } from "lucide-vue-next";
+import { TriangleAlert, Users } from "lucide-vue-next";
 import type { FlowNodeStats } from "@/contracts/campaignFlow";
 
 const props = withDefaults(
@@ -56,6 +67,9 @@ const props = withDefaults(
 
 const stats = inject<Ref<Record<string, FlowNodeStats> | null | undefined> | null>("flowNodeStats", null);
 
+const incompatible = inject<Ref<Record<string, string>> | null>("flowIncompatibleNodes", null);
+const incompatibleMessage = computed(() => (props.nodeId ? incompatible?.value[props.nodeId] ?? null : null));
+
 const nodeStats = computed(() => (props.nodeId && stats?.value ? stats.value[props.nodeId] ?? null : null));
 
 const statsTooltip = computed(() => {
@@ -66,6 +80,7 @@ const statsTooltip = computed(() => {
   if (item.yes || item.no) parts.push(`SIM: ${item.yes}`, `NÃO: ${item.no}`);
   if (item.skipped) parts.push(`Pulados: ${item.skipped}`);
   if (item.failed) parts.push(`Falhas: ${item.failed}`);
+  if (item.read !== undefined) parts.push(`Leram: ${item.read}`);
 
   return parts.join(" · ");
 });

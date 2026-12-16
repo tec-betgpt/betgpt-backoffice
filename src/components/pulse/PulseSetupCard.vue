@@ -98,6 +98,46 @@
 
         <div class="flex items-start justify-between gap-3 p-4">
           <div class="min-w-0 flex-1 space-y-1">
+            <p class="text-sm font-medium">6. Apostas e depósitos pelo WebSocket (opcional)</p>
+            <p class="text-xs text-muted-foreground">Mensagens que o site recebe em tempo real viram eventos, como "apostou" e "depositou".</p>
+            <p class="text-sm">
+              <span v-if="socketRules.length" class="font-mono text-xs">{{ socketRules.join(" · ") }}</span>
+              <span v-else class="text-muted-foreground">Não configurado</span>
+            </p>
+          </div>
+          <Button size="sm" variant="outline" class="shrink-0" @click="socketOpen = true">Alterar</Button>
+        </div>
+
+        <div class="flex items-start justify-between gap-3 p-4">
+          <div class="min-w-0 flex-1 space-y-1">
+            <p class="text-sm font-medium">Apostas e depósitos pelo dataLayer do GTM (opcional)</p>
+            <p class="text-xs text-muted-foreground">Eventos que o site manda ao Tag Manager viram eventos, como "apostou" e "depositou".</p>
+            <p class="text-sm">
+              <span v-if="dataLayerRules.length" class="font-mono text-xs">{{ dataLayerRules.join(" · ") }}</span>
+              <span v-else class="text-muted-foreground">Não configurado</span>
+            </p>
+          </div>
+          <Button size="sm" variant="outline" class="shrink-0" @click="dataLayerOpen = true">Alterar</Button>
+        </div>
+
+        <div class="flex items-start justify-between gap-3 p-4">
+          <div class="min-w-0 flex-1 space-y-1">
+            <p class="text-sm font-medium">7. Sino de notificações (opcional)</p>
+            <p class="text-xs text-muted-foreground">Um sino no site com as notificações do jogador logado, enviadas por aqui.</p>
+            <p class="text-sm">
+              <span v-if="tracker.notification_config?.enabled">
+                Ligado ·
+                <span v-if="tracker.notification_config.selector" class="font-mono text-xs">{{ tracker.notification_config.selector }}</span>
+                <span v-else>flutuando no canto da tela</span>
+              </span>
+              <span v-else class="text-muted-foreground">Desligado</span>
+            </p>
+          </div>
+          <Button size="sm" variant="outline" class="shrink-0" @click="openNotices">Alterar</Button>
+        </div>
+
+        <div class="flex items-start justify-between gap-3 p-4">
+          <div class="min-w-0 flex-1 space-y-1">
             <p class="text-sm font-medium">Chave</p>
             <p class="font-mono text-xs break-all">{{ tracker.public_key }}</p>
           </div>
@@ -144,26 +184,36 @@
                 <SelectItem value="sessionStorage">sessionStorage</SelectItem>
                 <SelectItem value="cookie">Cookie</SelectItem>
                 <SelectItem value="window">Variável global (window)</SelectItem>
+                <SelectItem value="request">Token das chamadas à API do site</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div class="space-y-1.5">
-            <Label>{{ identifyForm.storage === "window" ? "Nome da variável" : identifyForm.storage === "cookie" ? "Nome do cookie" : "Chave" }}</Label>
-            <Input v-model="identifyForm.key" class="font-mono" placeholder="user" maxlength="200" />
+            <Label>{{ identifyKeyLabel }}</Label>
+            <Input v-model="identifyForm.key" class="font-mono" :placeholder="identifyForm.storage === 'request' ? 'api.meusite.com' : 'user'" maxlength="200" />
           </div>
         </div>
         <div class="grid gap-4 sm:grid-cols-2">
-          <div class="space-y-1.5">
+          <div v-if="identifyForm.storage !== 'request'" class="space-y-1.5">
             <Label>Caminho até o id (opcional)</Label>
             <Input v-model="identifyForm.path" class="font-mono" placeholder="data.user.id" maxlength="200" />
             <p class="text-xs text-muted-foreground">Quando o valor é um objeto ou JSON. Separe por ponto.</p>
           </div>
           <div class="space-y-1.5">
-            <Label>Campo do JWT (opcional)</Label>
+            <Label>{{ identifyForm.storage === "request" ? "Campo do JWT *" : "Campo do JWT (opcional)" }}</Label>
             <Input v-model="identifyForm.jwt" class="font-mono" placeholder="sub" maxlength="100" />
             <p class="text-xs text-muted-foreground">Quando o valor é um token JWT: o campo com o id.</p>
           </div>
+          <div class="space-y-1.5">
+            <Label>Prefixo do id (opcional)</Label>
+            <Input v-model="identifyForm.prefix" class="font-mono" placeholder="lead_" maxlength="50" />
+            <p class="text-xs text-muted-foreground">Quando o postback manda o id com um prefixo na frente.</p>
+          </div>
         </div>
+        <p v-if="identifyForm.storage === 'request'" class="text-xs text-muted-foreground">
+          Para sites que guardam o login só na memória: o Pulse lê o token que o site manda à própria API (F12 › Rede ›
+          cabeçalho Authorization) e envia só o campo do id.
+        </p>
         <div class="rounded-md bg-muted p-3 text-xs text-muted-foreground">
           Se o site não guarda o id em lugar nenhum, o time do site pode avisar o Pulse direto após o login:
           <code class="mt-1 block font-mono text-foreground">elevate('identify', 'ID_DO_JOGADOR')</code>
@@ -173,7 +223,10 @@
       <DialogFooter class="gap-2">
         <Button variant="ghost" class="mr-auto" :disabled="isBusy" @click="saveIdentify(true)">Remover</Button>
         <Button variant="outline" @click="identifyOpen = false">Cancelar</Button>
-        <Button :disabled="isBusy || !identifyForm.key.trim()" @click="saveIdentify(false)">
+        <Button
+          :disabled="isBusy || !identifyForm.key.trim() || (identifyForm.storage === 'request' && !identifyForm.jwt.trim())"
+          @click="saveIdentify(false)"
+        >
           <Spinner v-if="isBusy" class="mr-2 size-4" />
           Salvar
         </Button>
@@ -299,6 +352,52 @@
     </DialogContent>
   </Dialog>
 
+  <PulseSocketRulesDialog v-model:open="socketOpen" :config="tracker?.socket_config" :busy="isBusy" @save="saveSocket" />
+  <PulseSocketRulesDialog
+    v-model:open="dataLayerOpen"
+    source="datalayer"
+    :config="tracker?.datalayer_config"
+    :busy="isBusy"
+    @save="saveDataLayer"
+  />
+
+  <Dialog v-model:open="noticesOpen">
+    <DialogContent class="sm:max-w-lg">
+      <DialogHeader>
+        <DialogTitle>Sino de notificações</DialogTitle>
+        <DialogDescription>Aparece só para o jogador logado. As notificações são enviadas no card "Notificações do sino".</DialogDescription>
+      </DialogHeader>
+      <div class="space-y-4">
+        <label class="flex items-center gap-3 text-sm">
+          <Switch v-model:checked="noticesForm.enabled" />
+          Mostrar o sino no site
+        </label>
+        <div class="space-y-1.5">
+          <Label>Onde encaixar (opcional)</Label>
+          <Input v-model="noticesForm.selector" class="font-mono" placeholder="header .user-actions" maxlength="200" :disabled="!noticesForm.enabled" />
+          <p class="text-xs text-muted-foreground">
+            Seletor CSS do elemento do topo do site onde o sino entra. Vazio, ou se não achar o elemento, o sino fica flutuando
+            no canto de baixo, à esquerda.
+          </p>
+        </div>
+        <div class="space-y-1.5">
+          <Label>Cor</Label>
+          <div class="flex items-center gap-2">
+            <input v-model="noticesForm.color" type="color" class="h-9 w-12 cursor-pointer rounded border" :disabled="!noticesForm.enabled" />
+            <Input v-model="noticesForm.color" class="w-32 font-mono" maxlength="7" :disabled="!noticesForm.enabled" />
+          </div>
+        </div>
+      </div>
+      <DialogFooter>
+        <Button variant="outline" @click="noticesOpen = false">Cancelar</Button>
+        <Button :disabled="isBusy || (noticesForm.enabled && !/^#[0-9a-fA-F]{6}$/.test(noticesForm.color))" @click="saveNotices">
+          <Spinner v-if="isBusy" class="mr-2 size-4" />
+          Salvar
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+
   <AlertDialog v-model:open="rotateOpen">
     <AlertDialogContent>
       <AlertDialogHeader>
@@ -342,7 +441,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import SiteTracking, { type SiteTrackerSettings, type SiteTrackingSettingsPayload } from "@/services/siteTracking";
+import PulseSocketRulesDialog from "@/components/pulse/PulseSocketRulesDialog.vue";
+import SiteTracking, { type SiteSocketConfig, type SiteTrackerSettings, type SiteTrackingSettingsPayload } from "@/services/siteTracking";
 
 const props = defineProps<{ projectId: number; tracker: SiteTrackerSettings | null }>();
 const emit = defineEmits<{ changed: [] }>();
@@ -351,10 +451,42 @@ const isBusy = ref(false);
 const domainsOpen = ref(false);
 const domainsText = ref("");
 const identifyOpen = ref(false);
-const identifyForm = ref({ storage: "localStorage", key: "", path: "", jwt: "" });
+const identifyForm = ref({ storage: "localStorage", key: "", path: "", jwt: "", prefix: "" });
 const favoriteOpen = ref(false);
 const favoriteForm = ref({ selector: "", active_selector: "", name_selector: "" });
 const rotateOpen = ref(false);
+const socketOpen = ref(false);
+const dataLayerOpen = ref(false);
+const noticesOpen = ref(false);
+const noticesForm = ref({ enabled: false, selector: "", color: "#16a34a" });
+
+const openNotices = () => {
+  const config = props.tracker?.notification_config;
+  noticesForm.value = { enabled: Boolean(config?.enabled), selector: config?.selector ?? "", color: config?.color ?? "#16a34a" };
+  noticesOpen.value = true;
+};
+
+const saveNotices = async () => {
+  const form = noticesForm.value;
+  const payload = form.enabled ? { enabled: true, selector: form.selector.trim() || null, color: form.color } : { enabled: false };
+  if (await save({ notification_config: payload }, form.enabled ? "Sino ligado" : "Sino desligado")) noticesOpen.value = false;
+};
+
+const socketRules = computed(() =>
+  (props.tracker?.socket_config?.rules ?? []).filter((rule) => rule.event).map((rule) => `${rule.message} → ${rule.event}`),
+);
+
+const saveSocket = async (config: SiteSocketConfig | null) => {
+  if (await save({ socket_config: config }, config ? "Regras do WebSocket salvas" : "Regras do WebSocket removidas")) socketOpen.value = false;
+};
+
+const dataLayerRules = computed(() =>
+  (props.tracker?.datalayer_config?.rules ?? []).filter((rule) => rule.event).map((rule) => `${rule.message} → ${rule.event}`),
+);
+
+const saveDataLayer = async (config: SiteSocketConfig | null) => {
+  if (await save({ datalayer_config: config }, config ? "Regras do dataLayer salvas" : "Regras do dataLayer removidas")) dataLayerOpen.value = false;
+};
 
 type ConsentStorage = "cookie" | "localStorage" | "sessionStorage" | "window" | "google";
 type ConsentPreset = { id: string; label: string; storage?: ConsentStorage; key?: string; match?: string };
@@ -424,7 +556,14 @@ const saveConsent = async () => {
 const identifyLabel = computed(() => {
   const source = props.tracker?.identify_source;
   if (!source?.key) return "";
-  return [source.storage, source.key, source.path, source.jwt ? `jwt:${source.jwt}` : null].filter(Boolean).join(" › ");
+  const storage = source.storage === "request" ? "token da API" : source.storage;
+  const id = [source.jwt ? `jwt:${source.jwt}` : null, source.prefix ? `prefixo ${source.prefix}` : null];
+  return [storage, source.key, source.path, ...id].filter(Boolean).join(" › ");
+});
+
+const identifyKeyLabel = computed(() => {
+  const labels: Record<string, string> = { window: "Nome da variável", cookie: "Nome do cookie", request: "Endereço da API" };
+  return labels[identifyForm.value.storage] ?? "Chave";
 });
 
 const errorMessage = (error: unknown, fallback: string) => {
@@ -481,12 +620,14 @@ const openIdentify = () => {
     key: source?.key ?? "",
     path: source?.path ?? "",
     jwt: source?.jwt ?? "",
+    prefix: source?.prefix ?? "",
   };
   identifyOpen.value = true;
 };
 
 const saveIdentify = async (remove: boolean) => {
-  const payload = remove ? null : { ...identifyForm.value };
+  const form = identifyForm.value;
+  const payload = remove ? null : { ...form, path: form.storage === "request" ? "" : form.path };
   if (await save({ identify_source: payload }, remove ? "Identificação removida" : "Identificação salva")) identifyOpen.value = false;
 };
 

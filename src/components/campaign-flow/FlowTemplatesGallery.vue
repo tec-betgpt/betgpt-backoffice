@@ -82,7 +82,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { Plus, RotateCcw, Search, Sparkles, Target, TrendingUp, Workflow } from "lucide-vue-next";
+import { Plus, RotateCcw, Search, Send, Sparkles, Target, TrendingUp, Workflow } from "lucide-vue-next";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -116,6 +116,7 @@ const TEMPLATE_CATEGORY_LABELS: Record<string, string> = {
   retencao: "Retenção",
   reativacao: "Reativação",
   engajamento: "Engajamento",
+  telegram: "Telegram",
 };
 
 const categories = computed(() => {
@@ -151,6 +152,7 @@ function categoryIcon(category: string) {
   if (category === "conversao") return Target;
   if (category === "retencao" || category === "reativacao") return RotateCcw;
   if (category === "engajamento") return TrendingUp;
+  if (category === "telegram") return Send;
   return Workflow;
 }
 
@@ -159,6 +161,7 @@ function categoryColorClass(category: string) {
   if (category === "conversao") return "text-emerald-500 dark:text-emerald-400";
   if (category === "retencao" || category === "reativacao") return "text-amber-500 dark:text-amber-400";
   if (category === "engajamento") return "text-sky-500 dark:text-sky-400";
+  if (category === "telegram") return "text-[#229ED9]";
   return "text-muted-foreground";
 }
 
@@ -167,6 +170,7 @@ function categoryBackgroundClass(category: string) {
   if (category === "conversao") return "bg-emerald-500/15";
   if (category === "retencao" || category === "reativacao") return "bg-amber-500/15";
   if (category === "engajamento") return "bg-sky-500/15";
+  if (category === "telegram") return "bg-[#229ED9]/15";
   return "bg-muted";
 }
 

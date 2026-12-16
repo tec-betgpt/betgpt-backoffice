@@ -22,6 +22,7 @@ import type {
 import type {
   FlowCatalogResponse,
   FlowRecoveryReport,
+  FlowScheduleReport,
   FlowRecoveryReportParams,
   FlowStatsResponse,
 } from "@/contracts/campaignFlow";
@@ -168,6 +169,17 @@ export async function getFlowReport(
 ): Promise<FlowRecoveryReport> {
   const { data } = await api.get<FlowRecoveryReport | CampaignApiResponse<FlowRecoveryReport>>(
     `/campaigns/${campaignId}/flow/report`,
+    { params },
+  );
+  return unwrapResponse(data);
+}
+
+export async function getFlowScheduleReport(
+  campaignId: number,
+  params: { start_date?: string; end_date?: string } = {},
+): Promise<FlowScheduleReport> {
+  const { data } = await api.get<FlowScheduleReport | CampaignApiResponse<FlowScheduleReport>>(
+    `/campaigns/${campaignId}/flow/schedule-report`,
     { params },
   );
   return unwrapResponse(data);

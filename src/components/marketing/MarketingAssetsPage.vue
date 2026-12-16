@@ -74,7 +74,7 @@
                 <TableCell>{{ formatDateTime(asset.created_at) }}</TableCell>
                 <TableCell>
                   <div class="flex justify-end gap-2">
-                    <Button v-if="['email', 'sms'].includes(channel)" variant="outline" size="sm" @click="openTest(asset)">Testar envio</Button>
+                    <Button v-if="['email', 'sms', 'telegram'].includes(channel)" variant="outline" size="sm" @click="openTest(asset)">Testar envio</Button>
                     <Button variant="outline" size="sm" @click="openEdit(asset)">Editar</Button>
                     <Button variant="destructive" size="sm" @click="openDelete(asset)">Excluir</Button>
                   </div>
@@ -135,7 +135,22 @@
           <DialogTitle>Testar envio — {{ testAsset?.name }}</DialogTitle>
           <DialogDescription>Envie o template para um destinatário de teste.</DialogDescription>
         </DialogHeader>
-        <div class="space-y-2">
+        <div v-if="testAsset?.channel === 'telegram'" class="space-y-2">
+          <Label>Grupo que recebe o teste</Label>
+          <p v-if="testChatsLoading" class="text-sm text-muted-foreground">Carregando grupos...</p>
+          <p v-else-if="testChats.length === 0" class="text-sm text-muted-foreground">
+            Nenhum grupo cadastrado neste projeto. Cadastre na aba Grupos.
+          </p>
+          <Select v-else v-model="testRecipient">
+            <SelectTrigger><SelectValue placeholder="Escolha o grupo" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="chat in testChats" :key="chat.id" :value="String(chat.id)">
+                {{ chat.name }}{{ chat.can_post ? "" : " (bot sem permissão)" }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div v-else class="space-y-2">
           <Label>{{ testAsset?.channel === 'email' ? 'E-mail do destinatário' : 'Telefone do destinatário' }}</Label>
           <Input
             v-model="testRecipient"
@@ -193,6 +208,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import SearchableCombobox from "@/components/custom/SearchableCombobox.vue";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "vue-sonner";
 import { MARKETING_CHANNEL_LABELS, type MarketingAsset, type MarketingChannel } from "@/contracts/marketingAssets";
@@ -202,6 +218,8 @@ import {
   sendMarketingAssetTest,
 } from "@/services/marketingAssets";
 import { getGroup } from "@/services/groups";
+import { listTelegramChats } from "@/services/telegram";
+import type { TelegramChat } from "@/contracts/telegram";
 import { useWorkspaceStore } from "@/stores/workspace";
 import MarketingAssetFormDialog from "./MarketingAssetFormDialog.vue";
 import MarketingAssetPreviewDialog from "./MarketingAssetPreviewDialog.vue";
@@ -223,6 +241,8 @@ const testAsset = ref<MarketingAsset | null>(null);
 const testRecipient = ref("");
 const testError = ref("");
 const isTesting = ref(false);
+const testChats = ref<TelegramChat[]>([]);
+const testChatsLoading = ref(false);
 
 const channelLabel = computed(() => MARKETING_CHANNEL_LABELS[props.channel]);
 const activeProjectId = computed(() => workspaceStore.numericProjectId);
@@ -344,6 +364,20 @@ function openTest(asset: MarketingAsset) {
   testAsset.value = asset;
   testRecipient.value = "";
   testError.value = "";
+  if (asset.channel === "telegram") loadTestChats(asset.project_id);
+}
+
+async function loadTestChats(projectId: number) {
+  testChats.value = [];
+  testChatsLoading.value = true;
+  try {
+    testChats.value = await listTelegramChats(projectId);
+    if (testChats.value.length === 1) testRecipient.value = String(testChats.value[0].id);
+  } catch (error: any) {
+    testError.value = error?.response?.data?.message || "Não foi possível carregar os grupos.";
+  } finally {
+    testChatsLoading.value = false;
+  }
 }
 
 function closeTest(open = true) {
@@ -355,11 +389,18 @@ async function sendTest() {
   isTesting.value = true;
   testError.value = "";
   try {
-    const payload = testAsset.value.channel === "email"
+    const channel = testAsset.value.channel;
+    const payload = channel === "email"
       ? { recipient_email: testRecipient.value.trim() }
-      : { recipient_phone: testRecipient.value.trim() };
+      : channel === "telegram"
+        ? { telegram_chat_id: Number(testRecipient.value) }
+        : { recipient_phone: testRecipient.value.trim() };
     const result = await sendMarketingAssetTest(testAsset.value, payload);
-    toast.success("Envio de teste solicitado", { description: result.status ? `Status: ${result.status}` : `ID: ${result.message_id}` });
+    if (result.notice) {
+      toast.warning("Teste enviado", { description: result.notice, duration: 10000 });
+    } else {
+      toast.success("Envio de teste solicitado", { description: result.status ? `Status: ${result.status}` : `ID: ${result.message_id}` });
+    }
     testAsset.value = null;
   } catch (error: any) {
     testError.value = error?.response?.data?.message || error?.message || "Falha ao enviar o teste.";

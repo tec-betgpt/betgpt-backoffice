@@ -8,6 +8,7 @@ import {
   Mic,
   PanelsTopLeft,
   Radio,
+  SendHorizontal,
 } from "lucide-vue-next";
 import type { CampaignChannel, CampaignStatus } from "@/contracts/campaigns";
 
@@ -20,6 +21,7 @@ export const CAMPAIGN_CHANNEL_ICONS: Record<CampaignChannel, Component> = {
   callcenter: Mic,
   whatsapp: MessageCircle,
   rcs: Radio,
+  telegram: SendHorizontal,
 };
 
 export const CAMPAIGN_CHANNEL_COLOR_CLASSES: Record<CampaignChannel, string> = {
@@ -31,6 +33,7 @@ export const CAMPAIGN_CHANNEL_COLOR_CLASSES: Record<CampaignChannel, string> = {
   callcenter: "border-rose-200 bg-rose-50 text-rose-600",
   whatsapp: "border-green-200 bg-green-50 text-green-600",
   rcs: "border-indigo-200 bg-indigo-50 text-indigo-600",
+  telegram: "border-sky-200 bg-sky-50 text-sky-600",
 };
 
 export const CAMPAIGN_CHANNEL_TEXT_CLASSES: Record<CampaignChannel, string> = {
@@ -42,6 +45,7 @@ export const CAMPAIGN_CHANNEL_TEXT_CLASSES: Record<CampaignChannel, string> = {
   callcenter: "text-rose-500",
   whatsapp: "text-green-500",
   rcs: "text-indigo-500",
+  telegram: "text-sky-500",
 };
 
 export const CAMPAIGN_STATUS_BADGE_CLASSES: Record<CampaignStatus, string> = {

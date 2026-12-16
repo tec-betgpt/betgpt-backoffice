@@ -6,6 +6,7 @@ import BlankLayout from "@/layouts/blank.vue";
 import Login from "@/views/auth/Login.vue";
 import Recover from "@/views/auth/Recover.vue";
 import Home from "@/views/dashboard/Home.vue";
+import { withDashboardGate } from "@/views/home/dashboardGate";
 import TwoFactor from "@/views/auth/TwoFactor.vue";
 import AccountRecovery from "@/views/auth/AccountRecovery.vue";
 import SecurityQuestions from "@/views/auth/SecurityQuestions.vue";
@@ -84,7 +85,7 @@ const routes = [
   {
     path: "/home",
     name: "home",
-    component: Home,
+    component: withDashboardGate(Home),
     meta: {
       layout: DefaultLayout,
       requiresAuth: true,
@@ -118,8 +119,8 @@ const activeRoutes = isV2
       legacyLayout: DefaultLayout,
       accountLayout: () => import("@/views/v2/AccountLayout.vue"),
       homeAdmin: () => import("@/views/v2/HomeAdmin.vue"),
-      homeWorkspace: () => import("@/views/v2/HomeWorkspace.vue"),
-      homeClassic: Home,
+      homeWorkspace: withDashboardGate(defineAsyncComponent(() => import("@/views/v2/HomeWorkspace.vue"))),
+      homeClassic: withDashboardGate(Home),
       empty: Empty,
       notFound: NotFound,
     })
