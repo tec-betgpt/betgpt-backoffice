@@ -98,6 +98,21 @@
 
         <div class="flex items-start justify-between gap-3 p-4">
           <div class="min-w-0 flex-1 space-y-1">
+            <p class="text-sm font-medium">5. Ícone no site</p>
+            <p class="text-xs text-muted-foreground">Onde o jogador abre a Central de Recompensas.</p>
+            <p class="text-sm">
+              <span v-if="tracker.launcher_config?.selector">
+                {{ launcherIconLabel }} no cabeçalho ·
+                <span class="font-mono text-xs">{{ tracker.launcher_config.selector }}</span>
+              </span>
+              <span v-else class="text-muted-foreground">Botão "Abrir recompensas" flutuando no canto de baixo</span>
+            </p>
+          </div>
+          <Button size="sm" variant="outline" class="shrink-0" data-test="open-launcher" @click="openLauncher">Alterar</Button>
+        </div>
+
+        <div class="flex items-start justify-between gap-3 p-4">
+          <div class="min-w-0 flex-1 space-y-1">
             <p class="text-sm font-medium">Chave</p>
             <p class="font-mono text-xs break-all">{{ tracker.public_key }}</p>
           </div>
@@ -245,6 +260,45 @@
     </DialogContent>
   </Dialog>
 
+  <Dialog v-model:open="launcherOpen">
+    <DialogContent class="sm:max-w-lg">
+      <DialogHeader>
+        <DialogTitle>Ícone no site</DialogTitle>
+        <DialogDescription>Como na betsync: um ícone no cabeçalho, ao lado dos dados do jogador, que abre a Central de Recompensas.</DialogDescription>
+      </DialogHeader>
+      <div class="space-y-4">
+        <div class="space-y-1.5">
+          <Label>Onde encaixar</Label>
+          <Input v-model="launcherForm.selector" class="font-mono" placeholder=".user-authenticated" maxlength="200" />
+          <p class="text-xs text-muted-foreground">
+            Seletor CSS do elemento do cabeçalho onde o ícone entra. Vazio, ou se não achar o elemento, aparece o botão
+            "Abrir recompensas" flutuando no canto de baixo.
+          </p>
+        </div>
+        <div class="space-y-1.5">
+          <Label>Ícone</Label>
+          <div class="flex gap-2">
+            <Button
+              v-for="option in launcherIcons"
+              :key="option.value"
+              type="button"
+              size="sm"
+              :variant="launcherForm.icon === option.value ? 'default' : 'outline'"
+              @click="launcherForm.icon = option.value"
+            >
+              <component :is="option.icon" class="mr-2 size-4" />
+              {{ option.label }}
+            </Button>
+          </div>
+        </div>
+      </div>
+      <DialogFooter>
+        <Button variant="outline" @click="launcherOpen = false">Cancelar</Button>
+        <Button :disabled="isBusy" data-test="save-launcher" @click="saveLauncher">Salvar</Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+
   <AlertDialog v-model:open="rotateOpen">
     <AlertDialogContent>
       <AlertDialogHeader>
@@ -264,7 +318,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { toast } from "vue-sonner";
-import { Copy } from "lucide-vue-next";
+import { Copy, Gamepad2, Gift, Trophy } from "lucide-vue-next";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -285,7 +339,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import GamificationTracker, { type GamificationTrackerState } from "@/services/gamificationTracker";
+import GamificationTracker, { type GamificationLauncherIcon, type GamificationTrackerState } from "@/services/gamificationTracker";
 
 const props = defineProps<{ projectId: number | null }>();
 
@@ -298,6 +352,16 @@ const domainsText = ref("");
 const identifyOpen = ref(false);
 const identifyForm = ref({ storage: "localStorage" as "localStorage" | "sessionStorage" | "cookie" | "window", key: "", path: "", jwt: "" });
 const consentOpen = ref(false);
+const launcherOpen = ref(false);
+const launcherForm = ref<{ selector: string; icon: GamificationLauncherIcon }>({ selector: "", icon: "gift" });
+const launcherIcons = [
+  { value: "gift", label: "Presente", icon: Gift },
+  { value: "gamepad", label: "Controle", icon: Gamepad2 },
+  { value: "trophy", label: "Troféu", icon: Trophy },
+] as const;
+const launcherIconLabel = computed(
+  () => launcherIcons.find((option) => option.value === (tracker.value?.launcher_config?.icon ?? "gift"))?.label ?? "Presente",
+);
 const consentPreset = ref("cookieyes");
 type ConsentStorage = "cookie" | "localStorage" | "sessionStorage" | "window" | "google";
 type ConsentPreset = { id: string; label: string; storage?: ConsentStorage; key?: string; match?: string };
@@ -391,6 +455,18 @@ async function toggleActive(value: boolean) {
 function openDomains() {
   domainsText.value = (tracker.value?.allowed_domains ?? []).join("\n");
   domainsOpen.value = true;
+}
+
+function openLauncher() {
+  const config = tracker.value?.launcher_config;
+  launcherForm.value = { selector: config?.selector ?? "", icon: config?.icon ?? "gift" };
+  launcherOpen.value = true;
+}
+
+async function saveLauncher() {
+  const selector = launcherForm.value.selector.trim();
+  const payload = { launcher_config: selector ? { selector, icon: launcherForm.value.icon } : null };
+  if (await save(payload, selector ? "Ícone no cabeçalho salvo" : "Botão flutuante salvo")) launcherOpen.value = false;
 }
 
 async function saveDomains() {
