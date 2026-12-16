@@ -21,6 +21,7 @@ import type {
 } from "@/contracts/campaigns";
 import type {
   FlowCatalogResponse,
+  FlowCodeRunResult,
   FlowRecoveryReport,
   FlowScheduleReport,
   FlowRecoveryReportParams,
@@ -182,6 +183,12 @@ export async function getFlowScheduleReport(
     `/campaigns/${campaignId}/flow/schedule-report`,
     { params },
   );
+  return unwrapResponse(data);
+}
+
+/** Testa o código do nó "Código JavaScript", sem salvar nada. */
+export async function runFlowCode(payload: { code: string; vars?: Record<string, string>; player?: boolean }): Promise<FlowCodeRunResult> {
+  const { data } = await api.post<FlowCodeRunResult | CampaignApiResponse<FlowCodeRunResult>>("/campaign-flow/run-code", payload);
   return unwrapResponse(data);
 }
 

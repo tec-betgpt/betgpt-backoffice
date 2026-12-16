@@ -7,7 +7,7 @@ export const TEMPLATE_FUNCTIONS_TIMEZONE = "America/Sao_Paulo";
 const MAX_OPTIONS = 100;
 const PATTERN = /\{\{\s*(sortear|numero|hora|data)\s*(?::([^{}]*?))?\s*\}\}/gu;
 const NAMED_PATTERN = /\{\{\s*([a-z_][a-z0-9_]*)\s*\}\}/g;
-const RESERVED = [
+export const RESERVED_VARIABLE_NAMES = [
   "name", "first_name", "last_name", "email", "phone", "external_id",
   "valor", "link", "link_pagamento", "meu_link",
   "sortear", "numero", "hora", "data",
@@ -79,7 +79,7 @@ function parse(fn: string, rawArgument: string): Call | string {
   if (fn === "sortear" || fn === "numero") {
     const named = argument.match(/^([a-z_][a-z0-9_]*)\s*=\s*([\s\S]*)$/);
     if (named) {
-      if (RESERVED.includes(named[1])) {
+      if (RESERVED_VARIABLE_NAMES.includes(named[1])) {
         return `O nome "${named[1]}" em ${display} já é usado por outra variável. Escolha outro.`;
       }
       call.name = named[1];
