@@ -167,6 +167,7 @@ export interface SiteNotificationConfig {
   enabled: boolean;
   selector?: string | null;
   color?: string | null;
+  icon?: "envelope" | "bell" | null;
 }
 
 export type PulseNotificationTarget = "everyone" | "list" | "target_audience";

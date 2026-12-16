@@ -21,6 +21,32 @@ describe("marketingAssetForm", () => {
     expect(validateAssetForm(form, "email")).toBeNull();
   });
 
+  it("monta e preenche o template do Inbox com imagem e botão", () => {
+    const form = {
+      ...createEmptyAssetForm(),
+      name: "Bônus",
+      body: "<p>Deposite hoje</p>",
+      title: "Bônus de hoje",
+      imageUrl: "http://cdn.test/b.png",
+      actionUrl: "https://casa.test/bonus",
+      actionLabel: "Pegar bônus",
+    };
+    expect(validateAssetForm(form, "inbox")).toBe("A imagem do Inbox precisa de um endereço https.");
+    form.imageUrl = "https://cdn.test/b.png";
+    expect(validateAssetForm(form, "inbox")).toBeNull();
+
+    const payload = buildAssetPayload(form, "inbox", 3);
+    expect(payload.payload).toEqual({
+      title: "Bônus de hoje",
+      image_url: "https://cdn.test/b.png",
+      action_url: "https://casa.test/bonus",
+      action_label: "Pegar bônus",
+    });
+
+    const filled = fillAssetForm({ id: 1, channel: "inbox", name: "Bônus", body: form.body, payload: payload.payload } as MarketingAsset);
+    expect([filled.imageUrl, filled.actionLabel]).toEqual(["https://cdn.test/b.png", "Pegar bônus"]);
+  });
+
   it("monta e preenche o template do Telegram", () => {
     const form = { ...createEmptyAssetForm(), name: "Sinal", body: "<b>Entrada confirmada</b>", disablePreview: true };
     expect(validateAssetForm(form, "telegram")).toBeNull();

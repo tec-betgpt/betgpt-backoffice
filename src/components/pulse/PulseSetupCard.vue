@@ -122,11 +122,11 @@
 
         <div class="flex items-start justify-between gap-3 p-4">
           <div class="min-w-0 flex-1 space-y-1">
-            <p class="text-sm font-medium">7. Sino de notificações (opcional)</p>
-            <p class="text-xs text-muted-foreground">Um sino no site com as notificações do jogador logado, enviadas por aqui.</p>
+            <p class="text-sm font-medium">7. Inbox (opcional)</p>
+            <p class="text-xs text-muted-foreground">Um ícone no site com as mensagens do jogador logado, enviadas pelas campanhas de Inbox.</p>
             <p class="text-sm">
               <span v-if="tracker.notification_config?.enabled">
-                Ligado ·
+                Ligado · {{ tracker.notification_config.icon === "bell" ? "sino" : "envelope" }} ·
                 <span v-if="tracker.notification_config.selector" class="font-mono text-xs">{{ tracker.notification_config.selector }}</span>
                 <span v-else>flutuando no canto da tela</span>
               </span>
@@ -364,19 +364,36 @@
   <Dialog v-model:open="noticesOpen">
     <DialogContent class="sm:max-w-lg">
       <DialogHeader>
-        <DialogTitle>Sino de notificações</DialogTitle>
-        <DialogDescription>Aparece só para o jogador logado. As notificações são enviadas no card "Notificações do sino".</DialogDescription>
+        <DialogTitle>Inbox</DialogTitle>
+        <DialogDescription>Aparece só para o jogador logado. As mensagens são enviadas em Campanhas, no canal Inbox.</DialogDescription>
       </DialogHeader>
       <div class="space-y-4">
         <label class="flex items-center gap-3 text-sm">
           <Switch v-model:checked="noticesForm.enabled" />
-          Mostrar o sino no site
+          Mostrar o Inbox no site
         </label>
+        <div class="space-y-1.5">
+          <Label>Ícone</Label>
+          <div class="flex gap-2">
+            <Button
+              v-for="option in noticeIcons"
+              :key="option.value"
+              type="button"
+              size="sm"
+              :variant="noticesForm.icon === option.value ? 'default' : 'outline'"
+              :disabled="!noticesForm.enabled"
+              @click="noticesForm.icon = option.value"
+            >
+              <component :is="option.icon" class="mr-2 size-4" />
+              {{ option.label }}
+            </Button>
+          </div>
+        </div>
         <div class="space-y-1.5">
           <Label>Onde encaixar (opcional)</Label>
           <Input v-model="noticesForm.selector" class="font-mono" placeholder="header .user-actions" maxlength="200" :disabled="!noticesForm.enabled" />
           <p class="text-xs text-muted-foreground">
-            Seletor CSS do elemento do topo do site onde o sino entra. Vazio, ou se não achar o elemento, o sino fica flutuando
+            Seletor CSS do elemento do topo do site onde o ícone entra. Vazio, ou se não achar o elemento, ele fica flutuando
             no canto de baixo, à esquerda.
           </p>
         </div>
@@ -420,7 +437,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { toast } from "vue-sonner";
-import { Copy } from "lucide-vue-next";
+import { Bell, Copy, Mail } from "lucide-vue-next";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -458,18 +475,34 @@ const rotateOpen = ref(false);
 const socketOpen = ref(false);
 const dataLayerOpen = ref(false);
 const noticesOpen = ref(false);
-const noticesForm = ref({ enabled: false, selector: "", color: "#16a34a" });
+const noticeIcons = [
+  { value: "envelope", label: "Envelope", icon: Mail },
+  { value: "bell", label: "Sino", icon: Bell },
+] as const;
+const noticesForm = ref<{ enabled: boolean; selector: string; color: string; icon: "envelope" | "bell" }>({
+  enabled: false,
+  selector: "",
+  color: "#16a34a",
+  icon: "envelope",
+});
 
 const openNotices = () => {
   const config = props.tracker?.notification_config;
-  noticesForm.value = { enabled: Boolean(config?.enabled), selector: config?.selector ?? "", color: config?.color ?? "#16a34a" };
+  noticesForm.value = {
+    enabled: Boolean(config?.enabled),
+    selector: config?.selector ?? "",
+    color: config?.color ?? "#16a34a",
+    icon: config?.icon === "bell" ? "bell" : "envelope",
+  };
   noticesOpen.value = true;
 };
 
 const saveNotices = async () => {
   const form = noticesForm.value;
-  const payload = form.enabled ? { enabled: true, selector: form.selector.trim() || null, color: form.color } : { enabled: false };
-  if (await save({ notification_config: payload }, form.enabled ? "Sino ligado" : "Sino desligado")) noticesOpen.value = false;
+  const payload = form.enabled
+    ? { enabled: true, selector: form.selector.trim() || null, color: form.color, icon: form.icon }
+    : { enabled: false };
+  if (await save({ notification_config: payload }, form.enabled ? "Inbox ligado" : "Inbox desligado")) noticesOpen.value = false;
 };
 
 const socketRules = computed(() =>

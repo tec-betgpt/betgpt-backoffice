@@ -2,8 +2,8 @@
   <Dialog :open="open" @update:open="emit('update:open', $event)">
     <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
       <DialogHeader>
-        <DialogTitle>Nova notificação</DialogTitle>
-        <DialogDescription>Aparece no sino do site para os jogadores logados. Quem está no site vê na hora.</DialogDescription>
+        <DialogTitle>Nova mensagem no Inbox</DialogTitle>
+        <DialogDescription>Aparece no Inbox do site para os jogadores logados. Quem está no site vê na hora.</DialogDescription>
       </DialogHeader>
 
       <div class="grid gap-6 md:grid-cols-[minmax(0,1fr)_240px]">
@@ -49,7 +49,7 @@
               </Select>
             </div>
             <div class="space-y-1.5">
-              <Label>Fica no sino por</Label>
+              <Label>Fica no Inbox por</Label>
               <Select v-model="expires">
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -63,7 +63,7 @@
             <TargetAudienceSelect v-model="audienceId" :filter-id="projectId" />
           </div>
           <p v-if="audience === 'everyone'" class="text-xs text-muted-foreground">
-            Vale também para quem se cadastrar depois, enquanto a notificação estiver no sino.
+            Vale também para quem se cadastrar depois, enquanto a mensagem estiver no Inbox.
           </p>
         </div>
 
