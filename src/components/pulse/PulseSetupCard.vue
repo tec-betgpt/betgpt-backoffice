@@ -128,7 +128,7 @@
               <span v-if="tracker.notification_config?.enabled">
                 Ligado · {{ tracker.notification_config.icon === "bell" ? "sino" : "envelope" }} ·
                 <span v-if="tracker.notification_config.selector" class="font-mono text-xs">{{ tracker.notification_config.selector }}</span>
-                <span v-else>flutuando no canto da tela</span>
+                <span v-else>flutuando à direita</span>
               </span>
               <span v-else class="text-muted-foreground">Desligado</span>
             </p>
@@ -412,7 +412,7 @@
           <Input v-model="noticesForm.selector" class="font-mono" placeholder="header .user-actions" maxlength="200" :disabled="!noticesForm.enabled" />
           <p class="text-xs text-muted-foreground">
             Seletor CSS do elemento do topo do site onde o ícone entra. Vazio, ou se não achar o elemento, ele fica flutuando
-            no canto de baixo, à esquerda.
+            à direita, logo abaixo do topo, como o envelope da betsync.
           </p>
         </div>
         <div class="space-y-1.5">

@@ -15,12 +15,20 @@ export type GamificationConsentConfig = {
   match?: string | null;
 };
 
+export type GamificationLauncherIcon = "gift" | "gamepad" | "trophy";
+
+export interface GamificationLauncherConfig {
+  selector?: string | null;
+  icon?: GamificationLauncherIcon | null;
+}
+
 export interface GamificationTrackerSettings {
   public_key: string;
   is_active: boolean;
   allowed_domains: string[];
   identify_source: GamificationIdentifySource | null;
   consent_config: GamificationConsentConfig | null;
+  launcher_config?: GamificationLauncherConfig | null;
   snippet: string;
   created_at: string | null;
 }
@@ -36,6 +44,7 @@ export type GamificationTrackerSettingsPayload = {
   allowed_domains?: string[];
   identify_source?: GamificationIdentifySource | null;
   consent_config?: GamificationConsentConfig;
+  launcher_config?: GamificationLauncherConfig | null;
 };
 
 const base = (projectId: number) => `/projects/${projectId}/gamification/tracker`;
