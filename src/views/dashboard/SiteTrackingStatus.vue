@@ -6,6 +6,10 @@
         <p class="text-muted-foreground">
           Sessões, presença e navegação dos jogadores no site de {{ projectName }}.
         </p>
+        <p class="text-sm text-muted-foreground">
+          Mensagens no Inbox e pop-ups (OnSite) são enviados em
+          <RouterLink :to="{ name: 'campaign-drafts.index' }" class="font-medium text-primary hover:underline">Campanhas</RouterLink>.
+        </p>
       </div>
       <div class="flex flex-col justify-end sm:flex-row gap-2 w-full">
         <CustomDatePicker v-model="selectedRange" />
@@ -173,14 +177,6 @@
 
       <PulsePlayersSheet v-if="projectId" ref="playersSheet" :project-id="projectId" />
 
-      <PulseLiveCard v-if="state.tracker && projectId" :project-id="projectId" />
-
-      <PulseNotificationsCard
-        v-if="state.tracker && projectId"
-        :project-id="projectId"
-        :enabled="Boolean(state.tracker.notification_config?.enabled)"
-      />
-
       <PulseRulesCard v-if="state.tracker && projectId" :project-id="projectId" />
 
       <PulseSetupCard v-if="projectId" :project-id="projectId" :tracker="state.tracker" @changed="refresh" />
@@ -207,8 +203,6 @@ import { useWorkspaceScope } from "@/composables/useWorkspaceScope";
 import { useScreenContext } from "@/composables/useScreenContext";
 import SiteTracking, { type PulseList, type PulsePeriod, type SiteTrackingSessionDay, type SiteTrackingState } from "@/services/siteTracking";
 import PulseRulesCard from "@/components/pulse/PulseRulesCard.vue";
-import PulseLiveCard from "@/components/pulse/PulseLiveCard.vue";
-import PulseNotificationsCard from "@/components/pulse/PulseNotificationsCard.vue";
 import PulsePlayersSheet from "@/components/pulse/PulsePlayersSheet.vue";
 import PulseSetupCard from "@/components/pulse/PulseSetupCard.vue";
 import CustomDatePicker from "@/components/custom/CustomDatePicker.vue";
