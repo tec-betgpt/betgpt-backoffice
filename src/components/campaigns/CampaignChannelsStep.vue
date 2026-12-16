@@ -28,8 +28,14 @@
 
     <Alert v-if="hasSiteChannel">
       <AlertDescription>
-        Inbox e OnSite chegam pelo Elevate Pulse, só para jogadores logados que o site já reconheceu. Use em uma campanha
-        só desse canal; para SMS ou e-mail, crie outra campanha.
+        <template v-if="isSelected('webpush')">
+          O Web Push chega pelo Elevate Pulse, só para jogadores que ativaram as notificações no site. Use em uma campanha
+          só desse canal; para SMS ou e-mail, crie outra campanha.
+        </template>
+        <template v-else>
+          Inbox e OnSite chegam pelo Elevate Pulse, só para jogadores logados que o site já reconheceu. Use em uma campanha
+          só desse canal; para SMS ou e-mail, crie outra campanha.
+        </template>
       </AlertDescription>
     </Alert>
 
@@ -157,7 +163,7 @@ const icons: Record<CampaignChannel, Component> = {
 const visibleChannelOptions = computed(() =>
   channelOptions.filter((option) => option.value !== "rcs" || isSelected("rcs")),
 );
-const hasSiteChannel = computed(() => isSelected("inbox") || isSelected("popup"));
+const hasSiteChannel = computed(() => isSelected("inbox") || isSelected("popup") || isSelected("webpush"));
 const selectedChannels = computed(() =>
   visibleChannelOptions.value.map((option) => option.value).filter((channel) => isSelected(channel)),
 );

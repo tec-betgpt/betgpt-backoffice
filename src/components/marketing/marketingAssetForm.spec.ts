@@ -95,6 +95,10 @@ describe("marketingAssetForm", () => {
   it("exige título no Webpush e monta ação", () => {
     const form = { ...createEmptyAssetForm(), name: "Push", body: "Conteúdo" };
     expect(validateAssetForm(form, "webpush")).toBe("Informe o título do Webpush.");
+    form.title = "Oi";
+    form.icon = "http://casa.test/logo.png";
+    expect(validateAssetForm(form, "webpush")).toBe("O ícone do Webpush precisa de um endereço https.");
+    form.icon = "";
     form.title = "Novidade";
     form.actionUrl = "https://example.test/promo";
     expect(buildAssetPayload(form, "webpush", 1).payload).toEqual({
