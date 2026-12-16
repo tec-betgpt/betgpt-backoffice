@@ -19,13 +19,13 @@ withDefaults(
       v-for="index in count"
       :key="index"
       data-test="skeleton-card"
-      class="animate-pulse rounded-xl border border-border bg-card p-4"
+      class="flex animate-pulse flex-col gap-1.5 overflow-hidden rounded-xl border border-border bg-card p-3.5"
       :class="height"
     >
-      <div class="h-4 w-1/3 rounded bg-muted" />
-      <div class="mt-3 h-3 w-2/3 rounded bg-muted" />
-      <div class="mt-2 h-3 w-1/2 rounded bg-muted" />
-      <div class="mt-6 h-16 rounded bg-muted" />
+      <div class="h-4 w-1/3 shrink-0 rounded bg-muted" />
+      <div class="h-3 w-2/3 shrink-0 rounded bg-muted" />
+      <div class="h-3 w-1/2 shrink-0 rounded bg-muted" />
+      <div class="min-h-0 flex-1 rounded bg-muted" />
     </div>
   </div>
 </template>
