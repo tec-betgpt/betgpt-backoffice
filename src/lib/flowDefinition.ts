@@ -7,6 +7,7 @@ import {
   type FlowNodeCategory,
   type FlowViewport,
 } from "@/contracts/campaignFlow";
+import { FLOW_CODE_STARTER } from "@/lib/flowCode";
 
 /** Estrutura de `data` dos nós customizados no canvas Vue Flow. */
 export type FlowCanvasNodeData = {
@@ -141,6 +142,8 @@ export function createDefaultNodeConfig(nodeType: string): Record<string, unknow
       return { chat_ids: [], asset_id: null, message: "", link_id: null, disable_preview: false };
     case "reply_telegram":
       return { reply_to: null, asset_id: null, message: "GREENNNN ✅✅", link_id: null, disable_preview: false };
+    case "run_code":
+      return { code: FLOW_CODE_STARTER, outputs: [] };
     case "send_notification":
       return { title: "", body: "", link_url: "", link_label: "", image_url: "", expires_hours: 72 };
     default:

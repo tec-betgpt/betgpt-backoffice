@@ -41,11 +41,14 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { Bold, Code, EyeOff, Italic, Link, Quote, Strikethrough, Underline } from "lucide-vue-next";
 import { Button } from "@/components/ui/button";
 
-const props = withDefaults(defineProps<{ modelValue: string; id?: string; rows?: number }>(), { id: undefined, rows: 12 });
+const props = withDefaults(
+  defineProps<{ modelValue: string; id?: string; rows?: number; extraVariables?: string[] }>(),
+  { id: undefined, rows: 12, extraVariables: () => [] },
+);
 const emit = defineEmits<{ (event: "update:modelValue", value: string): void }>();
 const textarea = ref<HTMLTextAreaElement | null>(null);
 
@@ -60,13 +63,18 @@ const actions = [
   { tag: "tg-spoiler", title: "Spoiler", icon: EyeOff },
 ];
 
-const variables = [
+const builtInVariables = [
   { label: "sortear", text: "{{sortear:giros=7,8,10,12,15,20,25}}", title: "Sorteia um item da lista. Com nome (giros=), o mesmo valor volta em {{giros}}." },
   { label: "número", text: "{{numero:1-100}}", title: "Número inteiro aleatório no intervalo" },
   { label: "hora", text: "{{hora:+5min}}", title: "Hora de Brasília, com acréscimo opcional (+5min, +1h)" },
   { label: "data", text: "{{data}}", title: "Data de hoje (DD/MM), com acréscimo opcional (+1d)" },
   { label: "link", text: "{{link}}", title: "Link rastreado escolhido no nó da jornada" },
 ];
+
+const variables = computed(() => [
+  ...builtInVariables,
+  ...props.extraVariables.map((name) => ({ label: name, text: `{{${name}}}`, title: "Variável do nó de código" })),
+]);
 
 async function insert(text: string) {
   const element = textarea.value;

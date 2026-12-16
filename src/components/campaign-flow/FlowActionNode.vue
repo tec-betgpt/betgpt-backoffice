@@ -7,16 +7,25 @@
     :node-id="id"
     icon-color-class="text-rose-500 dark:text-rose-400"
     icon-background-class="bg-rose-500/15"
-    :width-class="isTelegramNode ? 'w-[320px]' : 'w-[270px]'"
+    :width-class="isCodeNode ? 'w-[380px]' : isTelegramNode ? 'w-[320px]' : 'w-[270px]'"
   >
+    <FlowCodeFields
+      v-if="isCodeNode"
+      :config="data.config"
+      :disabled="isReadonly"
+      :is-player-flow="triggerMode === 'player'"
+      @update="updateConfig"
+    />
+
     <FlowTelegramFields
-      v-if="isTelegramNode"
+      v-else-if="isTelegramNode"
       :node-type="data.nodeType as 'send_telegram' | 'reply_telegram'"
       :config="data.config"
       :disabled="isReadonly"
       :chats="telegramChatList"
       :assets="telegramAssets"
       :send-nodes="telegramSendNodes"
+      :code-variables="codeVariables"
       @update="updateConfig"
     />
 
@@ -164,12 +173,15 @@ import { MARKETING_CHANNEL_NAMES } from "@/contracts/marketingAssets";
 import SearchableCombobox from "@/components/custom/SearchableCombobox.vue";
 import { computed, inject, ref, watch, type Ref } from "vue";
 import { Handle, Position, useVueFlow, type NodeProps } from "@vue-flow/core";
-import { AppWindow, Bell, CheckCircle2, Mail, MessageSquare, Reply, Send } from "lucide-vue-next";
+import { AppWindow, Bell, CheckCircle2, Code2, Mail, MessageSquare, Reply, Send } from "lucide-vue-next";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import FlowNodeShell from "@/components/campaign-flow/FlowNodeShell.vue";
+import FlowCodeFields from "@/components/campaign-flow/FlowCodeFields.vue";
 import FlowTelegramFields from "@/components/campaign-flow/FlowTelegramFields.vue";
+import type { FlowMode } from "@/contracts/campaignFlow";
+import { flowCodeOutputs } from "@/lib/flowCode";
 import type { TelegramChat } from "@/contracts/telegram";
 import type { FlowCanvasNodeData } from "@/lib/flowDefinition";
 import type { MarketingAsset, MarketingAssetSummary } from "@/contracts/marketingAssets";
@@ -180,11 +192,15 @@ const { updateNodeData, getNodes } = useVueFlow();
 const isReadonly = inject<Ref<boolean>>("flowReadonly", ref(false));
 const flowAssets = inject<Ref<MarketingAssetSummary | null> | null>("flowAssets", null);
 const telegramChats = inject<Ref<TelegramChat[] | null> | null>("flowTelegramChats", null);
+const flowTriggerMode = inject<Ref<FlowMode | null> | null>("flowTriggerMode", null);
 const previewAsset = ref<MarketingAsset | null>(null);
 const isLoadingAsset = ref(false);
 
 const isMessageNode = computed(() => ["send_sms", "send_email", "send_popup"].includes(props.data.nodeType));
 const isTelegramNode = computed(() => ["send_telegram", "reply_telegram"].includes(props.data.nodeType));
+const isCodeNode = computed(() => props.data.nodeType === "run_code");
+const triggerMode = computed(() => flowTriggerMode?.value ?? null);
+const codeVariables = computed(() => (isTelegramNode.value ? flowCodeOutputs(getNodes.value) : []));
 const telegramSendNodes = computed(() => {
   const sends = getNodes.value.filter((node) => node.data?.nodeType === "send_telegram");
   return sends.map((node, index) => ({
@@ -215,6 +231,7 @@ const actionIcon = computed(() => {
   if (props.data.nodeType === "send_notification") return Bell;
   if (props.data.nodeType === "send_telegram") return Send;
   if (props.data.nodeType === "reply_telegram") return Reply;
+  if (props.data.nodeType === "run_code") return Code2;
   return CheckCircle2;
 });
 

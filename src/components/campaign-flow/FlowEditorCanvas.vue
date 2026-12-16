@@ -193,6 +193,7 @@ const incompatibleNodes = computed(() => {
   return result;
 });
 provide("flowIncompatibleNodes", incompatibleNodes);
+provide("flowTriggerMode", triggerMode);
 
 const hasSavedViewport = computed(() => Boolean(props.modelValue?.definition?.viewport));
 
