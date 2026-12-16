@@ -9,6 +9,8 @@
 
 export type FlowNodeCategory = "trigger" | "condition" | "action";
 
+export type FlowMode = "player" | "schedule" | "any";
+
 /** Tipos de nó do catálogo do backend (App\Enums\CampaignFlowNodeType). */
 export type FlowNodeType =
   | "campaign_started"
@@ -18,12 +20,15 @@ export type FlowNodeType =
   | "pix_generated"
   | "site_page_viewed"
   | "site_event"
+  | "schedule"
   | "wait_for_deposit"
   | "delay"
   | "send_sms"
   | "send_email"
   | "send_popup"
   | "send_notification"
+  | "send_telegram"
+  | "reply_telegram"
   | "mark_converted";
 
 export type FlowNodePosition = {
@@ -97,6 +102,8 @@ export type FlowNodeTypeCatalogItem = {
   description: string;
   event?: string | null;
   channel?: "sms" | "email" | string;
+  /** Com quem o nó funciona: fluxo de jogador, fluxo por horário ou os dois. */
+  flow_mode?: FlowMode;
   outputs?: string[];
   required_config?: string[];
   config_fields?: FlowConfigField[];
@@ -146,12 +153,15 @@ export const FLOW_NODE_TYPE_LABELS: Record<string, string> = {
   pix_generated: "Pix gerado",
   site_page_viewed: "Visitou uma página",
   site_event: "Evento do site",
+  schedule: "Por horário",
   wait_for_deposit: "Aguardar depósito",
   delay: "Aguardar",
   send_sms: "Enviar SMS",
   send_email: "Enviar e-mail",
   send_popup: "Mostrar pop-up no site",
   send_notification: "Notificar no sino do site",
+  send_telegram: "Enviar no Telegram",
+  reply_telegram: "Responder no Telegram",
   mark_converted: "Marcar como convertido",
 };
 
@@ -163,12 +173,15 @@ export const FLOW_NODE_TYPE_CATEGORY: Record<string, FlowNodeCategory> = {
   pix_generated: "trigger",
   site_page_viewed: "trigger",
   site_event: "trigger",
+  schedule: "trigger",
   wait_for_deposit: "condition",
   delay: "condition",
   send_sms: "action",
   send_email: "action",
   send_popup: "action",
   send_notification: "action",
+  send_telegram: "action",
+  reply_telegram: "action",
   mark_converted: "action",
 };
 
@@ -260,6 +273,19 @@ export const FLOW_TIME_UNIT_LABELS: Record<string, string> = {
   hours: "Horas",
   days: "Dias",
 };
+
+/** Modo do fluxo pelo gatilho; nós sem `flow_mode` no catálogo são de jogador. */
+export function flowModeFor(item: Pick<FlowNodeTypeCatalogItem, "flow_mode"> | null | undefined): FlowMode {
+  return item?.flow_mode || "player";
+}
+
+export function isNodeCompatible(item: FlowNodeTypeCatalogItem, triggerMode: FlowMode | null): boolean {
+  if (item.category === "trigger" || !triggerMode) return true;
+  const mode = flowModeFor(item);
+  return mode === "any" || mode === triggerMode;
+}
+
+export const FLOW_WEEKDAY_LABELS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 export function flowNodeTypeLabel(type: string | undefined | null): string {
   if (!type) return "—";

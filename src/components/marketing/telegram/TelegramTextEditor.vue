@@ -31,8 +31,9 @@
       :id="id"
       ref="textarea"
       :value="modelValue"
-      rows="12"
-      class="block w-full resize-y bg-background px-3 py-2 font-mono text-sm outline-none"
+      :rows="rows"
+      class="block w-full resize-y bg-background px-3 py-2 font-mono outline-none"
+      :class="rows < 12 ? 'text-xs' : 'text-sm'"
       placeholder="Digite a mensagem. Quebras de linha saem como estão."
       @input="emit('update:modelValue', ($event.target as HTMLTextAreaElement).value)"
     />
@@ -44,7 +45,7 @@ import { nextTick, ref } from "vue";
 import { Bold, Code, EyeOff, Italic, Link, Quote, Strikethrough, Underline } from "lucide-vue-next";
 import { Button } from "@/components/ui/button";
 
-const props = defineProps<{ modelValue: string; id?: string }>();
+const props = withDefaults(defineProps<{ modelValue: string; id?: string; rows?: number }>(), { id: undefined, rows: 12 });
 const emit = defineEmits<{ (event: "update:modelValue", value: string): void }>();
 const textarea = ref<HTMLTextAreaElement | null>(null);
 

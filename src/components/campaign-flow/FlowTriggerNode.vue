@@ -1,15 +1,22 @@
 <template>
   <FlowNodeShell
-    :icon="isSiteTrigger ? Radar : Zap"
+    :icon="isSchedule ? CalendarClock : isSiteTrigger ? Radar : Zap"
     :title="data.label"
     :description="data.description"
     :selected="selected"
     :node-id="id"
     icon-color-class="text-violet-500 dark:text-violet-400"
     icon-background-class="bg-violet-500/15"
-    :width-class="isSiteTrigger ? 'w-[250px]' : 'w-[220px]'"
+    :width-class="isSchedule ? 'w-[270px]' : isSiteTrigger ? 'w-[250px]' : 'w-[220px]'"
   >
-    <div v-if="isSiteTrigger" class="space-y-1">
+    <FlowScheduleFields
+      v-if="isSchedule"
+      :config="data.config"
+      :disabled="isReadonly"
+      @update="(config) => updateNodeData(id, { config: { ...data.config, ...config } })"
+    />
+
+    <div v-else-if="isSiteTrigger" class="space-y-1">
       <Label class="text-[11px]">{{ siteField.label }} *</Label>
       <Input
         class="nodrag h-7 text-xs"
@@ -29,10 +36,11 @@
 <script setup lang="ts">
 import { computed, inject, type Ref } from "vue";
 import { Handle, Position, useVueFlow, type NodeProps } from "@vue-flow/core";
-import { Radar, Zap } from "lucide-vue-next";
+import { CalendarClock, Radar, Zap } from "lucide-vue-next";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import FlowNodeShell from "@/components/campaign-flow/FlowNodeShell.vue";
+import FlowScheduleFields from "@/components/campaign-flow/FlowScheduleFields.vue";
 import type { FlowCanvasNodeData } from "@/lib/flowDefinition";
 
 const props = defineProps<NodeProps<FlowCanvasNodeData>>();
@@ -47,6 +55,7 @@ const SITE_FIELDS: Record<string, { key: string; label: string; placeholder: str
 
 const siteField = computed(() => SITE_FIELDS[props.data.nodeType]);
 const isSiteTrigger = computed(() => Boolean(siteField.value));
+const isSchedule = computed(() => props.data.nodeType === "schedule");
 
 function updateConfig(key: string, value: unknown) {
   updateNodeData(props.id, { config: { ...props.data.config, [key]: String(value ?? "").trim() || null } });

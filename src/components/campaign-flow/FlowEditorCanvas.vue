@@ -27,6 +27,7 @@
               :loading="catalogLoading"
               :disabled="readonly"
               :trigger-types="triggerTypes"
+              :trigger-mode="triggerMode"
               @add-node="onAddNode"
             />
           </PopoverContent>
@@ -110,13 +111,18 @@ import FlowTemplatesGallery from "@/components/campaign-flow/FlowTemplatesGaller
 import FlowTriggerNode from "@/components/campaign-flow/FlowTriggerNode.vue";
 import { getMarketingAssetSummary } from "@/services/marketingAssets";
 import type { MarketingAssetSummary } from "@/contracts/marketingAssets";
+import type { TelegramChat } from "@/contracts/telegram";
+import { listTelegramChats } from "@/services/telegram";
 import { useWorkspaceStore } from "@/stores/workspace";
-import type {
-  CampaignFlowConfig,
-  FlowNodeStats,
-  FlowNodeTypeCatalogItem,
-  FlowTemplate,
-  FlowViewport,
+import {
+  flowModeFor,
+  isNodeCompatible,
+  type CampaignFlowConfig,
+  type FlowMode,
+  type FlowNodeStats,
+  type FlowNodeTypeCatalogItem,
+  type FlowTemplate,
+  type FlowViewport,
 } from "@/contracts/campaignFlow";
 import {
   createCanvasNode,
@@ -156,15 +162,37 @@ const isAddPanelOpen = ref(Boolean(props.openAddPanelOnMount && !props.readonly)
 const canvasWrapper = ref<HTMLElement | null>(null);
 const workspaceStore = useWorkspaceStore();
 const flowAssets = ref<MarketingAssetSummary | null>(null);
+const flowTelegramChats = ref<TelegramChat[] | null>(null);
 const { addEdges, addNodes, screenToFlowCoordinate, setViewport, fitView } = useVueFlow();
 
 provide("flowReadonly", toRef(props, "readonly"));
 provide("flowNodeStats", toRef(props, "stats"));
 provide("flowAssets", flowAssets);
+provide("flowTelegramChats", flowTelegramChats);
 
 const triggerTypes = computed(() =>
   nodes.value.filter((node) => node.data?.category === "trigger").map((node) => String(node.data?.nodeType)),
 );
+
+const catalogByKey = computed(() => new Map(props.catalog.map((item) => [String(item.key), item])));
+
+const triggerMode = computed<FlowMode | null>(() => {
+  const trigger = nodes.value.find((node) => node.data?.category === "trigger");
+  return trigger ? flowModeFor(catalogByKey.value.get(String(trigger.data?.nodeType))) : null;
+});
+
+const incompatibleNodes = computed(() => {
+  const result: Record<string, string> = {};
+  for (const node of nodes.value) {
+    const item = catalogByKey.value.get(String(node.data?.nodeType));
+    if (!item || isNodeCompatible(item, triggerMode.value)) continue;
+    result[node.id] = flowModeFor(item) === "player"
+      ? "Precisa de um jogador: não funciona com o gatilho por horário."
+      : "Só funciona com o gatilho por horário.";
+  }
+  return result;
+});
+provide("flowIncompatibleNodes", incompatibleNodes);
 
 const hasSavedViewport = computed(() => Boolean(props.modelValue?.definition?.viewport));
 
@@ -174,9 +202,23 @@ let addOffset = 0;
 onMounted(() => {
   hydrate(props.modelValue);
   loadFlowAssets();
+  loadTelegramChats();
 });
 
-watch(() => workspaceStore.numericProjectId, loadFlowAssets);
+watch(() => workspaceStore.numericProjectId, () => {
+  loadFlowAssets();
+  loadTelegramChats();
+});
+
+async function loadTelegramChats() {
+  flowTelegramChats.value = null;
+  if (!workspaceStore.numericProjectId) return;
+  try {
+    flowTelegramChats.value = await listTelegramChats(workspaceStore.numericProjectId);
+  } catch {
+    flowTelegramChats.value = [];
+  }
+}
 
 async function loadFlowAssets() {
   flowAssets.value = null;
@@ -279,6 +321,11 @@ function addNodeFromCatalog(item: FlowNodeTypeCatalogItem) {
     return;
   }
 
+  if (!isNodeCompatible(item, triggerMode.value)) {
+    toast(flowModeFor(item) === "player" ? `"${item.label}" precisa de um jogador e não entra no fluxo por horário.` : `"${item.label}" só entra no fluxo por horário.`);
+    return;
+  }
+
   addNodes(
     createCanvasNode(String(item.key), item.category, nextNodePosition(), {
       label: item.label,
@@ -293,8 +340,15 @@ function applyTemplate(template: FlowTemplate) {
 
   const hydrated = fromFlowDefinition(template.definition);
   suppressSync = true;
-  nodes.value = hydrated.nodes.map((node) => ({ ...node, id: generateFlowId("node") }));
-  const idMap = new Map(hydrated.nodes.map((node, index) => [node.id, nodes.value[index].id]));
+  const renamed = hydrated.nodes.map((node) => ({ ...node, id: generateFlowId("node") }));
+  const idMap = new Map(hydrated.nodes.map((node, index) => [node.id, renamed[index].id]));
+  // Configs que apontam para outro nó (ex.: "Responder a") seguem o id novo.
+  nodes.value = renamed.map((node) => {
+    const replyTo = node.data?.config?.reply_to;
+    return typeof replyTo === "string" && idMap.has(replyTo)
+      ? { ...node, data: { ...node.data!, config: { ...node.data!.config, reply_to: idMap.get(replyTo) } } }
+      : node;
+  });
   edges.value = hydrated.edges.map((edge) => ({
     ...edge,
     id: generateFlowId("edge"),
