@@ -297,7 +297,9 @@ const handleFile = async (file: File) => {
 
   const formData = new FormData();
   formData.append("file", file);
+  // A prévia casa centros de custo e setores só do projeto, como a importação.
   if (isElevate.value) formData.append("is_elevate", "1");
+  else if (importProjectId.value) formData.append("project_id", String(importProjectId.value));
 
   try {
     preview.value = await financialImportHistories.preview(formData);
