@@ -746,11 +746,12 @@
           <AlertDialogDescription>
             A campanha <strong>{{ campaign?.name }}</strong> será validada e enviada para o pipeline de disparo
             <template v-if="form.channel === 'email'"> via SMTP (e-mail).</template>
+            <template v-else-if="isSiteChannel"> pelo Elevate Pulse ({{ form.channel === 'inbox' ? 'Inbox' : 'OnSite' }}), só para jogadores já reconhecidos no site.</template>
             <template v-else> via SMS Funnel.</template>
             <span v-if="launchEstimate">
-              Estimativa: <strong>{{ launchEstimate.audience.estimated_recipients }}</strong> destinatário(s)<template v-if="form.channel === 'email'">
+              Estimativa: <strong>{{ launchEstimate.audience.estimated_recipients }}</strong> destinatário(s)<template v-if="isSiteChannel"></template><template v-else-if="form.channel === 'email'">
               / <strong>{{ launchEstimate.message.estimated_emails ?? launchEstimate.message.estimated_messages }}</strong> e-mail(s)</template><template v-else>,
-              <strong>{{ launchEstimate.message.estimated_sms_segments }}</strong> segmento(s) de SMS</template><template v-if="launchEstimate.financial.estimated_cost !== null">,
+              <strong>{{ launchEstimate.message.estimated_sms_segments }}</strong> segmento(s) de SMS</template><template v-if="launchEstimate.financial.estimated_cost !== null && !isSiteChannel">,
               custo estimado de <strong>{{ formatCurrency(launchEstimate.financial.estimated_cost) }}</strong></template>.
             </span>
             Esta ação não pode ser desfeita após o início do envio.
@@ -1028,6 +1029,8 @@ provide("campaignValidationNavigate", goToValidationStep);
 const detectedMessageLinks = computed(() => Array.from(new Set(
   form.messages.flatMap((message) => message.detected_links || []),
 )));
+
+const isSiteChannel = computed(() => form.channel === "inbox" || form.channel === "popup");
 
 function onChannelsChange() {
   const primaryMessage = form.messages[0];

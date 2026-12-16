@@ -147,7 +147,7 @@
         />
       </div>
       <div class="space-y-1">
-        <Label class="text-[11px]">Fica no sino por (horas)</Label>
+        <Label class="text-[11px]">Fica no Inbox por (horas)</Label>
         <Input
           type="number"
           min="1"
@@ -157,7 +157,7 @@
           :model-value="(data.config.expires_hours as number | null) ?? 72"
           @update:model-value="(value) => updateConfig({ expires_hours: Number(value) || 72 })"
         />
-        <p class="text-[10px] text-muted-foreground">Só aparece com o sino ligado na instalação do Pulse. Sem ele, o passo é pulado.</p>
+        <p class="text-[10px] text-muted-foreground">Só aparece com o Inbox ligado na instalação do Pulse. Sem ele, o passo é pulado.</p>
       </div>
     </div>
 

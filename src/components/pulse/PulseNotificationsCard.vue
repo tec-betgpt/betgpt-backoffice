@@ -2,28 +2,28 @@
   <Card>
     <CardHeader class="flex flex-row items-start justify-between gap-4 space-y-0">
       <div class="space-y-1.5">
-        <CardTitle class="text-base">Notificações do sino</CardTitle>
+        <CardTitle class="text-base">Inbox do site</CardTitle>
         <CardDescription>
-          Mensagens que ficam no sino do site para os jogadores logados, com imagem e link.
+          Mensagens que ficam no Inbox do site para os jogadores logados, com imagem e link.
         </CardDescription>
       </div>
       <Button size="sm" :disabled="!enabled" @click="dialogOpen = true">
         <Bell class="mr-2 h-4 w-4" />
-        Nova notificação
+        Nova mensagem
       </Button>
     </CardHeader>
     <CardContent class="pt-0">
       <p v-if="!enabled" class="rounded-md bg-muted p-3 text-sm text-muted-foreground">
-        O sino está desligado neste site. Ligue em Instalação › 7. Sino de notificações.
+        O Inbox está desligado neste site. Ligue em Instalação › 7. Inbox.
       </p>
       <div v-else-if="isLoading" class="space-y-3 py-2">
         <Skeleton v-for="i in 3" :key="i" class="h-10 w-full" />
       </div>
-      <p v-else-if="!items.length" class="py-6 text-center text-sm text-muted-foreground">Nenhuma notificação enviada ainda.</p>
+      <p v-else-if="!items.length" class="py-6 text-center text-sm text-muted-foreground">Nenhuma mensagem enviada ainda.</p>
       <Table v-else>
         <TableHeader>
           <TableRow>
-            <TableHead>Notificação</TableHead>
+            <TableHead>Mensagem</TableHead>
             <TableHead>Para quem</TableHead>
             <TableHead>Enviada</TableHead>
             <TableHead class="text-right">Jogadores</TableHead>
@@ -41,7 +41,7 @@
             <TableCell class="text-sm">
               {{ formatDateTime(item.created_at) }}
               <p class="text-xs text-muted-foreground">
-                {{ item.created_by || "—" }} · {{ isExpired(item) ? "saiu do sino" : `no sino até ${formatDateTime(item.expires_at!)}` }}
+                {{ item.created_by || "—" }} · {{ isExpired(item) ? "saiu do Inbox" : `no Inbox até ${formatDateTime(item.expires_at!)}` }}
               </p>
             </TableCell>
             <TableCell class="text-right tabular-nums">{{ item.recipients }}</TableCell>
@@ -50,7 +50,7 @@
               <span v-if="item.recipients" class="text-xs text-muted-foreground">({{ Math.round((item.reads / item.recipients) * 100) }}%)</span>
             </TableCell>
             <TableCell>
-              <Button size="icon" variant="ghost" class="h-8 w-8 text-muted-foreground" title="Tirar do sino" @click="removing = item">
+              <Button size="icon" variant="ghost" class="h-8 w-8 text-muted-foreground" title="Tirar do Inbox" @click="removing = item">
                 <Trash2 class="h-4 w-4" />
               </Button>
             </TableCell>
@@ -65,12 +65,12 @@
   <AlertDialog :open="Boolean(removing)" @update:open="(open) => !open && (removing = null)">
     <AlertDialogContent>
       <AlertDialogHeader>
-        <AlertDialogTitle>Tirar do sino?</AlertDialogTitle>
-        <AlertDialogDescription>"{{ removing?.title }}" some do sino de todos os jogadores, inclusive de quem ainda não leu.</AlertDialogDescription>
+        <AlertDialogTitle>Tirar do Inbox?</AlertDialogTitle>
+        <AlertDialogDescription>"{{ removing?.title }}" some do Inbox de todos os jogadores, inclusive de quem ainda não leu.</AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogCancel>Cancelar</AlertDialogCancel>
-        <AlertDialogAction class="bg-destructive text-destructive-foreground hover:bg-destructive/90" @click="remove">Tirar do sino</AlertDialogAction>
+        <AlertDialogAction class="bg-destructive text-destructive-foreground hover:bg-destructive/90" @click="remove">Tirar do Inbox</AlertDialogAction>
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>
@@ -127,7 +127,7 @@ const remove = async () => {
   if (!item) return;
   try {
     await SiteTracking.deleteNotification(props.projectId, item.id);
-    toast.success("Notificação tirada do sino");
+    toast.success("Mensagem tirada do Inbox");
     await load();
   } catch (error: any) {
     toast.error("Erro", { description: error?.response?.data?.message || "Não foi possível remover." });

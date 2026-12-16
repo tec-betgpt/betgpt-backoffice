@@ -35,7 +35,7 @@
             <Badge variant="outline">SMS: {{ actionCounts.send_sms }}</Badge>
             <Badge variant="outline">E-mail: {{ actionCounts.send_email }}</Badge>
             <Badge v-if="actionCounts.send_popup" variant="outline">Pop-up: {{ actionCounts.send_popup }}</Badge>
-            <Badge v-if="actionCounts.send_notification" variant="outline">Sino: {{ actionCounts.send_notification }}</Badge>
+            <Badge v-if="actionCounts.send_notification" variant="outline">Inbox: {{ actionCounts.send_notification }}</Badge>
             <Badge v-if="actionCounts.telegram" variant="outline">Telegram: {{ actionCounts.telegram }}</Badge>
             <Badge variant="outline">Conversão: {{ actionCounts.mark_converted }}</Badge>
           </div>

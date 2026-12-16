@@ -14,7 +14,9 @@ export interface MarketingAssetFormState {
   sender: string;
   title: string;
   icon: string;
+  imageUrl: string;
   actionUrl: string;
+  actionLabel: string;
   callerId: string;
   voice: string;
   mediaType: string;
@@ -42,7 +44,9 @@ export function createEmptyAssetForm(): MarketingAssetFormState {
     sender: "",
     title: "",
     icon: "",
+    imageUrl: "",
     actionUrl: "",
+    actionLabel: "",
     callerId: "",
     voice: "",
     mediaType: "",
@@ -76,7 +80,9 @@ export function fillAssetForm(asset: MarketingAsset): MarketingAssetFormState {
     sender: stringValue(payload.sender),
     title: stringValue(payload.title),
     icon: stringValue(payload.icon),
+    imageUrl: stringValue(payload.image_url),
     actionUrl: stringValue(payload.action_url),
+    actionLabel: stringValue(payload.action_label),
     callerId: stringValue(payload.caller_id),
     voice: stringValue(payload.voice),
     mediaType: stringValue(media.type),
@@ -108,6 +114,9 @@ export function validateAssetForm(form: MarketingAssetFormState, channel: Market
     return `A mensagem passa do limite de ${TELEGRAM_MAX_LENGTH} caracteres do Telegram.`;
   }
   if (channel === "webpush" && !form.title.trim()) return "Informe o título do Webpush.";
+  if (channel === "inbox" && form.imageUrl.trim() && !/^https:\/\//i.test(form.imageUrl.trim())) {
+    return "A imagem do Inbox precisa de um endereço https.";
+  }
   if (channel === "whatsapp" && !form.whatsappCategory) return "Selecione a categoria do template WhatsApp.";
   if (channel === "popup" && form.popupButtons.some((button) => Boolean(button.label.trim()) !== Boolean(button.actionUrl.trim()))) {
     return "Preencha o rótulo e a ação de cada botão do PopUp.";
@@ -181,7 +190,12 @@ function channelPayload(form: MarketingAssetFormState, channel: MarketingChannel
     put("title", form.title);
     put("icon", form.icon);
     put("action_url", form.actionUrl);
-  } else if (["inbox", "popup"].includes(channel)) {
+  } else if (channel === "inbox") {
+    put("title", form.title);
+    put("image_url", form.imageUrl);
+    put("action_url", form.actionUrl);
+    put("action_label", form.actionLabel);
+  } else if (channel === "popup") {
     put("title", form.title);
     put("action_url", form.actionUrl);
   } else if (channel === "callcenter") {
