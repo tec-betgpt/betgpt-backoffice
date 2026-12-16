@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { computed } from "vue";
 
 vi.mock("@/composables/useWorkspaceScope", () => ({
-  useWorkspaceScope: () => ({ filterId: computed(() => "project_207") }),
+  useWorkspaceScope: () => ({ filterId: computed(() => "project_207"), projectId: computed(() => 207) }),
 }));
 
 vi.mock("@/composables/useGamificationPermissions", () => ({
@@ -33,6 +33,27 @@ vi.mock("@/services/gamification/clans", () => ({
 }));
 
 vi.mock("vue-sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+
+vi.mock("@/services/gamificationTracker", () => ({
+  default: {
+    show: vi.fn().mockResolvedValue({
+      tracker: {
+        public_key: "el_demo_key",
+        is_active: true,
+        allowed_domains: ["cliente.com"],
+        identify_source: { storage: "localStorage", key: "player_id", path: null, jwt: null },
+        consent_config: { mode: "none" },
+        snippet: "<script>(function(w,d,u,n){...})(window,document,'http://localhost/t/e.js','elevate');elevate('init','el_demo_key');</script>",
+        created_at: "2026-12-16T10:00:00Z",
+      },
+      status: "active",
+      last_seen_at: "2026-12-16T12:00:00Z",
+    }),
+    activate: vi.fn(),
+    updateSettings: vi.fn(),
+    rotateKey: vi.fn(),
+  },
+}));
 
 import { settings } from "@/services/gamification/settings";
 import Settings from "./Settings.vue";

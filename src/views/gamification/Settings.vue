@@ -6,6 +6,7 @@ import PageHeader from "@/components/gamification/shared/PageHeader.vue";
 import PageSkeleton from "@/components/gamification/shared/PageSkeleton.vue";
 import EmptyWorkspace from "@/components/gamification/shared/EmptyWorkspace.vue";
 import ColorField from "@/components/gamification/shared/ColorField.vue";
+import GamificationSetupCard from "@/components/gamification/settings/GamificationSetupCard.vue";
 import { WIDGET_THEMES, themeNameOf } from "@/components/gamification/shared/widgetThemes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,7 +30,7 @@ import { useWorkspaceScope } from "@/composables/useWorkspaceScope";
 import { useGamificationPermissions } from "@/composables/useGamificationPermissions";
 import type { GamificationLevel, WidgetColors, WidgetTabKey } from "@/contracts/gamification";
 
-const { filterId } = useWorkspaceScope();
+const { filterId, projectId } = useWorkspaceScope();
 const { canManage } = useGamificationPermissions();
 
 const TAB_LABEL: Record<WidgetTabKey, string> = {
@@ -295,7 +296,10 @@ watch(filterId, () => {
       {{ error }}
     </div>
 
-    <div v-else-if="config" class="grid gap-6 lg:grid-cols-2">
+    <div v-else-if="config" class="space-y-6">
+      <GamificationSetupCard :project-id="projectId" />
+
+      <div class="grid gap-6 lg:grid-cols-2">
       <div class="space-y-4">
         <section class="rounded-xl border border-border bg-card p-4">
           <h3 class="mb-3 text-sm font-semibold">Status do Sistema</h3>
@@ -467,6 +471,7 @@ watch(filterId, () => {
             </div>
           </div>
         </section>
+      </div>
       </div>
     </div>
 
