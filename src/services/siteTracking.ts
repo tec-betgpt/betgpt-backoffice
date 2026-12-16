@@ -160,6 +160,7 @@ export interface SiteNotificationConfig {
 export interface SitePushConfig {
   enabled: boolean;
   file?: string | null;
+  worker?: "own" | "site" | null;
   prompt_title?: string | null;
   prompt_text?: string | null;
   prompt_button?: string | null;
