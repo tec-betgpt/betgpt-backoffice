@@ -33,6 +33,8 @@
           <div class="whitespace-pre-wrap rounded-lg bg-background p-4 text-sm shadow-sm">{{ asset.body }}</div>
         </div>
 
+        <TelegramMessagePreview v-else-if="asset.channel === 'telegram'" :body="asset.body" />
+
         <div v-else-if="asset.channel === 'callcenter'" class="mx-auto max-w-xl rounded-xl border p-5">
           <audio v-if="audioUrl" class="w-full" controls :src="audioUrl" />
           <p v-else class="text-center text-sm text-muted-foreground">Nenhum áudio disponível para este template.</p>
@@ -61,6 +63,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MARKETING_CHANNEL_LABELS, type MarketingAsset } from "@/contracts/marketingAssets";
+import TelegramMessagePreview from "./telegram/TelegramMessagePreview.vue";
 
 const props = withDefaults(defineProps<{
   open: boolean;

@@ -1,4 +1,5 @@
 import type { MarketingAsset, MarketingAssetInput, MarketingChannel } from "@/contracts/marketingAssets";
+import { TELEGRAM_MAX_LENGTH, telegramVisibleLength } from "@/lib/telegramHtml";
 import { EMAIL_DESIGN_METADATA_KEY, isEmailDesign, type EmailDesign } from "./unlayer";
 
 export interface MarketingAssetFormState {
@@ -25,6 +26,7 @@ export interface MarketingAssetFormState {
   audioPreviewUrl: string;
   audioName: string;
   emailDesign: EmailDesign | null;
+  disablePreview: boolean;
 }
 
 export function createEmptyAssetForm(): MarketingAssetFormState {
@@ -52,6 +54,7 @@ export function createEmptyAssetForm(): MarketingAssetFormState {
     audioPreviewUrl: "",
     audioName: "",
     emailDesign: null,
+    disablePreview: false,
   };
 }
 
@@ -88,6 +91,7 @@ export function fillAssetForm(asset: MarketingAsset): MarketingAssetFormState {
     audioPreviewUrl: asset.audio_url || stringValue(payload.audio?.url),
     audioName: "",
     emailDesign: asset.channel === "email" && isEmailDesign(emailDesign) ? emailDesign : null,
+    disablePreview: payload.disable_preview === true,
   };
 }
 
@@ -97,6 +101,9 @@ export function validateAssetForm(form: MarketingAssetFormState, channel: Market
   if (channel !== "callcenter" && !form.body.trim()) return "Informe o conteúdo do template.";
   if (channel === "email" && !form.subject.trim()) return "Informe o assunto do e-mail.";
   if (channel === "sms" && form.body.length > 1530) return "A mensagem excede o limite de 1530 caracteres do SMS.";
+  if (channel === "telegram" && telegramVisibleLength(form.body) > TELEGRAM_MAX_LENGTH) {
+    return `A mensagem passa do limite de ${TELEGRAM_MAX_LENGTH} caracteres do Telegram.`;
+  }
   if (channel === "webpush" && !form.title.trim()) return "Informe o título do Webpush.";
   if (channel === "whatsapp" && !form.whatsappCategory) return "Selecione a categoria do template WhatsApp.";
   if (channel === "popup" && form.popupButtons.some((button) => Boolean(button.label.trim()) !== Boolean(button.actionUrl.trim()))) {
@@ -185,6 +192,10 @@ function channelPayload(form: MarketingAssetFormState, channel: MarketingChannel
     put("category", form.whatsappCategory);
     const placeholders = form.placeholders.split(",").map((item) => item.trim()).filter(Boolean);
     if (placeholders.length) payload.placeholders = placeholders;
+  }
+
+  if (channel === "telegram" && form.disablePreview) {
+    payload.disable_preview = true;
   }
 
   if (channel === "popup") {

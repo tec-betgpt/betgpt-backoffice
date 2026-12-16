@@ -48,6 +48,7 @@ import {
   ReceiptText,
   Rows3,
   Send,
+  SendHorizontal,
   Server,
   ServerCog,
   Settings,
@@ -227,6 +228,7 @@ export const WORKSPACE_NAV: NavGroup[] = [
       { id: "mk-callcenter", label: "Callcenter", icon: PhoneCall, to: { name: "marketing.callcenter" }, perm: ["access-to-marketing"] },
       { id: "mk-whatsapp", label: "Whatsapp", icon: MessageCircleMore, to: { name: "marketing.whatsapp" }, perm: ["access-to-marketing"] },
       { id: "mk-rcs", label: "RCS", icon: RadioTower, to: { name: "marketing.rcs" }, perm: ["access-to-marketing"] },
+      { id: "mk-telegram", label: "Telegram", icon: SendHorizontal, to: { name: "marketing.telegram" }, perm: ["access-to-marketing"], workspaceType: "project" },
     ],
   },
   {

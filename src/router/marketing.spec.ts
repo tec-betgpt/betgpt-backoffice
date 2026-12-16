@@ -26,6 +26,14 @@ describe("marketing routes", () => {
     }
   });
 
+  it("registra o Telegram por projeto, aberto também ao cliente", () => {
+    const route = children.find((item: any) => item.path === "telegram");
+    expect(route.name).toBe("marketing.telegram");
+    expect(route.meta.permissions).toBe("access-to-marketing");
+    expect(route.meta.roles).toBe("member|client");
+    expect(areaOfRoute("marketing.telegram")).toBe("workspace");
+  });
+
   it("redireciona as rotas SMS legadas para suas tabs", () => {
     const expected = {
       "sms/test": "test",

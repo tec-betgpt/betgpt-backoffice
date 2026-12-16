@@ -325,6 +325,7 @@ import {
   LogOut,
   ChevronsUpDown,
   Send,
+  SendHorizontal,
   ChartNoAxesCombined,
   MailCheck,
   Mail,
@@ -697,6 +698,14 @@ const navMenu = computed(() => {
           url: { name: "marketing.rcs" },
           icon: RadioTower,
           show: canAccess("access-to-marketing"),
+        },
+        {
+          name: "Telegram",
+          url: { name: "marketing.telegram" },
+          icon: SendHorizontal,
+          show:
+            canAccess("access-to-marketing") &&
+            activeGroupProject.value?.type === "project",
         },
       ],
     },
