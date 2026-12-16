@@ -7,6 +7,10 @@
       <div v-else class="text-sm italic text-muted-foreground">A mensagem aparece aqui.</div>
       <div class="mt-1 text-right text-[11px] text-[#8b9fae]">{{ time }}</div>
     </div>
+    <div v-if="hasFunctions" class="mt-2 flex items-center gap-2 text-xs text-[#1f3b52] dark:text-[#8b9fae]">
+      <span>Valores sorteados só nesta prévia.</span>
+      <button type="button" class="font-medium underline" @click="seed++">Sortear de novo</button>
+    </div>
     <p v-if="length > TELEGRAM_MAX_LENGTH" class="mt-2 text-xs font-medium text-red-900 dark:text-red-300">
       {{ length }} / {{ TELEGRAM_MAX_LENGTH }} caracteres: o Telegram recusa mensagens maiores.
     </p>
@@ -14,13 +18,22 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { TELEGRAM_MAX_LENGTH, sanitizeTelegramHtml, telegramVisibleLength } from "@/lib/telegramHtml";
+import { applyTemplateFunctions, seededRandomInt } from "@/lib/templateFunctions";
 
 const props = withDefaults(defineProps<{ body: string; botName?: string | null }>(), { botName: null });
 
-const rendered = computed(() => sanitizeTelegramHtml(props.body, { preview: true }));
-const length = computed(() => telegramVisibleLength(props.body));
+// Na jornada o {{link}} vira o link do nó; aqui entra um exemplo para o botão aparecer.
+const SAMPLE_LINK = "https://exemplo.com/link-da-jornada";
+
+const seed = ref(1);
+const hasFunctions = computed(() => /\{\{\s*(sortear|numero)\b/.test(props.body));
+const filled = computed(() =>
+  applyTemplateFunctions(props.body, { randomInt: seededRandomInt(seed.value) }).replace(/\{\{\s*link\s*\}\}/g, SAMPLE_LINK),
+);
+const rendered = computed(() => sanitizeTelegramHtml(filled.value, { preview: true }));
+const length = computed(() => telegramVisibleLength(filled.value));
 const time = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 </script>
 

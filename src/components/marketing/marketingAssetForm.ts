@@ -1,5 +1,6 @@
 import type { MarketingAsset, MarketingAssetInput, MarketingChannel } from "@/contracts/marketingAssets";
 import { TELEGRAM_MAX_LENGTH, telegramVisibleLength } from "@/lib/telegramHtml";
+import { templateFunctionErrors } from "@/lib/templateFunctions";
 import { EMAIL_DESIGN_METADATA_KEY, isEmailDesign, type EmailDesign } from "./unlayer";
 
 export interface MarketingAssetFormState {
@@ -101,6 +102,8 @@ export function validateAssetForm(form: MarketingAssetFormState, channel: Market
   if (channel !== "callcenter" && !form.body.trim()) return "Informe o conteúdo do template.";
   if (channel === "email" && !form.subject.trim()) return "Informe o assunto do e-mail.";
   if (channel === "sms" && form.body.length > 1530) return "A mensagem excede o limite de 1530 caracteres do SMS.";
+  const functionError = templateFunctionErrors(form.subject)[0] ?? templateFunctionErrors(form.body)[0];
+  if (functionError) return functionError;
   if (channel === "telegram" && telegramVisibleLength(form.body) > TELEGRAM_MAX_LENGTH) {
     return `A mensagem passa do limite de ${TELEGRAM_MAX_LENGTH} caracteres do Telegram.`;
   }

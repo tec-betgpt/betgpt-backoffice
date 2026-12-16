@@ -140,6 +140,7 @@ export interface MarketingAssetTestResult {
   status?: string;
   supplier_message_id?: string | null;
   supplier_dispatch_id?: string | null;
+  notice?: string | null;
 }
 
 export const MARKETING_CHANNEL_LABELS: Record<MarketingChannel, string> = {

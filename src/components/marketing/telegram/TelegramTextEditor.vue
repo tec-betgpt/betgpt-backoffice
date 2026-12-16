@@ -13,6 +13,19 @@
       >
         <component :is="action.icon" class="size-4" />
       </Button>
+      <span class="mx-1 w-px self-stretch bg-border" />
+      <Button
+        v-for="variable in variables"
+        :key="variable.text"
+        type="button"
+        variant="ghost"
+        size="sm"
+        class="h-7 px-2 font-mono text-xs"
+        :title="variable.title"
+        @click="insert(variable.text)"
+      >
+        {{ variable.label }}
+      </Button>
     </div>
     <textarea
       :id="id"
@@ -45,6 +58,26 @@ const actions = [
   { tag: "blockquote", title: "Citação", icon: Quote },
   { tag: "tg-spoiler", title: "Spoiler", icon: EyeOff },
 ];
+
+const variables = [
+  { label: "sortear", text: "{{sortear:giros=7,8,10,12,15,20,25}}", title: "Sorteia um item da lista. Com nome (giros=), o mesmo valor volta em {{giros}}." },
+  { label: "número", text: "{{numero:1-100}}", title: "Número inteiro aleatório no intervalo" },
+  { label: "hora", text: "{{hora:+5min}}", title: "Hora de Brasília, com acréscimo opcional (+5min, +1h)" },
+  { label: "data", text: "{{data}}", title: "Data de hoje (DD/MM), com acréscimo opcional (+1d)" },
+  { label: "link", text: "{{link}}", title: "Link rastreado escolhido no nó da jornada" },
+];
+
+async function insert(text: string) {
+  const element = textarea.value;
+  if (!element) return;
+
+  const { selectionStart: start, selectionEnd: end } = element;
+  emit("update:modelValue", `${props.modelValue.slice(0, start)}${text}${props.modelValue.slice(end)}`);
+
+  await nextTick();
+  element.focus();
+  element.setSelectionRange(start + text.length, start + text.length);
+}
 
 async function wrap(tag: string) {
   const element = textarea.value;
