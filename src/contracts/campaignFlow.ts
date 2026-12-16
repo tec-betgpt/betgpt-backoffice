@@ -29,6 +29,7 @@ export type FlowNodeType =
   | "send_notification"
   | "send_telegram"
   | "reply_telegram"
+  | "run_code"
   | "mark_converted";
 
 export type FlowNodePosition = {
@@ -162,6 +163,7 @@ export const FLOW_NODE_TYPE_LABELS: Record<string, string> = {
   send_notification: "Notificar no sino do site",
   send_telegram: "Enviar no Telegram",
   reply_telegram: "Responder no Telegram",
+  run_code: "Código JavaScript",
   mark_converted: "Marcar como convertido",
 };
 
@@ -182,6 +184,7 @@ export const FLOW_NODE_TYPE_CATEGORY: Record<string, FlowNodeCategory> = {
   send_notification: "action",
   send_telegram: "action",
   reply_telegram: "action",
+  run_code: "action",
   mark_converted: "action",
 };
 
@@ -289,6 +292,15 @@ export type FlowScheduleReport = {
   hourly: { hour: number; runs: number; sent: number }[];
   groups: FlowScheduleReportGroup[];
   links: { id: number; code: string; short_url: string; clicks: number }[];
+};
+
+/** Resposta de POST /v1/campaign-flow/run-code (teste do nó "Código JavaScript"). */
+export type FlowCodeRunResult = {
+  ok: boolean;
+  vars: Record<string, string>;
+  logs: string[];
+  error: string | null;
+  line: number | null;
 };
 
 export const FLOW_NODE_CATEGORY_LABELS: Record<FlowNodeCategory, string> = {

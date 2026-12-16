@@ -64,6 +64,7 @@ import {
   CalendarClock,
   Reply,
   Send,
+  Code2,
 } from "lucide-vue-next";
 import { Input } from "@/components/ui/input";
 import {
@@ -115,6 +116,7 @@ const NODE_ICONS: Record<string, typeof Zap> = {
   send_notification: Bell,
   send_telegram: Send,
   reply_telegram: Reply,
+  run_code: Code2,
   mark_converted: CheckCircle2,
 };
 

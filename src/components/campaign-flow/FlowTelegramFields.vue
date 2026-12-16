@@ -70,6 +70,7 @@
       <Label class="text-[11px]">Mensagem *</Label>
       <TelegramTextEditor
         :rows="6"
+        :extra-variables="codeVariables"
         :model-value="String(config.message ?? '')"
         @update:model-value="(value) => update({ message: value })"
       />
@@ -131,6 +132,8 @@ const props = defineProps<{
   chats: TelegramChat[] | null;
   assets: MarketingAssetSummaryItem[];
   sendNodes: { id: string; label: string }[];
+  /** Variáveis que os nós de código do fluxo devolvem. */
+  codeVariables?: string[];
 }>();
 
 const emit = defineEmits<{
