@@ -158,7 +158,6 @@ import { useShellStore } from "@/stores/shell";
 import { useWorkspaceStore } from "@/stores/workspace";
 import { useNavAccess } from "@/navigation/access";
 import { ACCOUNT_NAV, ADMIN_NAV, WORKSPACE_NAV, areaOfRoute } from "@/navigation/registry";
-import Auth from "@/services/auth";
 
 const route = useRoute();
 const router = useRouter();
@@ -268,26 +267,11 @@ watch(showAi, (value) => {
 });
 
 const exitImpersonation = async () => {
-  try {
-    await Auth.logout();
-  } catch (_) {
-    /* token pode já ter expirado */
-  }
-  const restored = auth.restoreAdminSessionFromBackup();
-  if (!restored) {
-    auth.clearUserData();
-  } else {
-    try {
-      await auth.fetchUser();
-      const user: any = auth.user;
-      if (user) await workspace.loadInitialData(user.preferences, user.group_projects);
-    } catch (_) {
-      //
-    }
-  }
+  const hasAdmin = await auth.exitImpersonation();
   window.close();
+  // Se o navegador não deixar fechar a aba, recarrega já como admin.
   setTimeout(() => {
-    if (!restored) router.push({ name: "login" });
+    window.location.assign(router.resolve({ name: hasAdmin ? "home" : "login" }).href);
   }, 250);
 };
 
