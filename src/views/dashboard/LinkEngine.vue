@@ -84,33 +84,6 @@
           <div v-else class="flex h-[220px] items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground">
             Sem dados no período
           </div>
-
-          <div v-if="selectedWeek" class="mt-4 space-y-2 border-t pt-3">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <p class="text-xs font-medium">
-                  Dias da semana — {{ formatShortDate(selectedWeek.startDate) }} a {{ formatShortDate(selectedWeek.endDate) }}
-                </p>
-                <p class="text-xs text-muted-foreground">
-                  Cliques por dia e acumulado da semana.
-                </p>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                class="h-7 px-2 text-xs"
-                @click="selectedWeekStart = null"
-              >
-                Fechar
-              </Button>
-            </div>
-            <apexchart
-              type="line"
-              height="180"
-              :options="selectedWeekChartOptions"
-              :series="selectedWeekChartSeries"
-            />
-          </div>
         </CardContent>
       </Card>
 
@@ -135,6 +108,35 @@
         </CardContent>
       </Card>
     </div>
+
+    <Card v-if="selectedWeek">
+      <CardHeader class="flex flex-row items-start justify-between gap-2 pb-2">
+        <div class="space-y-0.5">
+          <CardTitle>
+            Dias da semana — {{ formatShortDate(selectedWeek.startDate) }} a {{ formatShortDate(selectedWeek.endDate) }}
+          </CardTitle>
+          <p class="text-sm text-muted-foreground">
+            Cliques por dia e acumulado da semana.
+          </p>
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          class="h-7 px-2 text-xs"
+          @click="selectedWeekStart = null"
+        >
+          Fechar
+        </Button>
+      </CardHeader>
+      <CardContent>
+        <apexchart
+          type="line"
+          height="220"
+          :options="selectedWeekChartOptions"
+          :series="selectedWeekChartSeries"
+        />
+      </CardContent>
+    </Card>
 
     <template v-if="isInitialLoading">
       <div class="grid grid-cols-2 gap-3 md:grid-cols-4 2xl:grid-cols-8">
