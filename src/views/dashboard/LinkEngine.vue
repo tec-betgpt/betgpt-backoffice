@@ -68,9 +68,9 @@
 
       <Card>
         <CardHeader class="pb-2">
-          <CardTitle>Acumulado da semana — domingo a sábado</CardTitle>
+          <CardTitle>Acumulado semanal — últimas 8 semanas</CardTitle>
           <p class="text-sm text-muted-foreground">
-            Cliques por dia e acumulado da semana atual.
+            Cliques por semana (domingo a sábado) e acumulado das últimas 8 semanas. Clique em uma semana para ver os dias.
           </p>
         </CardHeader>
         <CardContent>
@@ -83,6 +83,33 @@
           />
           <div v-else class="flex h-[220px] items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground">
             Sem dados no período
+          </div>
+
+          <div v-if="selectedWeek" class="mt-4 space-y-2 border-t pt-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="text-xs font-medium">
+                  Dias da semana — {{ formatShortDate(selectedWeek.startDate) }} a {{ formatShortDate(selectedWeek.endDate) }}
+                </p>
+                <p class="text-xs text-muted-foreground">
+                  Cliques por dia e acumulado da semana.
+                </p>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                class="h-7 px-2 text-xs"
+                @click="selectedWeekStart = null"
+              >
+                Fechar
+              </Button>
+            </div>
+            <apexchart
+              type="line"
+              height="180"
+              :options="selectedWeekChartOptions"
+              :series="selectedWeekChartSeries"
+            />
           </div>
         </CardContent>
       </Card>
@@ -566,7 +593,11 @@ import LinkStatusIndicator from "@/components/links/LinkStatusIndicator.vue";
 import LinkTrackingBadge from "@/components/links/LinkTrackingBadge.vue";
 import { formatClickCount, getLinkClickMetrics } from "@/components/links/linkClicks";
 import { getDestinationUrl } from "@/components/links/linkForm";
-import { buildWeeklyCumulativeClicks } from "@/components/link-engine/historyChart";
+import {
+  WEEKLY_CHART_DAYS,
+  buildWeekDailyClicks,
+  buildWeeklyCumulativeClicks,
+} from "@/components/link-engine/historyChart";
 import {
   ALL_CLICKS_SERIES_NAME,
   buildHourlyClicksByLinkSeries,
@@ -844,25 +875,36 @@ const monthlyChartOptions = computed<ApexOptions>(() => ({
 }));
 
 const weeklyClicks = computed(() =>
-  buildWeeklyCumulativeClicks(history.value?.clicks_per_day_30d ?? []),
+  buildWeeklyCumulativeClicks(
+    history.value?.clicks_per_day ?? history.value?.clicks_per_day_30d ?? [],
+  ),
 );
-const weeklyChartSeries = computed(() => [
+const selectedWeekStart = ref<string | null>(null);
+const selectedWeek = computed(() =>
+  weeklyClicks.value.find((item) => item.startDate === selectedWeekStart.value) ?? null,
+);
+const selectedWeekDailyClicks = computed(() =>
+  selectedWeek.value
+    ? buildWeekDailyClicks(
+        history.value?.clicks_per_day ?? history.value?.clicks_per_day_30d ?? [],
+        selectedWeek.value.startDate,
+      )
+    : [],
+);
+const selectedWeekChartSeries = computed(() => [
   {
     name: "Cliques no dia",
     type: "bar",
-    data: weeklyClicks.value.map((item) => item.clicks),
+    data: selectedWeekDailyClicks.value.map((item) => item.clicks),
   },
   {
     name: "Acumulado",
     type: "line",
-    data: weeklyClicks.value.map((item) => item.cumulative),
+    data: selectedWeekDailyClicks.value.map((item) => item.cumulative),
   },
 ]);
-const weeklyChartCategories = computed(() =>
-  weeklyClicks.value.map((item) => item.label),
-);
-const weeklyChartOptions = computed<ApexOptions>(() => {
-  const today = weeklyClicks.value.find((item) => item.isToday);
+const selectedWeekChartOptions = computed<ApexOptions>(() => {
+  const today = selectedWeekDailyClicks.value.find((item) => item.isToday);
 
   return {
     chart: {
@@ -901,7 +943,7 @@ const weeklyChartOptions = computed<ApexOptions>(() => {
         : [],
     },
     xaxis: {
-      categories: weeklyChartCategories.value,
+      categories: selectedWeekDailyClicks.value.map((item) => item.label),
       labels: {
         style: { colors: "hsl(var(--muted-foreground))", fontSize: "10px" },
       },
@@ -931,8 +973,110 @@ const weeklyChartOptions = computed<ApexOptions>(() => {
     ],
   };
 });
+const weeklyChartSeries = computed(() => [
+  {
+    name: "Cliques na semana",
+    type: "bar",
+    data: weeklyClicks.value.map((item) => item.clicks),
+  },
+  {
+    name: "Acumulado",
+    type: "line",
+    data: weeklyClicks.value.map((item) => item.cumulative),
+  },
+]);
+const weeklyChartCategories = computed(() =>
+  weeklyClicks.value.map((item) => item.label),
+);
+const weeklyChartOptions = computed<ApexOptions>(() => {
+  const currentWeek = weeklyClicks.value.find((item) => item.isCurrentWeek);
+
+  return {
+    chart: {
+      animations: { enabled: false },
+      toolbar: { show: false },
+      zoom: { enabled: false },
+      events: {
+        dataPointSelection: (_event: unknown, _chartContext: unknown, config: any) => {
+          const index = config?.dataPointIndex;
+          if (typeof index === "number") {
+            selectWeekByIndex(index);
+          }
+        },
+      },
+    },
+    theme: { mode: isDark.value ? "dark" : "light" },
+    colors: ["#3b82f6", "#22c55e"],
+    dataLabels: { enabled: false },
+    plotOptions: {
+      bar: { borderRadius: 4, columnWidth: "50%" },
+    },
+    grid: { borderColor: "hsl(var(--border))", strokeDashArray: 4 },
+    legend: {
+      position: "top",
+      horizontalAlign: "left",
+      fontSize: "11px",
+      labels: { colors: "hsl(var(--muted-foreground))" },
+    },
+    stroke: { width: [0, 3], curve: "smooth" },
+    tooltip: { shared: true, intersect: false },
+    annotations: {
+      xaxis: currentWeek
+        ? [
+            {
+              x: currentWeek.label,
+              borderColor: "#22c55e",
+              strokeDashArray: 4,
+              label: {
+                text: "Atual",
+                style: { background: "#22c55e", color: "#052e16" },
+              },
+            },
+          ]
+        : [],
+    },
+    xaxis: {
+      categories: weeklyChartCategories.value,
+      labels: {
+        rotate: -45,
+        style: { colors: "hsl(var(--muted-foreground))", fontSize: "10px" },
+      },
+      axisBorder: { color: "hsl(var(--border))" },
+      axisTicks: { color: "hsl(var(--border))" },
+    },
+    yaxis: [
+      {
+        seriesName: "Cliques na semana",
+        labels: {
+          formatter: (value) => formatInteger(Number(value)),
+          style: { colors: "hsl(var(--muted-foreground))", fontSize: "10px" },
+        },
+        min: 0,
+        forceNiceScale: true,
+      },
+      {
+        seriesName: "Acumulado",
+        opposite: true,
+        labels: {
+          formatter: (value) => formatInteger(Number(value)),
+          style: { colors: "hsl(var(--muted-foreground))", fontSize: "10px" },
+        },
+        min: 0,
+        forceNiceScale: true,
+      },
+    ],
+  };
+});
 
 const hasChartData = computed(() => chartSeries.value.length > 0);
+
+function selectWeekByIndex(index: number) {
+  const week = weeklyClicks.value[index];
+  if (!week) return;
+
+  selectedWeekStart.value =
+    selectedWeekStart.value === week.startDate ? null : week.startDate;
+}
 
 function isLinkSelected(linkId: number) {
   return selectedLinkIds.value.includes(linkId);
@@ -1157,7 +1301,10 @@ async function fetchMonitor(force = false) {
 
 async function fetchHistory() {
   try {
-    history.value = await LinkEngineService.history(getRequestParams());
+    history.value = await LinkEngineService.history({
+      ...getRequestParams(),
+      days: WEEKLY_CHART_DAYS,
+    });
   } catch (error) {
     console.error("Erro ao carregar histórico de cliques:", error);
     history.value = null;
@@ -1291,6 +1438,7 @@ function isCriticalLinkStatus(status: string) {
 watch(
   () => workspaceStore.activeGroupProject?.id,
   () => {
+    selectedWeekStart.value = null;
     fetchMonitor(true);
     fetchHistory();
     fetchLastClicks(1);

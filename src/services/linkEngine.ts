@@ -74,12 +74,14 @@ export interface LinkEngineMonthlyClicks {
 }
 
 export interface LinkEngineMonitorHistoryResponse {
+  clicks_per_day?: LinkEngineDailyClicks[];
   clicks_per_day_30d: LinkEngineDailyClicks[];
   monthly_clicks: LinkEngineMonthlyClicks[];
 }
 
 export interface LinkEngineMonitorParams {
   filter_id?: string | number;
+  days?: number;
 }
 
 export default {
