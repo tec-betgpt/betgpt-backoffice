@@ -130,7 +130,7 @@
       </CardHeader>
       <CardContent>
         <apexchart
-          type="line"
+          type="bar"
           height="220"
           :options="selectedWeekChartOptions"
           :series="selectedWeekChartSeries"
@@ -899,11 +899,6 @@ const selectedWeekChartSeries = computed(() => [
     type: "bar",
     data: selectedWeekDailyClicks.value.map((item) => item.clicks),
   },
-  {
-    name: "Acumulado",
-    type: "line",
-    data: selectedWeekDailyClicks.value.map((item) => item.cumulative),
-  },
 ]);
 const selectedWeekChartOptions = computed<ApexOptions>(() => {
   const today = selectedWeekDailyClicks.value.find((item) => item.isToday);
@@ -915,20 +910,14 @@ const selectedWeekChartOptions = computed<ApexOptions>(() => {
       zoom: { enabled: false },
     },
     theme: { mode: isDark.value ? "dark" : "light" },
-    colors: ["#3b82f6", "#22c55e"],
+    colors: ["#3b82f6"],
     dataLabels: { enabled: false },
     plotOptions: {
       bar: { borderRadius: 4, columnWidth: "50%" },
     },
     grid: { borderColor: "hsl(var(--border))", strokeDashArray: 4 },
-    legend: {
-      position: "top",
-      horizontalAlign: "left",
-      fontSize: "11px",
-      labels: { colors: "hsl(var(--muted-foreground))" },
-    },
-    stroke: { width: [0, 3], curve: "smooth" },
-    tooltip: { shared: true, intersect: false },
+    legend: { show: false },
+    tooltip: { shared: false, intersect: false },
     annotations: {
       xaxis: today
         ? [
@@ -952,27 +941,14 @@ const selectedWeekChartOptions = computed<ApexOptions>(() => {
       axisBorder: { color: "hsl(var(--border))" },
       axisTicks: { color: "hsl(var(--border))" },
     },
-    yaxis: [
-      {
-        seriesName: "Cliques no dia",
-        labels: {
-          formatter: (value) => formatInteger(Number(value)),
-          style: { colors: "hsl(var(--muted-foreground))", fontSize: "10px" },
-        },
-        min: 0,
-        forceNiceScale: true,
+    yaxis: {
+      labels: {
+        formatter: (value) => formatInteger(Number(value)),
+        style: { colors: "hsl(var(--muted-foreground))", fontSize: "10px" },
       },
-      {
-        seriesName: "Acumulado",
-        opposite: true,
-        labels: {
-          formatter: (value) => formatInteger(Number(value)),
-          style: { colors: "hsl(var(--muted-foreground))", fontSize: "10px" },
-        },
-        min: 0,
-        forceNiceScale: true,
-      },
-    ],
+      min: 0,
+      forceNiceScale: true,
+    },
   };
 });
 const weeklyChartSeries = computed(() => [
