@@ -247,6 +247,7 @@
 import { ref, onMounted, h, watch, computed } from "vue";
 import { toast } from "vue-sonner";
 import { Badge } from "@/components/ui/badge";
+import { rolesForProject } from "@/lib/projectRoles";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -394,12 +395,7 @@ const toggleProject = (projectId: number, checked: boolean) => {
 };
 
 const getProjectRoles = (projectId: number) => {
-  return Array.isArray(roles.value)
-    ? roles.value.filter(
-        (role) =>
-          role.project_id === projectId || role.scope_access === "client",
-      )
-    : [];
+  return Array.isArray(roles.value) ? rolesForProject(roles.value, projectId) : [];
 };
 
 const isRoleSelected = (projectId: number, roleName: string) => {
