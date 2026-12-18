@@ -155,7 +155,7 @@ router.beforeEach(async (to, from, next) => {
 
   if (
     !authStore.user &&
-    localStorage.getItem("authToken") &&
+    authStore.token &&
     !authStore.loading
   ) {
     await authStore.fetchUser();
