@@ -725,7 +725,6 @@ const simulateClient = async (user) => {
     const res = await Users.impersonate(user.id);
     const inner = res.data;
     if (inner?.token && inner?.user) {
-      authStore.saveAdminSessionBackup();
       localStorage.setItem(
         "impersonation_handoff",
         JSON.stringify({ token: inner.token, user: inner.user }),
