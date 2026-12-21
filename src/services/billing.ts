@@ -1,8 +1,8 @@
 import api from "./base";
 
-export type AccountStatus = "no_contract" | "scheduled" | "courtesy" | "active" | "suspended" | "ended";
+export type AccountStatus = "no_contract" | "awaiting_setup" | "scheduled" | "courtesy" | "active" | "suspended" | "ended";
 export type InvoiceState = "open" | "overdue" | "paid" | "canceled";
-export type InvoiceItemKind = "monthly_fee" | "usage" | "allowance" | "discount" | "adjustment";
+export type InvoiceItemKind = "monthly_fee" | "setup_fee" | "usage" | "allowance" | "discount" | "adjustment";
 export type ManualPaymentMethod = "pix" | "transfer" | "boleto" | "card" | "cash" | "other";
 export type PaymentMethod = ManualPaymentMethod | "asaas";
 export type DiscountType = "percent" | "fixed";
@@ -12,11 +12,18 @@ export interface BillingProjectRef {
   name: string;
 }
 
+export type BillingCycle = "monthly" | "prepaid";
+
 export interface BillingContract {
   id: number;
   service_id: number | null;
   service_name: string | null;
   monthly_fee: number;
+  setup_fee?: number;
+  billing_cycle?: BillingCycle;
+  cycle_anchor_on?: string | null;
+  next_renewal_on?: string | null;
+  saved_card?: { brand: string | null; last4: string | null; saved_at: string | null } | null;
   charge_usage: boolean;
   included_usage: number | null;
   starts_on: string;
@@ -35,6 +42,8 @@ export interface BillingContract {
 export interface ContractInput {
   service_id: number | null;
   monthly_fee: number | null;
+  setup_fee?: number | null;
+  billing_cycle?: BillingCycle;
   charge_usage: boolean;
   included_usage: number | null;
   starts_on: string | null;
@@ -68,6 +77,8 @@ export interface BillingPlan {
   name: string;
   is_active: boolean | number;
   monthly_fee: number | null;
+  setup_fee?: number | null;
+  billing_cycle?: BillingCycle;
   included_usage: number | null;
   price_user_project: number | null;
   price_project: number | null;
@@ -257,6 +268,11 @@ export default {
 
   async suspend(userId: number, reason?: string) {
     const { data } = await api.post(`/admin/billing/accounts/${userId}/suspend`, reason ? { reason } : {});
+    return accountResult(data);
+  },
+
+  async forgetCard(userId: number) {
+    const { data } = await api.delete(`/admin/billing/accounts/${userId}/card`);
     return accountResult(data);
   },
 

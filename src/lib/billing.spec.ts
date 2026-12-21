@@ -96,6 +96,8 @@ describe("formulário do contrato", () => {
     const input = formToContractInput(contractToForm(contract));
     expect(input).toEqual({
       service_id: 2,
+      billing_cycle: "monthly",
+      setup_fee: 0,
       monthly_fee: 1500,
       charge_usage: true,
       included_usage: 200,
@@ -109,6 +111,13 @@ describe("formulário do contrato", () => {
       ends_on: null,
       notes: null,
     });
+  });
+
+  it("contrato pré-pago leva setup e ciclo", () => {
+    const form = { ...contractToForm(contract), billing_cycle: "prepaid" as const, setup_fee: "1497" };
+    const input = formToContractInput(form);
+    expect(input.billing_cycle).toBe("prepaid");
+    expect(input.setup_fee).toBe(1497);
   });
 
   it("sem desconto, zera os campos do desconto", () => {

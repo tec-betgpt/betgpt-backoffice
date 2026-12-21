@@ -32,6 +32,11 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    if (error.response?.status === 403 && error.response.data?.data?.code === "onboarding_required") {
+      if (window.location.pathname !== "/onboarding") window.location.assign("/onboarding");
+      return Promise.reject(error);
+    }
+
     if (error.config?.silent) {
       return Promise.reject(error);
     }

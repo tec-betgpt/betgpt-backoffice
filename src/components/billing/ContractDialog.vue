@@ -22,9 +22,41 @@
               <p v-if="errorFor('service_id')" class="text-xs text-destructive">{{ errorFor("service_id") }}</p>
             </div>
             <div class="grid gap-1.5">
-              <Label for="contract-fee">Valor fixo mensal (R$)</Label>
+              <Label for="contract-fee">{{ prepaid ? "Recorrência a cada 30 dias (R$)" : "Valor fixo mensal (R$)" }}</Label>
               <Input id="contract-fee" v-model="form.monthly_fee" type="number" step="0.01" min="0" placeholder="0,00" />
               <p v-if="errorFor('monthly_fee')" class="text-xs text-destructive">{{ errorFor("monthly_fee") }}</p>
+            </div>
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid content-start gap-1.5">
+              <Label for="contract-cycle">Cobrança</Label>
+              <Select id="contract-cycle" v-model="form.billing_cycle">
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="monthly">Mensal, pelo mês fechado</SelectItem>
+                  <SelectItem value="prepaid">Pré-paga, a cada 30 dias</SelectItem>
+                </SelectContent>
+              </Select>
+              <p v-if="prepaid" class="text-xs text-muted-foreground">
+                <template v-if="contract?.cycle_anchor_on">
+                  Ciclo desde {{ formatDate(contract.cycle_anchor_on) }}<template v-if="contract.next_renewal_on">; próxima renovação em {{ formatDate(contract.next_renewal_on) }}</template>.
+                </template>
+                <template v-else>O ciclo começa quando o setup for pago.</template>
+              </p>
+              <p v-if="prepaid && contract?.saved_card" class="flex flex-wrap items-center gap-2 text-xs">
+                <span>
+                  Renovação automática no cartão {{ contract.saved_card.brand ?? "" }} final {{ contract.saved_card.last4 ?? "—" }}.
+                </span>
+                <Button type="button" variant="link" size="sm" class="h-auto p-0 text-xs text-destructive" :disabled="isSaving" @click="removeCard">
+                  Remover cartão
+                </Button>
+              </p>
+            </div>
+            <div v-if="prepaid" class="grid content-start gap-1.5">
+              <Label for="contract-setup">Setup (R$)</Label>
+              <Input id="contract-setup" v-model="form.setup_fee" type="number" step="0.01" min="0" placeholder="0,00" />
+              <p v-if="errorFor('setup_fee')" class="text-xs text-destructive">{{ errorFor("setup_fee") }}</p>
             </div>
           </div>
 
@@ -74,7 +106,8 @@
               <p v-if="errorFor('due_day')" class="text-xs text-destructive">{{ errorFor("due_day") }}</p>
             </div>
           </div>
-          <p class="-mt-2 text-xs text-muted-foreground">A fatura do mês sai no dia 1 e vence neste dia do mês seguinte.</p>
+          <p v-if="!prepaid" class="-mt-2 text-xs text-muted-foreground">A fatura do mês sai no dia 1 e vence neste dia do mês seguinte.</p>
+          <p v-else class="-mt-2 text-xs text-muted-foreground">A renovação sai 5 dias antes de cada ciclo e vence no primeiro dia dele. O dia de vencimento não vale aqui.</p>
 
           <div class="grid gap-3 rounded-md border p-3">
             <div class="grid gap-3 sm:grid-cols-2">
@@ -232,6 +265,9 @@ const previewLoading = ref(false);
 const previewError = ref("");
 let previewSeq = 0;
 
+const contract = computed(() => props.account?.contract ?? null);
+const prepaid = computed(() => form.value.billing_cycle === "prepaid");
+
 const planOptions = computed(() => [
   { value: NO_PLAN, label: "Sem plano" },
   ...props.plans
@@ -283,6 +319,21 @@ watch(
 );
 
 watchDebounced(form, loadPreview, { debounce: 600, deep: true });
+
+const removeCard = async () => {
+  const account = props.account;
+  if (!account) return;
+  isSaving.value = true;
+  try {
+    const result = await Billing.forgetCard(account.id);
+    toast.success(result.message);
+    emit("saved", result.account);
+  } catch {
+    // o interceptor já avisa
+  } finally {
+    isSaving.value = false;
+  }
+};
 
 const save = async () => {
   const account = props.account;

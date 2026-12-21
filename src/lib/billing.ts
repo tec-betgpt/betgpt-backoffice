@@ -5,6 +5,7 @@ import type {
   AccountStatus,
   BillingAccount,
   BillingContract,
+  BillingCycle,
   BillingPlan,
   ContractInput,
   DiscountType,
@@ -50,6 +51,7 @@ export const ACCOUNT_STATUS_OPTIONS: { value: AccountStatus; label: string }[] =
   { value: "active", label: "Ativa" },
   { value: "courtesy", label: "Em cortesia" },
   { value: "scheduled", label: "Agendada" },
+  { value: "awaiting_setup", label: "Aguardando setup" },
   { value: "suspended", label: "Suspensa" },
   { value: "ended", label: "Encerrada" },
   { value: "no_contract", label: "Sem contrato" },
@@ -72,6 +74,8 @@ export function accountStatusInfo(
         label: contract?.starts_on ? `Começa em ${formatShortDate(contract.starts_on)}` : "Agendada",
         tone: "blue",
       };
+    case "awaiting_setup":
+      return { label: "Aguardando setup", tone: "amber" };
     case "suspended":
       return { label: "Suspensa", tone: "red" };
     case "ended":
@@ -98,6 +102,7 @@ export function paymentMethodLabel(method?: string | null): string {
 
 export const ITEM_KIND_LABELS: Record<InvoiceItemKind, string> = {
   monthly_fee: "Mensalidade",
+  setup_fee: "Setup",
   usage: "Consumo",
   allowance: "Franquia",
   discount: "Desconto",
@@ -137,6 +142,8 @@ export const NO_DISCOUNT = "none";
 
 export interface ContractForm {
   service_id: string;
+  billing_cycle: BillingCycle;
+  setup_fee: string;
   monthly_fee: string;
   charge_usage: boolean;
   included_usage: string;
@@ -157,6 +164,8 @@ export function contractToForm(contract: BillingContract | null, now: Date = new
   if (!contract) {
     return {
       service_id: NO_PLAN,
+      billing_cycle: "monthly",
+      setup_fee: "",
       monthly_fee: "",
       charge_usage: false,
       included_usage: "",
@@ -174,6 +183,8 @@ export function contractToForm(contract: BillingContract | null, now: Date = new
 
   return {
     service_id: contract.service_id ? String(contract.service_id) : NO_PLAN,
+    billing_cycle: contract.billing_cycle ?? "monthly",
+    setup_fee: text(contract.setup_fee),
     monthly_fee: text(contract.monthly_fee),
     charge_usage: Boolean(contract.charge_usage),
     included_usage: text(contract.included_usage),
@@ -205,6 +216,8 @@ export function formToContractInput(form: ContractForm): ContractInput {
 
   return {
     service_id: form.service_id && form.service_id !== NO_PLAN ? Number(form.service_id) : null,
+    billing_cycle: form.billing_cycle,
+    setup_fee: form.billing_cycle === "prepaid" ? toNumber(form.setup_fee) ?? 0 : 0,
     monthly_fee: toNumber(form.monthly_fee),
     charge_usage: form.charge_usage,
     included_usage: toNumber(form.included_usage),
@@ -229,6 +242,8 @@ export function applyPlanDefaults(form: ContractForm, plan: BillingPlan): Contra
     ...form,
     service_id: String(plan.id),
     monthly_fee: blank(form.monthly_fee) ? suggested(plan.monthly_fee) ?? form.monthly_fee : form.monthly_fee,
+    setup_fee: blank(form.setup_fee) ? suggested(plan.setup_fee ?? null) ?? form.setup_fee : form.setup_fee,
+    billing_cycle: plan.billing_cycle ?? form.billing_cycle,
     included_usage: blank(form.included_usage) ? suggested(plan.included_usage) ?? form.included_usage : form.included_usage,
   };
 }

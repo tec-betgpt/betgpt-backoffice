@@ -131,11 +131,12 @@
     </Dialog>
 
     <ProjectOwnerDialog v-model:open="ownerOpen" :project="ownerProject" />
+    <ProjectRegistrationDialog v-if="canSeeRegistration" v-model:open="registrationOpen" :project="registrationProject" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, h, watch } from "vue";
+import { ref, onMounted, h, watch, computed } from "vue";
 import { useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
@@ -154,7 +155,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { MoreHorizontal, ChevronDown, ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-vue-next'
-import { Loader2 as LucideSpinner, Plus, KeyIcon, UserRound } from "lucide-vue-next";
+import { Loader2 as LucideSpinner, Plus, KeyIcon, UserRound, FileText } from "lucide-vue-next";
 import { createColumnHelper } from "@tanstack/vue-table";
 import CustomDataTable from "@/components/custom/CustomDataTable.vue";
 import moment from "moment";
@@ -167,6 +168,7 @@ import {Label} from "@/components/ui/label";
 import {Input} from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import ProjectOwnerDialog from "@/components/projects/ProjectOwnerDialog.vue";
+import ProjectRegistrationDialog from "@/components/projects/ProjectRegistrationDialog.vue";
 const imagePreview = ref();
 const errorMessage = ref("");
 
@@ -189,6 +191,15 @@ const ownerProject = ref<{ id: number; name: string } | null>(null);
 const openOwner = (project: ProjectListItem) => {
   ownerProject.value = { id: project.id, name: project.name };
   ownerOpen.value = true;
+};
+const canSeeRegistration = computed(() =>
+  Boolean((authStore.user as any)?.roles?.some((role: any) => ["member-admin", "member-proprietor"].includes(role.name))),
+);
+const registrationOpen = ref(false);
+const registrationProject = ref<{ id: number; name: string } | null>(null);
+const openRegistration = (project: ProjectListItem) => {
+  registrationProject.value = { id: project.id, name: project.name };
+  registrationOpen.value = true;
 };
 const processingAction = ref(null);
 const projects = ref<ProjectListItem[]>([]);
@@ -574,6 +585,15 @@ const columns = [
             },
             "Editar"
           ),
+          ...(canSeeRegistration.value
+            ? [
+                h(
+                  DropdownMenuItem,
+                  { onClick: () => openRegistration(row.original) },
+                  () => [h(FileText, { class: "mr-2 h-4 w-4" }), "Cadastro da empresa"]
+                ),
+              ]
+            : []),
           ...(canManageOwner()
             ? [
                 h(

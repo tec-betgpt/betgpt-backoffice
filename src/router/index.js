@@ -10,6 +10,7 @@ import { withDashboardGate } from "@/views/home/dashboardGate";
 import TwoFactor from "@/views/auth/TwoFactor.vue";
 import AccountRecovery from "@/views/auth/AccountRecovery.vue";
 import SecurityQuestions from "@/views/auth/SecurityQuestions.vue";
+import Onboarding from "@/views/auth/Onboarding.vue";
 import InviteLanding from "@/views/auth/InviteLanding.vue";
 import McpAuthorize from "@/views/mcp/McpAuthorize.vue";
 import NotFound from "@/views/NotFound.vue";
@@ -75,6 +76,12 @@ const routes = [
     name: "security-questions",
     component: SecurityQuestions,
     meta: { layout: BlankLayout, title: "Perguntas de Segurança" },
+  },
+  {
+    path: "/onboarding",
+    name: "onboarding",
+    component: Onboarding,
+    meta: { layout: BlankLayout, title: "Primeiro acesso" },
   },
   {
     path: "/groups/invitations/:uuid",
@@ -171,6 +178,14 @@ router.beforeEach(async (to, from, next) => {
     to.name !== "login"
   ) {
     return next({ name: "security-questions" });
+  }
+
+  if (
+    authStore.user?.onboarding_pending &&
+    !authStore.isImpersonating &&
+    to.meta.requiresAuth
+  ) {
+    return next({ name: "onboarding" });
   }
 
   if (to.meta.requiresAuth && to.meta.permissions) {
