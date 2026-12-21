@@ -122,7 +122,7 @@
                         {{ invoice.name }}
                       </router-link>
                       <Badge v-if="invoice.kind !== 'monthly'" variant="outline" class="font-normal text-muted-foreground">
-                        Avulsa
+                        {{ { setup: "Setup", renewal: "Renovação" }[invoice.kind] ?? "Avulsa" }}
                       </Badge>
                     </div>
                   </TableCell>

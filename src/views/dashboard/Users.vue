@@ -215,6 +215,82 @@
                         {{ role.title || $t("role-" + role.name) }}
                       </Label>
                     </div>
+
+                    <div
+                      v-if="projectEntry(project.id)?.onboarding"
+                      class="mt-1 space-y-2 rounded-md border border-dashed p-2.5"
+                    >
+                      <p class="text-xs font-semibold text-muted-foreground">Primeiro acesso</p>
+                      <p
+                        v-if="projectEntry(project.id).onboarding.completed_at"
+                        class="text-xs text-green-700"
+                      >
+                        ✓ Concluído em {{ moment(projectEntry(project.id).onboarding.completed_at).format("DD/MM/YYYY") }}
+                      </p>
+                      <template v-else>
+                        <div class="flex items-start">
+                          <Checkbox
+                            :id="'project-' + project.id + '-pay'"
+                            :checked="projectEntry(project.id).onboarding.require_payment"
+                            @update:checked="setOnboarding(project.id, 'require_payment', $event)"
+                          />
+                          <Label class="ml-2 font-normal leading-snug" :for="'project-' + project.id + '-pay'">
+                            Exigir pagamento do setup
+                            <span class="block text-xs text-muted-foreground">
+                              O cliente paga antes de entrar e vira o pagante do workspace.
+                            </span>
+                          </Label>
+                        </div>
+                        <div
+                          v-if="projectEntry(project.id).onboarding.require_payment"
+                          class="ml-6 grid grid-cols-2 gap-2"
+                        >
+                          <Select
+                            :model-value="projectEntry(project.id).onboarding.service_id ? String(projectEntry(project.id).onboarding.service_id) : undefined"
+                            @update:model-value="choosePlan(project.id, $event)"
+                          >
+                            <SelectTrigger class="col-span-2 h-8 text-xs">
+                              <SelectValue placeholder="Plano" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem v-for="plan in plans" :key="plan.id" :value="String(plan.id)">
+                                {{ plan.name }}
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <div class="grid gap-1">
+                            <span class="text-[11px] text-muted-foreground">Setup (R$)</span>
+                            <Input
+                              v-model.number="projectEntry(project.id).onboarding.setup_fee"
+                              type="number" min="0" step="0.01" class="h-8 text-xs"
+                            />
+                          </div>
+                          <div class="grid gap-1">
+                            <span class="text-[11px] text-muted-foreground">Recorrência a cada 30 dias (R$)</span>
+                            <Input
+                              v-model.number="projectEntry(project.id).onboarding.recurring_fee"
+                              type="number" min="0" step="0.01" class="h-8 text-xs"
+                            />
+                          </div>
+                          <p v-if="!form.document_number" class="col-span-2 text-[11px] text-amber-700">
+                            Preencha o documento do cliente: o PIX precisa de CPF ou CNPJ.
+                          </p>
+                        </div>
+                        <div class="flex items-start">
+                          <Checkbox
+                            :id="'project-' + project.id + '-reg'"
+                            :checked="projectEntry(project.id).onboarding.require_registration"
+                            @update:checked="setOnboarding(project.id, 'require_registration', $event)"
+                          />
+                          <Label class="ml-2 font-normal leading-snug" :for="'project-' + project.id + '-reg'">
+                            Exigir cadastro da empresa
+                            <span class="block text-xs text-muted-foreground">
+                              CNPJ, endereço e representante legal antes de liberar.
+                            </span>
+                          </Label>
+                        </div>
+                      </template>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -263,6 +339,7 @@ import { MoreHorizontal, ChevronDown, ArrowDown, ArrowUp, Plus, ChevronsUpDown }
 import { Loader2 as LucideSpinner } from "lucide-vue-next";
 import Users from "@/services/users";
 import Projects from "@/services/projects";
+import Billing, { type BillingPlan } from "@/services/billing";
 import { createColumnHelper } from "@tanstack/vue-table";
 import CustomDataTable from "@/components/custom/CustomDataTable.vue";
 import CustomPagination from "@/components/custom/CustomPagination.vue";
@@ -283,6 +360,7 @@ import {
 const processingAction = ref(null);
 const users = ref<User[]>([]);
 const projects = ref<any[]>([]);
+const plans = ref<BillingPlan[]>([]);
 const roles = ref([]);
 const isLoading = ref(true);
 const isProcessing = ref(false);
@@ -382,6 +460,7 @@ const toggleProject = (projectId: number, checked: boolean) => {
         id: projectId,
         selected: true,
         roles: [],
+        onboarding: emptyOnboarding(),
       });
     } else {
       projectEntry.selected = true;
@@ -478,6 +557,10 @@ const openEditModal = (user: any) => {
       roles: user.projects
         .filter((p) => p.id === project.id || project.access_type === "client")
         .flatMap((p) => p.roles),
+      onboarding: {
+        ...emptyOnboarding(),
+        ...(user.projects.find((p) => p.id === project.id)?.onboarding ?? {}),
+      },
     }));
   form.value = {
     ...user,
@@ -504,6 +587,46 @@ const openCreateModal = () => {
   };
   isEditing.value = false;
   showModal.value = true;
+};
+
+const emptyOnboarding = () => ({
+  require_payment: false,
+  require_registration: false,
+  service_id: null as number | null,
+  setup_fee: null as number | null,
+  recurring_fee: null as number | null,
+  completed_at: null as string | null,
+});
+
+const projectEntry = (projectId: number): any =>
+  form.value.projects?.find((p: any) => p.id === projectId && p.selected);
+
+const setOnboarding = (projectId: number, key: "require_payment" | "require_registration", value: boolean) => {
+  const entry = projectEntry(projectId);
+  if (!entry) return;
+  entry.onboarding ??= emptyOnboarding();
+  entry.onboarding[key] = !!value;
+
+  if (key === "require_payment" && value && !entry.onboarding.service_id && plans.value.length === 1) {
+    choosePlan(projectId, String(plans.value[0].id));
+  }
+};
+
+const choosePlan = (projectId: number, planId: any) => {
+  const entry = projectEntry(projectId);
+  const plan = plans.value.find((p) => String(p.id) === String(planId));
+  if (!entry || !plan) return;
+  entry.onboarding.service_id = plan.id;
+  entry.onboarding.setup_fee = Number(plan.setup_fee ?? plan.monthly_fee ?? 0);
+  entry.onboarding.recurring_fee = Number(plan.monthly_fee ?? 0);
+};
+
+const loadPlans = async () => {
+  try {
+    plans.value = (await Billing.plans()).filter((p) => !!p.is_active);
+  } catch {
+    plans.value = [];
+  }
 };
 
 const getServerErrorMessage = (error: any, fallback: string) => {
@@ -639,6 +762,7 @@ const removeTwoFactor = async (user) => {
 
 onMounted(() => {
   fetchUsersAndProjects();
+  loadPlans();
 });
 
 

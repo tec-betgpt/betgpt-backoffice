@@ -5,7 +5,7 @@
   </Button>
 
   <Dialog v-model:open="isDialog">
-    <DialogContent>
+    <DialogContent class="max-h-[90vh] overflow-y-auto">
       <DialogHeader>
         <DialogTitle>Novo Serviço</DialogTitle>
         <DialogDescription>
@@ -20,6 +20,38 @@
             <Input v-model="form.name" placeholder="Digite aqui" class="mt-2" />
           </div>
 
+          <div class="grid grid-cols-2 items-center gap-4 my-2">
+            <Label class="mb-2">Cobrança</Label>
+            <Select v-model="form.billing_cycle">
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="monthly">Mensal, pelo mês fechado</SelectItem>
+                <SelectItem value="prepaid">Pré-paga, a cada 30 dias</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <NumberField
+            v-if="form.billing_cycle === 'prepaid'"
+            id="setup_fee"
+            class="grid grid-cols-2 items-center gap-4 my-2"
+            :step="0.01"
+            :min="0"
+            :format-options="{
+              style: 'currency',
+              currency: 'BRL',
+              minimumFractionDigits: 2
+            }"
+            v-model="form.setup_fee"
+          >
+            <Label for="setup_fee" class="mb-2">Setup sugerido (R$)</Label>
+            <NumberFieldContent>
+              <NumberFieldDecrement />
+              <NumberFieldInput />
+              <NumberFieldIncrement />
+            </NumberFieldContent>
+          </NumberField>
+
           <NumberField
             id="monthly_fee"
             class="grid grid-cols-2 items-center gap-4 my-2"
@@ -32,7 +64,7 @@
             }"
             v-model="form.monthly_fee"
           >
-            <Label for="monthly_fee" class="mb-2">Valor fixo sugerido (R$)</Label>
+            <Label for="monthly_fee" class="mb-2">{{ form.billing_cycle === 'prepaid' ? "Recorrência sugerida (R$)" : "Valor fixo sugerido (R$)" }}</Label>
             <NumberFieldContent>
               <NumberFieldDecrement />
               <NumberFieldInput />
@@ -222,6 +254,13 @@ import {
   NumberFieldDecrement,
   NumberFieldIncrement, NumberFieldInput
 } from "@/components/ui/number-field";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {Dialog} from "@/components/ui/dialog";
 
 const props = defineProps<{ reload: () => Promise<void> }>();
@@ -232,6 +271,8 @@ const form = ref({
   name: '',
   is_active: 1,
   monthly_fee: 0,
+  setup_fee: 0,
+  billing_cycle: 'monthly',
   included_usage: 0,
   price_project: 0,
   price_user_project: 0,
@@ -262,6 +303,10 @@ const openDialog = async () => {
     name: '',
     is_active: 1,
     monthly_fee: 0,
+    setup_fee: 0,
+    billing_cycle: 'monthly',
+  setup_fee: 0,
+  billing_cycle: 'monthly',
     included_usage: 0,
     price_user_project: 0,
     price_project: 0,
