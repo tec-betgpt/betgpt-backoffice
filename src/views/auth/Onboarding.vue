@@ -270,8 +270,9 @@
 
             <label class="mt-4 flex cursor-pointer items-start gap-2.5 text-sm leading-relaxed">
               <Checkbox class="mt-0.5" :checked="declared" @update:checked="(v) => (declared = !!v)" />
-              <span>Declaro que as informações acima são verdadeiras e autorizo a Elevate a usá-las para cadastro, contrato e cobrança.</span>
+              <span>{{ declarationText }}</span>
             </label>
+            <p v-if="errors.declaration_accepted" class="mt-1 text-xs text-destructive">{{ errors.declaration_accepted }}</p>
 
             <div class="mt-5 flex justify-between">
               <Button variant="outline" @click="regStep = 'legal'">← Voltar</Button>
@@ -328,6 +329,7 @@ const loading = ref(true);
 const finished = ref(false);
 const state = ref<OnboardingState | null>(null);
 const screen = ref<"payment" | "registration">("payment");
+let paidHere = false;
 const regStep = ref<"company" | "legal" | "review">("company");
 
 const methods = [
@@ -351,6 +353,11 @@ const form = reactive<RegistrationFields>(emptyForm());
 const errors = reactive<Record<string, string>>({});
 const isMe = ref(false);
 const declared = ref(false);
+const declarationText = computed(
+  () =>
+    state.value?.registration?.declaration ??
+    "Declaro que as informações acima são verdadeiras e autorizo a Elevate a usá-las para cadastro, contrato e cobrança.",
+);
 const submitting = ref(false);
 const savedAt = ref<number | null>(null);
 const cnpjLoading = ref(false);
@@ -413,7 +420,9 @@ function applyState(next: OnboardingState) {
     return;
   }
 
-  screen.value = next.step === "payment" ? "payment" : next.payment?.paid && screen.value === "payment" && next.step === "registration" ? "payment" : "registration";
+  // A confirmação do pagamento só fica na tela se ele caiu agora; numa revisão do cadastro vai direto ao formulário.
+  if (next.step === "payment") paidHere = true;
+  screen.value = next.step === "payment" || (paidHere && screen.value === "payment") ? "payment" : "registration";
 
   if (next.step === "payment") startPolling();
   else stopPolling();
@@ -627,7 +636,7 @@ async function submit() {
 
   submitting.value = true;
   try {
-    applyState(await Onboarding.submit({ ...form }));
+    applyState(await Onboarding.submit({ ...form }, declared.value));
   } catch (error: any) {
     const fieldErrors = error?.response?.data?.errors ?? {};
     for (const [key, value] of Object.entries(fieldErrors)) errors[key] = Array.isArray(value) ? String(value[0]) : String(value);
