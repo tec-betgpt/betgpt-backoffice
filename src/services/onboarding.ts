@@ -39,7 +39,7 @@ export interface OnboardingState {
     invoice_id: number | null;
     invoice_state: string | null;
   } | null;
-  registration?: { completed: boolean; draft: Partial<RegistrationFields> | null } | null;
+  registration?: { completed: boolean; draft: Partial<RegistrationFields> | null; declaration?: string } | null;
 }
 
 export interface PixCharge {
@@ -68,11 +68,39 @@ export default {
     await api.put("/onboarding/registration", fields, { silent: true });
   },
 
-  async submit(fields: Partial<RegistrationFields>): Promise<OnboardingState> {
-    const { data } = await api.post("/onboarding/registration", fields, { silent: true });
+  async submit(fields: Partial<RegistrationFields>, declarationAccepted: boolean): Promise<OnboardingState> {
+    const { data } = await api.post(
+      "/onboarding/registration",
+      { ...fields, declaration_accepted: declarationAccepted },
+      { silent: true },
+    );
     return data;
   },
 };
+
+export type OnboardingEventKind =
+  | "requested"
+  | "discarded"
+  | "viewed"
+  | "pix_generated"
+  | "card_opened"
+  | "paid"
+  | "draft_saved"
+  | "submitted"
+  | "released"
+  | "edited"
+  | "reopened";
+
+export interface OnboardingEvent {
+  id: number;
+  event: OnboardingEventKind | string;
+  at: string;
+  user: { id: number; name: string; email: string; is_member: boolean } | null;
+  ip: string | null;
+  country: string | null;
+  user_agent: string | null;
+  details: Record<string, any>;
+}
 
 export interface ProjectRegistrationView {
   onboarding: {
@@ -87,6 +115,7 @@ export interface ProjectRegistrationView {
     requested_at: string | null;
   } | null;
   registration: (RegistrationFields & { completed_at: string; filled_by: string | null }) | null;
+  events?: OnboardingEvent[];
   billing: {
     plan_name: string | null;
     billing_cycle: string;

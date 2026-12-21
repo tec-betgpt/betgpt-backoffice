@@ -74,6 +74,39 @@
         <p v-else class="rounded-md border border-dashed px-3 py-6 text-center text-muted-foreground">
           {{ view.onboarding?.require_registration ? "O cliente ainda não enviou o cadastro." : "Este projeto não tem cadastro da empresa." }}
         </p>
+
+        <div v-if="view.events?.length && !editing" class="rounded-md border">
+          <div class="border-b bg-muted/40 px-3 py-2">
+            <div class="font-semibold">Histórico</div>
+            <p class="text-xs text-muted-foreground">Quem fez cada ação, de onde e quando. Clique numa linha para ver os detalhes.</p>
+          </div>
+          <ol class="divide-y">
+            <li v-for="item in view.events" :key="item.id">
+              <button
+                type="button"
+                class="flex w-full items-start gap-3 px-3 py-2 text-left hover:bg-muted/40"
+                :aria-expanded="expanded === item.id"
+                @click="expanded = expanded === item.id ? null : item.id"
+              >
+                <span class="w-[132px] shrink-0 tabular-nums text-xs text-muted-foreground">{{ formatDateTime(item.at) }}</span>
+                <span class="min-w-0 flex-1">
+                  <span class="font-medium">{{ eventLabel(item.event) }}</span>
+                  <span class="block text-xs text-muted-foreground">
+                    {{ eventActor(item) }}<template v-if="item.ip"> · {{ item.ip }}<template v-if="item.country"> ({{ item.country }})</template></template><template v-if="item.user_agent"> · {{ describeDevice(item.user_agent) }}</template>
+                  </span>
+                </span>
+                <ChevronDown class="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform" :class="{ 'rotate-180': expanded === item.id }" />
+              </button>
+              <dl v-if="expanded === item.id" class="grid grid-cols-[170px_1fr] gap-x-3 gap-y-1 bg-muted/20 px-3 py-2 text-xs">
+                <template v-for="row in eventDetails(item)" :key="row[0]">
+                  <dt class="text-muted-foreground">{{ row[0] }}</dt>
+                  <dd class="[overflow-wrap:anywhere]">{{ row[1] }}</dd>
+                </template>
+                <p v-if="!eventDetails(item).length" class="col-span-2 text-muted-foreground">Sem outros detalhes.</p>
+              </dl>
+            </li>
+          </ol>
+        </div>
       </div>
 
       <DialogFooter v-if="view?.registration" class="gap-2">
@@ -95,6 +128,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue";
 import { toast } from "vue-sonner";
+import { ChevronDown } from "lucide-vue-next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -112,6 +146,7 @@ import {
 import { useFormErrors } from "@/composables/useFormErrors";
 import { formatDate, formatMoney } from "@/lib/billing";
 import { maskCep, maskCnpj, maskCpf, maskPhone } from "@/lib/brDocuments";
+import { describeDevice, eventActor, eventDetails, eventLabel, formatDateTime } from "@/lib/onboardingEvents";
 import { ProjectRegistrations, type ProjectRegistrationView, type RegistrationFields } from "@/services/onboarding";
 
 const props = defineProps<{ open: boolean; project: { id: number; name: string } | null }>();
@@ -122,6 +157,7 @@ const view = ref<ProjectRegistrationView | null>(null);
 const isLoading = ref(false);
 const isSaving = ref(false);
 const editing = ref(false);
+const expanded = ref<number | null>(null);
 const draft = reactive<Record<string, string>>({});
 
 const editableFields: { key: keyof RegistrationFields; label: string; span: string }[] = [
