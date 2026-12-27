@@ -140,6 +140,19 @@ async function clearRequests(projectId: number, uuid: string): Promise<number> {
   return data.data?.deleted ?? 0;
 }
 
+// Mesmos filtros de método e busca da lista; a API devolve um .xlsx.
+async function exportRequests(
+  projectId: number,
+  uuid: string,
+  filters: Pick<WebhookInspectorRequestFilters, "method" | "search"> = {},
+): Promise<Blob> {
+  const { data } = await api.get(`${base}/${uuid}/requests/export`, {
+    params: { ...filters, project_id: projectId },
+    responseType: "blob",
+  });
+  return data;
+}
+
 export default {
   listEndpoints,
   getEndpoint,
@@ -150,4 +163,5 @@ export default {
   getRequest,
   deleteRequest,
   clearRequests,
+  exportRequests,
 };
