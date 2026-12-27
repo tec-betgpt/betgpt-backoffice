@@ -122,6 +122,20 @@
 
         <div class="flex items-start justify-between gap-3 p-4">
           <div class="min-w-0 flex-1 space-y-1">
+            <p class="text-sm font-medium">Consultas à API do site (opcional)</p>
+            <p class="text-xs text-muted-foreground">
+              Dados que o site já carrega completam os eventos acima, como o tipo da conta (demo ou real) de cada aposta.
+            </p>
+            <p class="text-sm">
+              <span v-if="lookupNames.length" class="font-mono text-xs">{{ lookupNames.join(" · ") }}</span>
+              <span v-else class="text-muted-foreground">Não configurado</span>
+            </p>
+          </div>
+          <Button size="sm" variant="outline" class="shrink-0" @click="lookupsOpen = true">Alterar</Button>
+        </div>
+
+        <div class="flex items-start justify-between gap-3 p-4">
+          <div class="min-w-0 flex-1 space-y-1">
             <p class="text-sm font-medium">7. Inbox (opcional)</p>
             <p class="text-xs text-muted-foreground">Um ícone no site com as mensagens do jogador logado, enviadas pelas campanhas de Inbox.</p>
             <p class="text-sm">
@@ -370,14 +384,22 @@
     </DialogContent>
   </Dialog>
 
-  <PulseSocketRulesDialog v-model:open="socketOpen" :config="tracker?.socket_config" :busy="isBusy" @save="saveSocket" />
+  <PulseSocketRulesDialog
+    v-model:open="socketOpen"
+    :config="tracker?.socket_config"
+    :lookups="lookupNames"
+    :busy="isBusy"
+    @save="saveSocket"
+  />
   <PulseSocketRulesDialog
     v-model:open="dataLayerOpen"
     source="datalayer"
     :config="tracker?.datalayer_config"
+    :lookups="lookupNames"
     :busy="isBusy"
     @save="saveDataLayer"
   />
+  <PulseLookupsDialog v-model:open="lookupsOpen" :config="tracker?.lookup_config" :busy="isBusy" @save="saveLookups" />
 
   <Dialog v-model:open="noticesOpen">
     <DialogContent class="sm:max-w-lg">
@@ -576,8 +598,9 @@ import { Spinner } from "@/components/ui/spinner";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import PulseLookupsDialog from "@/components/pulse/PulseLookupsDialog.vue";
 import PulseSocketRulesDialog from "@/components/pulse/PulseSocketRulesDialog.vue";
-import SiteTracking, { type SiteSocketConfig, type SiteTrackerSettings, type SiteTrackingSettingsPayload } from "@/services/siteTracking";
+import SiteTracking, { type SiteLookupConfig, type SiteSocketConfig, type SiteTrackerSettings, type SiteTrackingSettingsPayload } from "@/services/siteTracking";
 
 const props = defineProps<{ projectId: number; tracker: SiteTrackerSettings | null }>();
 const emit = defineEmits<{ changed: [] }>();
@@ -592,6 +615,7 @@ const favoriteForm = ref({ selector: "", active_selector: "", name_selector: "" 
 const rotateOpen = ref(false);
 const socketOpen = ref(false);
 const dataLayerOpen = ref(false);
+const lookupsOpen = ref(false);
 const noticesOpen = ref(false);
 const noticeIcons = [
   { value: "envelope", label: "Envelope", icon: Mail },
@@ -683,6 +707,12 @@ const dataLayerRules = computed(() =>
 
 const saveDataLayer = async (config: SiteSocketConfig | null) => {
   if (await save({ datalayer_config: config }, config ? "Regras do dataLayer salvas" : "Regras do dataLayer removidas")) dataLayerOpen.value = false;
+};
+
+const lookupNames = computed(() => (props.tracker?.lookup_config?.lookups ?? []).map((lookup) => lookup.name));
+
+const saveLookups = async (config: SiteLookupConfig | null) => {
+  if (await save({ lookup_config: config }, config ? "Consultas salvas" : "Consultas removidas")) lookupsOpen.value = false;
 };
 
 type ConsentStorage = "cookie" | "localStorage" | "sessionStorage" | "window" | "google";

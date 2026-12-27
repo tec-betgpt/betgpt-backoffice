@@ -71,6 +71,30 @@
               <Input v-model="rule.once_path" class="font-mono" placeholder="transaction_id" maxlength="100" />
               <p class="text-xs text-muted-foreground">Campo com o id da transação: a mesma não conta duas vezes.</p>
             </div>
+            <div v-if="lookups?.length" class="space-y-1.5 sm:col-span-2">
+              <Label>Completar com uma consulta (opcional)</Label>
+              <div class="grid gap-2 sm:grid-cols-3">
+                <Select v-model="rule.lookup">
+                  <SelectTrigger><SelectValue placeholder="Nenhuma" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem :value="NO_LOOKUP">Nenhuma</SelectItem>
+                    <SelectItem v-for="name in lookups" :key="name" :value="name">{{ name }}</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Input
+                  v-model="rule.lookup_key_path"
+                  :disabled="rule.lookup === NO_LOOKUP"
+                  class="font-mono"
+                  placeholder="payload.account_id"
+                  maxlength="100"
+                />
+                <Input v-model="rule.lookup_skip" :disabled="rule.lookup === NO_LOOKUP" class="font-mono" placeholder="Ignorar: demo" />
+              </div>
+              <p class="text-xs text-muted-foreground">
+                Campo da mensagem com o id e valores que fazem o evento ser ignorado (separados por vírgula). O valor achado vai
+                junto no evento.
+              </p>
+            </div>
           </div>
           <div class="flex flex-col gap-2 sm:flex-row sm:gap-6">
             <label class="flex items-center gap-2 text-sm">
@@ -121,7 +145,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Spinner } from "@/components/ui/spinner";
 import type { SiteSocketConfig, SiteSocketWhen } from "@/services/siteTracking";
 
-const props = defineProps<{ open: boolean; config: SiteSocketConfig | null | undefined; busy: boolean; source?: "socket" | "datalayer" }>();
+const props = defineProps<{
+  open: boolean;
+  config: SiteSocketConfig | null | undefined;
+  busy: boolean;
+  source?: "socket" | "datalayer";
+  lookups?: string[];
+}>();
 const emit = defineEmits<{ "update:open": [value: boolean]; save: [config: SiteSocketConfig | null] }>();
 
 const isDataLayer = computed(() => props.source === "datalayer");
@@ -138,7 +168,13 @@ type RuleForm = {
   only_if_path: string;
   only_if_value: string;
   once_path: string;
+  lookup: string;
+  lookup_key_path: string;
+  lookup_skip: string;
 };
+
+// O Select não aceita valor vazio.
+const NO_LOOKUP = "__none__";
 
 const whenOptions: { value: SiteSocketWhen; label: string }[] = [
   { value: "always", label: "Toda mensagem" },
@@ -159,6 +195,9 @@ const blankRule = (): RuleForm => ({
   only_if_path: "",
   only_if_value: "",
   once_path: "",
+  lookup: NO_LOOKUP,
+  lookup_key_path: "",
+  lookup_skip: "",
 });
 
 const form = ref<{ url: string; rules: RuleForm[] }>({ url: "", rules: [] });
@@ -182,6 +221,9 @@ watch(
         only_if_path: rule.only_if_path ?? "",
         only_if_value: rule.only_if_value ?? "",
         once_path: rule.once_path ?? "",
+        lookup: rule.lookup ?? NO_LOOKUP,
+        lookup_key_path: rule.lookup_key_path ?? "",
+        lookup_skip: (rule.lookup_skip ?? []).join(", "),
       })),
     };
   },
@@ -212,6 +254,7 @@ const valid = computed(() =>
   form.value.rules.every((rule) => {
     if (!rule.message.trim()) return false;
     if (!rule.event.trim() && !rule.remember) return false;
+    if (rule.lookup !== NO_LOOKUP && !rule.lookup_key_path.trim()) return false;
     return rule.when === "always" || Boolean(rule.value_path.trim());
   }),
 );
@@ -232,6 +275,13 @@ const payload = (): SiteSocketConfig | null => {
       only_if_path: rule.only_if_path.trim() || null,
       only_if_value: rule.only_if_path.trim() ? rule.only_if_value.trim() : null,
       once_path: rule.once_path.trim() || null,
+      ...(rule.lookup === NO_LOOKUP
+        ? { lookup: null, lookup_key_path: null, lookup_skip: null }
+        : {
+            lookup: rule.lookup,
+            lookup_key_path: rule.lookup_key_path.trim(),
+            lookup_skip: rule.lookup_skip.split(",").map((value) => value.trim()).filter(Boolean),
+          }),
     })),
   };
 };
