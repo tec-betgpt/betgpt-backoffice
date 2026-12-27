@@ -34,7 +34,7 @@ import webhookInspector, {
   type WebhookInspectorRequestDetail,
   type WebhookInspectorRequestSummary,
 } from "@/services/webhookInspector";
-import { ArrowLeftIcon, CopyIcon, InboxIcon, PencilIcon, SearchIcon, Trash2Icon } from "lucide-vue-next";
+import { ArrowLeftIcon, CopyIcon, DownloadIcon, InboxIcon, PencilIcon, SearchIcon, Trash2Icon } from "lucide-vue-next";
 
 const POLL_INTERVAL_MS = 3000;
 const PAGE_SIZE = 50;
@@ -68,6 +68,7 @@ const formOpen = ref(false);
 const submitting = ref(false);
 const clearOpen = ref(false);
 const clearing = ref(false);
+const exporting = ref(false);
 
 let timer: ReturnType<typeof setInterval> | null = null;
 let polling = false;
@@ -211,6 +212,24 @@ async function confirmClear() {
   }
 }
 
+async function downloadSpreadsheet() {
+  exporting.value = true;
+  try {
+    const blob = await webhookInspector.exportRequests(projectId.value!, uuid.value, filters.value);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `webhook-${endpoint.value?.name ?? "endpoint"}-${moment().format("YYYYMMDD-HHmmss")}.xlsx`;
+    link.click();
+    URL.revokeObjectURL(url);
+  } catch (error) {
+    console.error(error);
+    toast.error("Não foi possível baixar a planilha");
+  } finally {
+    exporting.value = false;
+  }
+}
+
 async function handleSubmit(payload: WebhookInspectorEndpointPayload) {
   submitting.value = true;
   try {
@@ -314,6 +333,14 @@ onBeforeUnmount(() => {
           </label>
           <Button variant="outline" :disabled="!endpoint" @click="formOpen = true">
             <PencilIcon class="size-4 mr-2" /> Editar
+          </Button>
+          <Button
+            variant="outline"
+            :disabled="total === 0 || exporting"
+            title="Baixa as requisições da lista, com os filtros aplicados"
+            @click="downloadSpreadsheet"
+          >
+            <DownloadIcon class="size-4 mr-2" /> {{ exporting ? "Gerando…" : "Baixar planilha" }}
           </Button>
           <Button variant="outline" class="text-destructive" :disabled="total === 0" @click="clearOpen = true">
             <Trash2Icon class="size-4 mr-2" /> Limpar
