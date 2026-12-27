@@ -143,6 +143,22 @@ export interface SiteSocketRule {
   only_if_path?: string | null;
   only_if_value?: string | null;
   once_path?: string | null;
+  lookup?: string | null;
+  lookup_key_path?: string | null;
+  lookup_skip?: string[] | null;
+}
+
+export interface SiteLookup {
+  name: string;
+  url: string;
+  list_path?: string | null;
+  key: string;
+  value: string;
+  refetch?: boolean | null;
+}
+
+export interface SiteLookupConfig {
+  lookups: SiteLookup[];
 }
 
 export interface SiteSocketConfig {
@@ -178,6 +194,7 @@ export interface SiteTrackerSettings {
   consent_config: SiteConsentConfig | null;
   socket_config?: SiteSocketConfig | null;
   datalayer_config?: SiteSocketConfig | null;
+  lookup_config?: SiteLookupConfig | null;
   notification_config?: SiteNotificationConfig | null;
   push_config?: SitePushConfig | null;
   push_available?: boolean;
@@ -202,6 +219,7 @@ export interface SiteTrackingSettingsPayload {
   consent_config?: SiteConsentConfig | null;
   socket_config?: SiteSocketConfig | null;
   datalayer_config?: SiteSocketConfig | null;
+  lookup_config?: SiteLookupConfig | null;
   notification_config?: SiteNotificationConfig | null;
   push_config?: SitePushConfig | null;
 }
