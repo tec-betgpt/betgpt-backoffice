@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import groups from "./groups";
+import manage from "./manage";
 import performances from "./performances";
 import protection from "./protection";
 
@@ -25,5 +26,9 @@ describe("permissões das rotas", () => {
 
   it("Pulse tem permissão própria", () => {
     expect(metaOf(performances as any, "pulse").permissions).toBe("access-to-pulse");
+  });
+
+  it("MCP tem permissão própria", () => {
+    expect(metaOf(manage as any, "mcp").permissions).toBe("access-to-mcp");
   });
 });

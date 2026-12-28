@@ -67,10 +67,7 @@ export default [
           layout: DefaultLayout,
           requiresAuth: true,
           roles: "member|client",
-          permissions: [
-            "access-to-client-management",
-            "access-to-member-management",
-          ],
+          permissions: "access-to-mcp",
           title: "MCP",
         },
       },
