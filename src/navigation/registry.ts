@@ -170,6 +170,7 @@ export const ADMIN_NAV: NavGroup[] = [
     icon: Sparkles,
     items: [
       { id: "ai-controller", label: "Controlador IA", icon: SlidersHorizontal, to: { name: "ai-controller" }, roles: TECH_LEADS },
+      { id: "mcp-usage", label: "Uso do MCP", icon: ServerCog, to: { name: "admin.mcp" }, roles: ["member-proprietor"] },
       { id: "texts", label: "MyElevate Insights", icon: Album, to: { name: "texts" }, perm: ["access-to-motivational-texts"], roles: LEADS },
     ],
   },

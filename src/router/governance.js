@@ -10,6 +10,7 @@ import Users from "@/views/dashboard/Users.vue";
 import UserLogins from "@/views/dashboard/UserLogins.vue";
 import InsightIA from "@/views/dashboard/InsightIA.vue";
 import AIController from "@/views/dashboard/AIController.vue";
+import AdminMcpUsage from "@/views/mcp/AdminMcpUsage.vue";
 import WebhookLogs from "@/views/dashboard/WebhookLogs.vue";
 
 const BILLING_PERMISSIONS = ["access-to-subscribers", "access-to-services"];
@@ -155,6 +156,19 @@ export default [
           title: "Controlador IA",
           roles: "member",
           permissions: "access-to-ai",
+        },
+      },
+      {
+        path: "mcp",
+        name: "admin.mcp",
+        component: AdminMcpUsage,
+        meta: {
+          layout: DefaultLayout,
+          requiresAuth: true,
+          title: "Uso do MCP",
+          roles: "member",
+          permissions: undefined,
+          anyRole: ["member-proprietor"],
         },
       },
       {
