@@ -20,6 +20,8 @@ export type FlowNodeType =
   | "pix_generated"
   | "site_page_viewed"
   | "site_event"
+  | "email_opened"
+  | "email_clicked"
   | "schedule"
   | "wait_for_deposit"
   | "delay"
@@ -154,6 +156,8 @@ export const FLOW_NODE_TYPE_LABELS: Record<string, string> = {
   pix_generated: "Pix gerado",
   site_page_viewed: "Visitou uma página",
   site_event: "Evento do site",
+  email_opened: "Abriu um e-mail",
+  email_clicked: "Clicou num e-mail",
   schedule: "Por horário",
   wait_for_deposit: "Aguardar depósito",
   delay: "Aguardar",
@@ -175,6 +179,8 @@ export const FLOW_NODE_TYPE_CATEGORY: Record<string, FlowNodeCategory> = {
   pix_generated: "trigger",
   site_page_viewed: "trigger",
   site_event: "trigger",
+  email_opened: "trigger",
+  email_clicked: "trigger",
   schedule: "trigger",
   wait_for_deposit: "condition",
   delay: "condition",

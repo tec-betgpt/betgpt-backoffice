@@ -130,6 +130,9 @@ export function createDefaultNodeConfig(nodeType: string): Record<string, unknow
       return { url_contains: "" };
     case "site_event":
       return { event_name: "" };
+    case "email_opened":
+    case "email_clicked":
+      return { campaign_id: null };
     case "send_sms":
       return { message: "", link_id: null };
     case "send_email":
