@@ -342,7 +342,7 @@ export const WORKSPACE_NAV: NavGroup[] = [
         workspaceType: "project",
       },
       { id: "marketing-api-keys", label: "Chaves de marketing", icon: KeyRound, to: { name: "configurations.api-keys" }, when: (ctx) => ctx.canManageMarketingApiKeys },
-      { id: "mcp", label: "MCP", icon: ServerCog, to: { name: "mcp" }, perm: ["access-to-client-management", "access-to-member-management"] },
+      { id: "mcp", label: "MCP", icon: ServerCog, to: { name: "mcp" }, perm: ["access-to-mcp"] },
       {
         id: "group-overview",
         label: "Visão do grupo",

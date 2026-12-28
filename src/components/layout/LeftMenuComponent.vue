@@ -777,7 +777,8 @@ const navMenu = computed(() => {
       type: "manage",
       show:
         canAccess("access-to-client-management") ||
-        canAccess("access-to-member-management"),
+        canAccess("access-to-member-management") ||
+        canAccess("access-to-mcp"),
       children: [
         {
           name: "Grupos",
@@ -807,9 +808,7 @@ const navMenu = computed(() => {
           name: "MCP",
           url: { name: "mcp" },
           icon: ServerCog,
-          show:
-            canAccess("access-to-client-management") ||
-            canAccess("access-to-member-management"),
+          show: canAccess("access-to-mcp"),
         },
         {
           name: "Fontes de Dados",
