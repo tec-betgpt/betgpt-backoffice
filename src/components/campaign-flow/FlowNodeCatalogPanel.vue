@@ -65,6 +65,8 @@ import {
   Reply,
   Send,
   Code2,
+  MailOpen,
+  MousePointerClick,
 } from "lucide-vue-next";
 import { Input } from "@/components/ui/input";
 import {
@@ -107,6 +109,8 @@ const NODE_ICONS: Record<string, typeof Zap> = {
   deposit_made: Zap,
   site_page_viewed: Radar,
   site_event: Radar,
+  email_opened: MailOpen,
+  email_clicked: MousePointerClick,
   schedule: CalendarClock,
   wait_for_deposit: DollarSign,
   delay: Clock,

@@ -113,6 +113,7 @@ import { getMarketingAssetSummary } from "@/services/marketingAssets";
 import type { MarketingAssetSummary } from "@/contracts/marketingAssets";
 import type { TelegramChat } from "@/contracts/telegram";
 import { listTelegramChats } from "@/services/telegram";
+import { listCampaigns } from "@/services/campaigns";
 import { useWorkspaceStore } from "@/stores/workspace";
 import {
   flowModeFor,
@@ -163,12 +164,14 @@ const canvasWrapper = ref<HTMLElement | null>(null);
 const workspaceStore = useWorkspaceStore();
 const flowAssets = ref<MarketingAssetSummary | null>(null);
 const flowTelegramChats = ref<TelegramChat[] | null>(null);
+const flowEmailCampaigns = ref<{ id: number; name: string }[] | null>(null);
 const { addEdges, addNodes, screenToFlowCoordinate, setViewport, fitView } = useVueFlow();
 
 provide("flowReadonly", toRef(props, "readonly"));
 provide("flowNodeStats", toRef(props, "stats"));
 provide("flowAssets", flowAssets);
 provide("flowTelegramChats", flowTelegramChats);
+provide("flowEmailCampaigns", flowEmailCampaigns);
 
 const triggerTypes = computed(() =>
   nodes.value.filter((node) => node.data?.category === "trigger").map((node) => String(node.data?.nodeType)),
@@ -204,12 +207,29 @@ onMounted(() => {
   hydrate(props.modelValue);
   loadFlowAssets();
   loadTelegramChats();
+  loadEmailCampaigns();
 });
 
 watch(() => workspaceStore.numericProjectId, () => {
   loadFlowAssets();
   loadTelegramChats();
+  loadEmailCampaigns();
 });
+
+async function loadEmailCampaigns() {
+  flowEmailCampaigns.value = null;
+  if (!workspaceStore.numericProjectId) return;
+  try {
+    const response = await listCampaigns({
+      filter_id: `project_${workspaceStore.numericProjectId}`,
+      channel: "email",
+      per_page: 100,
+    });
+    flowEmailCampaigns.value = response.data.filter((campaign) => campaign.type !== "flow").map(({ id, name }) => ({ id, name }));
+  } catch {
+    flowEmailCampaigns.value = [];
+  }
+}
 
 async function loadTelegramChats() {
   flowTelegramChats.value = null;
