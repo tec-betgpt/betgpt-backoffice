@@ -754,6 +754,7 @@
     "connecting_hint": "Estamos validando sua sessão do Elevate. Você voltará ao assistente em instantes.",
     "error_title": "Não foi possível conectar",
     "error": "Volte ao assistente e inicie a conexão novamente.",
+    "forbidden": "Seu perfil não tem acesso ao MCP. Peça ao administrador para marcar \"Acesso ao MCP\" no seu perfil.",
     "missing_state": "Solicitação inválida. Inicie a conexão pelo seu assistente."
   }
 }
