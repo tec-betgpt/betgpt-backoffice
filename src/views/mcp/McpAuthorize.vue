@@ -47,8 +47,8 @@ onMounted(async () => {
     const query = new URLSearchParams({ code: result.code, state });
 
     window.location.replace(`${redirectUri}?${query.toString()}`);
-  } catch {
-    error.value = t("mcp_auth.error");
+  } catch (e: any) {
+    error.value = t(e?.response?.status === 403 ? "mcp_auth.forbidden" : "mcp_auth.error");
   }
 });
 </script>
