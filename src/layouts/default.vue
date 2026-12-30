@@ -151,7 +151,6 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
 import { toast } from "vue-sonner";
 import Projects from "@/services/projects";
-import Auth from "@/services/auth";
 import LeftMenuComponent from "@/components/layout/LeftMenuComponent.vue";
 import RightMenuComponent from "@/components/layout/RightMenuComponent.vue";
 import IAAnaliseButton from "@/components/custom/IAAnaliseButton.vue";
@@ -191,30 +190,11 @@ const router = useRouter();
 const { blocked: billingBlocked } = useBillingSuspension();
 
 const exitImpersonation = async () => {
-  try {
-    await Auth.logout();
-  } catch (_) {
-    /* token may already be invalid */
-  }
-  const restored = authStore.restoreAdminSessionFromBackup();
-  if (!restored) {
-    authStore.clearUserData();
-  } else {
-    try {
-      await authStore.fetchUser();
-      const u = authStore.user;
-      if (u) {
-        await workspaceStore.loadInitialData(u.preferences, u.group_projects);
-      }
-    } catch (_) {
-      //
-    }
-  }
+  const hasAdmin = await authStore.exitImpersonation();
   window.close();
+  // Se o navegador não deixar fechar a aba, recarrega já como admin.
   setTimeout(() => {
-    if (!restored) {
-      router.push({ name: "login" });
-    }
+    window.location.assign(router.resolve({ name: hasAdmin ? "home" : "login" }).href);
   }, 250);
 };
 
