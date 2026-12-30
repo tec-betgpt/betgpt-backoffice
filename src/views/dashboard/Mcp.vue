@@ -83,6 +83,11 @@ const permissions = [
     scope: "mcp:read",
     descriptionKey: "mcp.permission_read_description",
   },
+  {
+    labelKey: "mcp.permission_write",
+    scope: "mcp:write",
+    descriptionKey: "mcp.permission_write_description",
+  },
 ];
 
 // --- Auditoria de uso -------------------------------------------------------

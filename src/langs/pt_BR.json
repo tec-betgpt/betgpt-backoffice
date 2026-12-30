@@ -695,7 +695,7 @@
   "groups_section_management": "Projetos, membros e convites do grupo.",
   "mcp": {
     "title": "MCP",
-    "description": "Conecte Claude, ChatGPT e outros assistentes de IA ao CRM para consultar dados por conversa.",
+    "description": "Conecte Claude, ChatGPT e outros assistentes de IA ao CRM para consultar dados e executar ações autorizadas por conversa.",
     "server_url_title": "URL do servidor",
     "copy": "Copiar",
     "copied_short": "Copiado",
@@ -706,7 +706,7 @@
     "stat_calls": "Chamadas (7 dias)",
     "stat_failures": "Falhas (7 dias)",
     "how_title": "Como conectar",
-    "how_description": "A autenticação é feita pelo próprio CRM. Você nunca precisa copiar senhas ou chaves de API.",
+    "how_description": "A autenticação é feita pelo próprio CRM e, na autorização do cliente, você escolhe quais áreas de escrita liberar.",
     "tab_claude": "Claude",
     "tab_chatgpt": "ChatGPT",
     "tab_other": "Outros",
@@ -740,14 +740,16 @@
     "audit_status_success": "Sucesso",
     "audit_status_error": "Erro",
     "permissions_title": "Permissões",
-    "permissions_description": "O acesso concedido ao MCP é somente leitura. As permissões da sua equipe continuam valendo para o que o token pode consultar.",
+    "permissions_description": "A leitura é sempre liberada. A escrita só aparece e é liberada para as áreas que o seu perfil já pode acessar no sistema web e que forem marcadas na hora de autorizar o cliente.",
     "permission_read": "Leitura",
     "permission_read_description": "Consultar projetos, campanhas, jogadores, segmentos, finanças, integrações e métricas.",
     "best_practices_title": "Boas práticas",
-    "best_practice_1": "O MCP é somente leitura: não publica, altera nem exclui nada.",
-    "best_practice_2": "Use o assistente para investigar dados; execute ações no painel do Elevate.",
+    "best_practice_1": "A conexão nasce somente leitura: as áreas de escrita são escolhidas uma a uma na autorização do cliente.",
+    "best_practice_2": "Revise as áreas de escrita antes de autorizar e reconecte o cliente para mudar a seleção.",
     "best_practice_3": "Toda chamada fica registrada em Auditoria, na aba MCP.",
-    "best_practice_4": "Revogue a conexão no assistente quando não usar mais."
+    "best_practice_4": "Revogue a conexão no assistente quando não usar mais.",
+    "permission_write": "Escrita",
+    "permission_write_description": "Criar, alterar ou excluir dados nas áreas liberadas na autorização do cliente (ex.: Campanhas)."
   },
   "mcp_auth": {
     "connecting": "Conectando ao MCP…",
