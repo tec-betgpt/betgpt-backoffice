@@ -27,6 +27,8 @@ import {
   emptyShopItem,
   SHOP_TYPES,
   shop as shopService,
+  type PlatformCoupon,
+  type PlatformFreespinGame,
   type ShopItem,
   type ShopItemType,
   type ShopResponse,
@@ -54,6 +56,9 @@ const form = ref<Partial<ShopItem>>(emptyShopItem());
 const formError = ref("");
 const saving = ref(false);
 const viewTarget = ref<ShopItem | null>(null);
+const platformGames = ref<PlatformFreespinGame[]>([]);
+const platformCoupons = ref<PlatformCoupon[]>([]);
+const loadingPlatform = ref(false);
 
 const removeTarget = ref<ShopItem | null>(null);
 const removing = ref(false);
@@ -85,10 +90,26 @@ async function load() {
   error.value = "";
   try {
     state.value = await shopService.index(filterId.value as string);
+    if (state.value.hasApiConfigured) void loadPlatformOptions();
   } catch {
     error.value = "Não foi possível carregar a loja.";
   } finally {
     loading.value = false;
+  }
+}
+
+async function loadPlatformOptions() {
+  if (!filterId.value) return;
+  loadingPlatform.value = true;
+  try {
+    const [games, coupons] = await Promise.all([
+      shopService.freespinGames(filterId.value as string).catch(() => []),
+      shopService.coupons(filterId.value as string).catch(() => []),
+    ]);
+    platformGames.value = games;
+    platformCoupons.value = coupons;
+  } finally {
+    loadingPlatform.value = false;
   }
 }
 
@@ -114,13 +135,19 @@ function setType(type: ShopItemType) {
       gameName: "",
       quantity: 10,
       betLevel: 1,
+      minCashout: 1,
+      expiresInDays: 7,
       rtp: 97,
       expirationDays: 7,
       wageringMultiplier: 3,
     };
   }
   if (type !== "freespin") form.value.freespinConfig = null;
-  if (type !== "platform_credit" && type !== "real_balance") form.value.bonusAmount = null;
+  if (type !== "platform_credit" && type !== "real_balance") {
+    form.value.bonusAmount = null;
+    form.value.bonusRollover = null;
+  }
+  if (type !== "coupon") form.value.couponCode = null;
   if (type !== "pix") form.value.pixValue = null;
   if (type !== "gift_card") {
     form.value.giftCardPlatform = null;
@@ -159,6 +186,22 @@ async function save() {
   }
   if (form.value.type === "freespin" && !(Number(form.value.freespinConfig?.quantity) > 0)) {
     formError.value = "Informe a quantidade de giros.";
+    return;
+  }
+  if (form.value.type === "freespin" && !form.value.freespinConfig?.gameCode?.trim()) {
+    formError.value = "Informe o jogo dos giros.";
+    return;
+  }
+  if (
+    form.value.type === "freespin" &&
+    form.value.freespinConfig?.gameCode?.toLowerCase().includes("aviator") &&
+    !(Number(form.value.freespinConfig?.minCashout) >= 1)
+  ) {
+    formError.value = "Giros no Aviator exigem min. cashout de pelo menos 1.";
+    return;
+  }
+  if (form.value.type === "coupon" && !form.value.couponCode?.trim()) {
+    formError.value = "Informe o código do cupom.";
     return;
   }
 
@@ -242,11 +285,21 @@ watch(filterId, () => {
       {{ error }}
     </div>
 
-    <div v-else-if="!sorted.length" class="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-      Nenhum item na loja.
-    </div>
+    <template v-else>
+      <div
+        v-if="state.provider !== '' && !state.hasApiConfigured"
+        class="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-400"
+        data-test="manual-provider-banner"
+      >
+        Nenhuma API da plataforma configurada: prêmios de bônus, saldo, giros e cupom ficam pendentes até a aprovação manual.
+        Configure em Gamificação › API da Plataforma.
+      </div>
 
-    <div v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div v-if="!sorted.length" class="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+        Nenhum item na loja.
+      </div>
+
+      <div v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       <div
         v-for="item in sorted"
         :key="item.id"
@@ -292,7 +345,8 @@ watch(filterId, () => {
           </Button>
         </div>
       </div>
-    </div>
+      </div>
+    </template>
 
     <Dialog v-model:open="formOpen">
       <DialogContent class="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
@@ -354,26 +408,58 @@ watch(filterId, () => {
             </div>
           </div>
 
-          <div v-if="form.type === 'platform_credit' || form.type === 'real_balance'" class="space-y-1.5">
-            <Label>Valor (R$)</Label>
-            <Input
-              :model-value="form.bonusAmount ?? ''"
-              data-test="item-bonus-amount"
-              type="number"
-              min="0"
-              step="0.01"
-              placeholder="10.00"
-              @update:model-value="(value) => (form.bonusAmount = String(value))"
-            />
-            <p class="text-xs text-muted-foreground">
+          <div v-if="form.type === 'platform_credit' || form.type === 'real_balance'" class="grid gap-3 sm:grid-cols-2">
+            <div class="space-y-1.5">
+              <Label>Valor (R$)</Label>
+              <Input
+                :model-value="form.bonusAmount ?? ''"
+                data-test="item-bonus-amount"
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="10.00"
+                @update:model-value="(value) => (form.bonusAmount = String(value))"
+              />
+            </div>
+            <div class="space-y-1.5">
+              <Label>Rollover (multiplicador)</Label>
+              <Input
+                :model-value="form.bonusRollover ?? ''"
+                data-test="item-bonus-rollover"
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="0 = sem requisito"
+                @update:model-value="(value) => (form.bonusRollover = value === '' ? null : String(value))"
+              />
+            </div>
+            <p class="text-xs text-muted-foreground sm:col-span-2">
               Crédito direto na carteira. O rollover define quantas vezes o valor precisa ser apostado antes do saque.
             </p>
           </div>
 
           <div v-if="form.type === 'freespin'" class="grid gap-3 sm:grid-cols-2">
-            <div class="space-y-1.5">
+            <div class="space-y-1.5 sm:col-span-2">
               <Label>Jogo</Label>
+              <select
+                v-if="state.hasApiConfigured && platformGames.length"
+                data-test="item-freespin-game"
+                class="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+                :value="form.freespinConfig?.gameCode ?? ''"
+                @change="(event) => {
+                  if (!form.freespinConfig) return;
+                  const code = (event.target as HTMLSelectElement).value;
+                  const game = platformGames.find((item) => item.code === code);
+                  form.freespinConfig = { ...form.freespinConfig, gameCode: code, gameName: game?.name ?? code };
+                }"
+              >
+                <option value="" disabled>Selecione o jogo</option>
+                <option v-for="game in platformGames" :key="game.code" :value="game.code">
+                  {{ game.name }} ({{ game.code }})
+                </option>
+              </select>
               <Input
+                v-else
                 :model-value="form.freespinConfig?.gameName ?? ''"
                 placeholder="Tigre Sortudo"
                 @update:model-value="(value) => {
@@ -381,6 +467,8 @@ watch(filterId, () => {
                   form.freespinConfig = { ...form.freespinConfig, gameName: String(value), gameCode: String(value).toLowerCase().replace(/\s+/g, '-') };
                 }"
               />
+              <p v-if="state.hasApiConfigured && loadingPlatform" class="text-xs text-muted-foreground">Carregando jogos da plataforma…</p>
+              <p v-else-if="form.freespinConfig?.gameCode" class="text-xs text-muted-foreground">Código: {{ form.freespinConfig.gameCode }}</p>
             </div>
             <div class="space-y-1.5">
               <Label>Quantidade</Label>
@@ -395,30 +483,68 @@ watch(filterId, () => {
               />
             </div>
             <div class="space-y-1.5">
-              <Label>RTP</Label>
+              <Label>Bet level</Label>
               <Input
-                :model-value="form.freespinConfig?.rtp ?? 97"
+                :model-value="form.freespinConfig?.betLevel ?? 1"
                 type="number"
                 min="0"
-                max="100"
                 @update:model-value="(value) => {
                   if (!form.freespinConfig) return;
-                  form.freespinConfig = { ...form.freespinConfig, rtp: Number(value) || 0 };
+                  form.freespinConfig = { ...form.freespinConfig, betLevel: Number(value) || 0 };
                 }"
               />
             </div>
             <div class="space-y-1.5">
+              <Label>Min. cashout (multiplicador)</Label>
+              <Input
+                :model-value="form.freespinConfig?.minCashout ?? 1"
+                type="number"
+                min="0"
+                step="0.1"
+                @update:model-value="(value) => {
+                  if (!form.freespinConfig) return;
+                  form.freespinConfig = { ...form.freespinConfig, minCashout: Number(value) || 0 };
+                }"
+              />
+              <p class="text-xs text-muted-foreground">Obrigatório no Aviator (mínimo 1).</p>
+            </div>
+            <div class="space-y-1.5">
               <Label>Expiração (dias)</Label>
               <Input
-                :model-value="form.freespinConfig?.expirationDays ?? 7"
+                :model-value="form.freespinConfig?.expiresInDays ?? form.freespinConfig?.expirationDays ?? 7"
                 type="number"
                 min="1"
                 @update:model-value="(value) => {
                   if (!form.freespinConfig) return;
-                  form.freespinConfig = { ...form.freespinConfig, expirationDays: Number(value) || 1 };
+                  const days = Number(value) || 1;
+                  form.freespinConfig = { ...form.freespinConfig, expiresInDays: days, expirationDays: days };
                 }"
               />
             </div>
+          </div>
+
+          <div v-if="form.type === 'coupon'" class="space-y-1.5">
+            <Label>Código do cupom</Label>
+            <select
+              v-if="state.hasApiConfigured && platformCoupons.length"
+              data-test="item-coupon-code"
+              class="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+              :value="form.couponCode ?? ''"
+              @change="form.couponCode = ($event.target as HTMLSelectElement).value"
+            >
+              <option value="" disabled>Selecione o cupom</option>
+              <option v-for="coupon in platformCoupons" :key="String(coupon.id ?? coupon.code)" :value="coupon.code ?? ''">
+                {{ coupon.code }}{{ coupon.name ? ` — ${coupon.name}` : "" }}
+              </option>
+            </select>
+            <Input
+              v-else
+              :model-value="form.couponCode ?? ''"
+              data-test="item-coupon-code"
+              placeholder="FREE100"
+              @update:model-value="(value) => (form.couponCode = String(value))"
+            />
+            <p class="text-xs text-muted-foreground">Só cupons sem depósito podem ser aplicados pela API.</p>
           </div>
 
           <div v-if="form.type === 'pix'" class="space-y-1.5">

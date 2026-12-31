@@ -33,6 +33,7 @@ const emit = defineEmits<{ "update:open": [value: boolean]; confirm: [] }>();
         <DialogTitle>{{ title }}</DialogTitle>
         <DialogDescription v-if="description">{{ description }}</DialogDescription>
       </DialogHeader>
+      <slot />
       <DialogFooter>
         <Button variant="outline" @click="emit('update:open', false)">
           {{ cancelLabel }}

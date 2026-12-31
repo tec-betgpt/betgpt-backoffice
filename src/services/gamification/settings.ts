@@ -14,6 +14,16 @@ export type GamificationSettingsPayload = {
   provider: string;
   supports: GamificationSupports;
   hasApiConfigured: boolean;
+  gameCatalog?: boolean;
+};
+
+export type PlatformSettingsPayload = {
+  provider: string;
+  baseUrl: string | null;
+  token?: string | null;
+  blockRestrictedPlayers?: boolean;
+  requireKycApproved?: boolean;
+  blockLinkedAccountsCheckin?: boolean;
 };
 
 export type RoundEligibility = {
@@ -50,11 +60,16 @@ export const settings = {
       provider: data.provider ?? "",
       supports: data.supports ?? { freespin: false, bonus: false, realBalance: false, coupon: false },
       hasApiConfigured: Boolean(data.hasApiConfigured),
+      gameCatalog: Boolean(data.gameCatalog),
     };
   },
 
   async save(filterId: string, patch: Partial<GamificationSettings>): Promise<void> {
     await api.put("/gamification/settings", { filter_id: filterId, ...patch });
+  },
+
+  async savePlatform(filterId: string, platform: PlatformSettingsPayload): Promise<void> {
+    await api.put("/gamification/settings/platform", { filter_id: filterId, ...platform });
   },
 
   async saveScoring(filterId: string, scoring: ScoringPayload): Promise<void> {

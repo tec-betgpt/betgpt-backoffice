@@ -28,6 +28,8 @@ export type FreespinConfig = {
   depositAmount: number;
   rollover: number;
   extraFields: Record<string, unknown>;
+  minCashout?: number;
+  expiresInDays?: number;
 };
 
 export type BonusConfig = {
@@ -123,6 +125,12 @@ export type GamificationSettings = {
     xpPerMission: string;
     streakBonusMultiplier: string;
   };
+  platformProvider?: string;
+  platformBaseUrl?: string | null;
+  platformToken?: string | null;
+  platformBlockRestrictedPlayers?: boolean;
+  platformRequireKycApproved?: boolean;
+  platformBlockLinkedAccountsCheckin?: boolean;
 };
 
 export type GameRef = {

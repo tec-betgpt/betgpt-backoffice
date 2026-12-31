@@ -6,9 +6,20 @@ export type TriggerEvent =
   | "bet"
   | "deposit"
   | "first_deposit"
+  | "withdrawal"
+  | "coupon"
+  | "freespin"
   | "minigame_win"
   | "minigame_play"
   | "login";
+
+export type ReconcileResult = {
+  ok: boolean;
+  players: number;
+  created: number;
+  skipped: number;
+  errors: string[];
+};
 
 export type MissionObjective = {
   label: string;
@@ -107,6 +118,14 @@ export const missions = {
 
   async setActive(id: number, filterId: string, active: boolean): Promise<void> {
     await api.patch(`/gamification/missions/${id}/status`, { filter_id: filterId, active });
+  },
+
+  async reconcile(filterId: string, params: { leadId?: number; days?: number } = {}): Promise<ReconcileResult> {
+    const { data } = await api.post<ReconcileResult>("/gamification/missions/reconcile", {
+      filter_id: filterId,
+      ...params,
+    });
+    return data;
   },
 
   async duplicate(id: number, filterId: string): Promise<void> {

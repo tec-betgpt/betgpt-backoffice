@@ -12,6 +12,7 @@ const EXPECTED = [
   "gamification.shop",
   "gamification.raffles",
   "gamification.orders",
+  "gamification.notifications",
   "gamification.stats",
   "gamification.tabs",
   "gamification.profile-form",
@@ -21,7 +22,7 @@ const EXPECTED = [
 const group = WORKSPACE_NAV.find((nav) => nav.id === "gamificacao");
 
 describe("navegação de gamificação", () => {
-  it("existe com as 14 telas na ordem", () => {
+  it("existe com as 15 telas na ordem", () => {
     expect(group).toBeTruthy();
     expect(group!.items).toHaveLength(EXPECTED.length);
 

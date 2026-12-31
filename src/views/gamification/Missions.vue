@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
-import { Download, Plus, Upload } from "lucide-vue-next";
+import { Download, Plus, RefreshCw, Upload } from "lucide-vue-next";
 import { toast } from "vue-sonner";
 import { Button } from "@/components/ui/button";
 import PageHeader from "@/components/gamification/shared/PageHeader.vue";
@@ -40,6 +40,7 @@ const leadsMission = ref<Mission | null>(null);
 const removeTarget = ref<Mission | null>(null);
 const removing = ref(false);
 const importing = ref(false);
+const syncing = ref(false);
 
 const hasWorkspace = computed(() => Boolean(filterId.value));
 
@@ -121,6 +122,23 @@ async function remove() {
   }
 }
 
+async function reconcileMissions() {
+  if (!filterId.value) return;
+  syncing.value = true;
+  try {
+    const result = await missionsService.reconcile(filterId.value as string, { days: 31 });
+    toast.success(`Sincronizado: ${result.created} evento(s) criado(s), ${result.skipped} já existiam.`);
+    if (result.errors?.length) {
+      toast.info(`${result.errors.length} fonte(s) com erro: ${result.errors[0]}`);
+    }
+    await load();
+  } catch {
+    toast.error("Não foi possível sincronizar com a plataforma. Verifique a API configurada.");
+  } finally {
+    syncing.value = false;
+  }
+}
+
 function openLeads(mission: Mission) {
   leadsMission.value = mission;
   leadsOpen.value = true;
@@ -174,6 +192,9 @@ watch(filterId, () => {
   <div class="w-full space-y-6 p-10 pb-16 max-[450px]:p-2">
     <PageHeader title="Missões">
       <template #actions>
+        <Button variant="outline" :disabled="!canManage || syncing" data-test="sync-missions" @click="reconcileMissions">
+          <RefreshCw class="mr-2 h-4 w-4" :class="syncing && 'animate-spin'" /> Sincronizar com a plataforma
+        </Button>
         <Button variant="outline" :disabled="!canManage" @click="($refs.import as HTMLInputElement)?.click()">
           <Upload class="mr-2 h-4 w-4" /> Importar missões
         </Button>

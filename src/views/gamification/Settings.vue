@@ -79,6 +79,21 @@ const resetOpen = ref(false);
 const resetConfirm = ref("");
 const resetting = ref(false);
 
+const platformForm = reactive({
+  provider: "manual",
+  baseUrl: "",
+  token: "",
+  blockRestrictedPlayers: false,
+  requireKycApproved: false,
+  blockLinkedAccountsCheckin: true,
+});
+const savingPlatform = ref(false);
+const platformOptions = computed(() => {
+  const base = ["manual", "itech"];
+  const current = platformForm.provider;
+  return current && !base.includes(current) ? [...base, current] : base;
+});
+
 const hasWorkspace = computed(() => Boolean(filterId.value));
 const config = computed(() => payload.value?.config);
 
@@ -118,6 +133,12 @@ async function load() {
     payload.value = await settingsService.show(filterId.value as string);
     levels.value = payload.value.levels;
     whitelist.value = [...(payload.value.config.widgetWhitelistLeadIds ?? [])];
+    platformForm.provider = payload.value.config.platformProvider ?? payload.value.provider ?? "manual";
+    platformForm.baseUrl = payload.value.config.platformBaseUrl ?? "";
+    platformForm.token = "";
+    platformForm.blockRestrictedPlayers = Boolean(payload.value.config.platformBlockRestrictedPlayers);
+    platformForm.requireKycApproved = Boolean(payload.value.config.platformRequireKycApproved);
+    platformForm.blockLinkedAccountsCheckin = payload.value.config.platformBlockLinkedAccountsCheckin ?? true;
   } catch {
     error.value = "Não foi possível carregar as configurações.";
   } finally {
@@ -271,6 +292,28 @@ async function resetGamification() {
   }
 }
 
+async function savePlatform() {
+  if (!filterId.value) return;
+  savingPlatform.value = true;
+  try {
+    const token = platformForm.token.trim();
+    await settingsService.savePlatform(filterId.value as string, {
+      provider: platformForm.provider,
+      baseUrl: platformForm.baseUrl.trim() || null,
+      ...(token ? { token } : {}),
+      blockRestrictedPlayers: platformForm.blockRestrictedPlayers,
+      requireKycApproved: platformForm.requireKycApproved,
+      blockLinkedAccountsCheckin: platformForm.blockLinkedAccountsCheckin,
+    });
+    toast.success("Plataforma salva");
+    await load();
+  } catch {
+    toast.error("Não foi possível salvar a plataforma.");
+  } finally {
+    savingPlatform.value = false;
+  }
+}
+
 function onWorkspaceOpen() {
   toast.info("Use o seletor de projeto no topo da tela.");
 }
@@ -412,6 +455,86 @@ watch(filterId, () => {
       </div>
 
       <div class="space-y-4">
+        <section class="rounded-xl border border-border bg-card p-4" data-test="platform-section">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold">API da Plataforma</h3>
+            <span
+              class="rounded border px-2 py-0.5 text-[11px]"
+              :class="payload?.hasApiConfigured
+                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
+                : 'border-border bg-muted text-muted-foreground'"
+            >
+              {{ payload?.hasApiConfigured ? "Configurada" : "Manual" }}
+            </span>
+          </div>
+          <p class="mt-1 text-xs text-muted-foreground">
+            Tipo de API usado para pagar bônus, saldo real, giros e cupons ao aprovar pedidos.
+          </p>
+
+          <div class="mt-3 space-y-3">
+            <div class="space-y-1.5">
+              <Label>Tipo de API</Label>
+              <select
+                v-model="platformForm.provider"
+                data-test="platform-provider"
+                class="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+                :disabled="!canManage"
+              >
+                <option v-for="option in platformOptions" :key="option" :value="option">
+                  {{ option === "manual" ? "Manual (sem API)" : option }}
+                </option>
+              </select>
+            </div>
+            <div class="space-y-1.5">
+              <Label>URL base</Label>
+              <Input
+                v-model="platformForm.baseUrl"
+                data-test="platform-base-url"
+                placeholder="https://api.seusite.com/v1/api"
+                :disabled="!canManage || platformForm.provider === 'manual'"
+              />
+            </div>
+            <div class="space-y-1.5">
+              <Label>Token</Label>
+              <Input
+                v-model="platformForm.token"
+                data-test="platform-token"
+                type="password"
+                autocomplete="off"
+                :placeholder="config.platformToken ? `Token atual: ${config.platformToken}` : 'Informe o token da API'"
+                :disabled="!canManage || platformForm.provider === 'manual'"
+              />
+              <p class="text-xs text-muted-foreground">Deixe em branco para manter o token atual.</p>
+            </div>
+            <div class="space-y-2 rounded-md border border-border p-3 text-sm">
+              <label class="flex items-start gap-2">
+                <input v-model="platformForm.blockRestrictedPlayers" type="checkbox" class="mt-0.5" data-test="platform-block-restricted" />
+                <span>
+                  Bloquear prêmios para jogadores com restrição ativa
+                  <span class="block text-xs text-muted-foreground">Considera cassino, apostas, saques e depósitos bloqueados no perfil da plataforma.</span>
+                </span>
+              </label>
+              <label class="flex items-start gap-2">
+                <input v-model="platformForm.requireKycApproved" type="checkbox" class="mt-0.5" data-test="platform-require-kyc" />
+                <span>
+                  Exigir KYC aprovado para pagar prêmios
+                  <span class="block text-xs text-muted-foreground">Aceita também KYC marcado como não obrigatório pela plataforma.</span>
+                </span>
+              </label>
+              <label class="flex items-start gap-2">
+                <input v-model="platformForm.blockLinkedAccountsCheckin" type="checkbox" class="mt-0.5" data-test="platform-block-linked" />
+                <span>
+                  Bloquear prêmio de check-in com contas vinculadas
+                  <span class="block text-xs text-muted-foreground">Usa as contas ligadas pelo mesmo IP no perfil da plataforma.</span>
+                </span>
+              </label>
+            </div>
+            <Button size="sm" data-test="save-platform" :disabled="!canManage || savingPlatform" @click="savePlatform">
+              Salvar plataforma
+            </Button>
+          </div>
+        </section>
+
         <section class="rounded-xl border border-border bg-card p-4">
           <h3 class="mb-3 text-sm font-semibold">Módulos</h3>
           <div class="space-y-1">

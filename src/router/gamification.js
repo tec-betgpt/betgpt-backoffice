@@ -79,6 +79,12 @@ export default [
         meta: meta("Gamificação · Pedidos"),
       },
       {
+        path: "notificacoes",
+        name: "gamification.notifications",
+        component: page(() => import("@/views/gamification/Notifications.vue")),
+        meta: meta("Gamificação · Notificações"),
+      },
+      {
         path: "estatisticas",
         name: "gamification.stats",
         component: page(() => import("@/views/gamification/Stats.vue")),

@@ -49,6 +49,11 @@ const trackingUrl = ref("");
 const confirmOpen = ref(false);
 const confirmAction = ref<OrderAction | null>(null);
 const confirmTarget = ref<ShopOrder | null>(null);
+const retryAck = ref(false);
+
+const retryRisk = computed(() => confirmAction.value === "retry"
+  && Boolean(confirmTarget.value)
+  && ["platform_credit", "real_balance"].includes(confirmTarget.value!.itemType));
 
 const hasWorkspace = computed(() => Boolean(filterId.value));
 
@@ -151,6 +156,7 @@ async function openDetail(order: ShopOrder) {
 function askAction(order: ShopOrder, action: OrderAction) {
   confirmTarget.value = order;
   confirmAction.value = action;
+  retryAck.value = false;
   confirmOpen.value = true;
 }
 
@@ -297,6 +303,18 @@ watch(filterId, () => {
                     <Check class="h-4 w-4" />
                   </Button>
                   <Button
+                    v-if="order.status === 'pending' && order.apiError"
+                    variant="ghost"
+                    size="icon"
+                    class="h-7 w-7"
+                    data-test="retry-order"
+                    title="Tentar novamente"
+                    :disabled="!canManage"
+                    @click="askAction(order, 'retry')"
+                  >
+                    <RefreshCw class="h-4 w-4" />
+                  </Button>
+                  <Button
                     v-if="ORDER_STATUS_META[order.status].actions.includes('retry')"
                     variant="ghost"
                     size="icon"
@@ -388,9 +406,51 @@ watch(filterId, () => {
             <p class="truncate text-xs text-muted-foreground">{{ detail.pixProofUrl || "" }}</p>
           </div>
 
+          <div
+            v-if="['platform_credit', 'real_balance', 'freespin', 'coupon'].includes(detail.itemType)"
+            class="space-y-1 rounded-md border border-border p-3"
+          >
+            <p class="text-xs text-muted-foreground">Prêmio</p>
+            <p v-if="detail.itemType === 'platform_credit' || detail.itemType === 'real_balance'">
+              Valor: R$ {{ detail.bonusAmount || "—" }}
+              <span v-if="detail.bonusRollover"> · rollover {{ detail.bonusRollover }}x</span>
+            </p>
+            <p v-if="detail.itemType === 'freespin'">
+              {{ detail.freespinCount ?? 0 }} giros
+              <span v-if="detail.freespinGameCode"> em {{ detail.freespinGameCode }}</span>
+              <span v-if="detail.freespinBetLevel !== null && detail.freespinBetLevel !== undefined"> · bet level {{ detail.freespinBetLevel }}</span>
+              <span v-if="detail.freespinMinCashout !== null && detail.freespinMinCashout !== undefined"> · min. cashout {{ detail.freespinMinCashout }}</span>
+              <span v-if="detail.freespinExpiresInDays"> · {{ detail.freespinExpiresInDays }} dias</span>
+            </p>
+            <p v-if="detail.itemType === 'coupon'">Cupom: {{ detail.couponCode || "—" }}</p>
+            <p class="text-xs text-muted-foreground">
+              Aplicado:
+              {{ detail.bonusApplied || detail.freespinApplied || detail.couponApplied ? "sim" : "não" }}
+              · tentativas: {{ detail.retryCount }}
+            </p>
+          </div>
+
           <div v-if="detail.apiError" class="rounded-md border border-destructive/40 bg-destructive/10 p-3">
             <p class="text-xs font-medium text-destructive">Erro da API</p>
             <p class="text-xs">{{ detail.apiError }}</p>
+            <p
+              v-if="['platform_credit', 'real_balance'].includes(detail.itemType)"
+              class="mt-2 text-xs text-amber-400"
+            >
+              A plataforma não permite confirmar se o crédito já entrou. Confira no painel Itech antes de tentar novamente —
+              repetir pode creditar em dobro.
+            </p>
+            <Button
+              v-if="detail.status === 'pending'"
+              variant="outline"
+              size="sm"
+              class="mt-2"
+              data-test="retry-order-detail"
+              :disabled="!canManage"
+              @click="askAction(detail, 'retry')"
+            >
+              <RefreshCw class="mr-1 h-3.5 w-3.5" /> Tentar novamente
+            </Button>
           </div>
 
           <div class="space-y-1.5">
@@ -409,8 +469,24 @@ watch(filterId, () => {
       :confirm-label="confirmAction ? CONFIRM_META[confirmAction].label : 'Confirmar'"
       :variant="confirmAction && CONFIRM_META[confirmAction].destructive ? 'destructive' : 'default'"
       :busy="busy === confirmTarget?.id"
+      :disabled="retryRisk && !retryAck"
       @update:open="(value) => !value && (confirmOpen = false)"
       @confirm="runAction"
-    />
+    >
+      <div
+        v-if="retryRisk"
+        data-test="retry-risk-warning"
+        class="space-y-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-400"
+      >
+        <p>
+          A plataforma não permite confirmar se o crédito da tentativa anterior já entrou. Se a falha foi timeout, confira
+          no painel da plataforma antes de continuar — repetir pode creditar em dobro.
+        </p>
+        <label class="flex items-start gap-2 text-foreground">
+          <input v-model="retryAck" type="checkbox" class="mt-0.5" data-test="retry-ack" />
+          <span>Estou ciente e quero tentar novamente.</span>
+        </label>
+      </div>
+    </ConfirmAction>
   </div>
 </template>

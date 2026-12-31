@@ -24,6 +24,8 @@ export type ShopItem = LevelScope & {
   sortOrder: number;
   maxPurchasesPerLead: number;
   bonusAmount: string | null;
+  bonusRollover: string | null;
+  couponCode: string | null;
   freespinConfig: Partial<FreespinConfig> | null;
   freespinCount: number | null;
   freespinGameId: string | null;
@@ -32,6 +34,9 @@ export type ShopItem = LevelScope & {
   giftCardValue: string | null;
   requiresShipping: boolean;
 };
+
+export type PlatformFreespinGame = { name: string; code: string };
+export type PlatformCoupon = { id?: string; code?: string; name?: string } & Record<string, unknown>;
 
 export type ShopResponse = {
   items: ShopItem[];
@@ -124,6 +129,20 @@ export const shop = {
   async destroy(id: number, filterId: string): Promise<void> {
     await api.delete(`/gamification/shop/${id}`, { params: { filter_id: filterId } });
   },
+
+  async freespinGames(filterId: string): Promise<PlatformFreespinGame[]> {
+    const { data } = await api.get<{ games?: PlatformFreespinGame[] }>("/gamification/platform/freespin-games", {
+      params: { filter_id: filterId },
+    });
+    return data.games ?? [];
+  },
+
+  async coupons(filterId: string): Promise<PlatformCoupon[]> {
+    const { data } = await api.get<{ coupons?: PlatformCoupon[] }>("/gamification/platform/coupons", {
+      params: { filter_id: filterId },
+    });
+    return data.coupons ?? [];
+  },
 };
 
 export function emptyShopItem(): Partial<ShopItem> {
@@ -140,6 +159,8 @@ export function emptyShopItem(): Partial<ShopItem> {
     sortOrder: 0,
     maxPurchasesPerLead: 0,
     bonusAmount: null,
+    bonusRollover: null,
+    couponCode: null,
     freespinConfig: null,
     pixValue: null,
     giftCardPlatform: null,

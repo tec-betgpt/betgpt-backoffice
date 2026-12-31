@@ -31,11 +31,18 @@ export type ShopOrder = {
   giftCardCode: string | null;
   giftCardValue: string | null;
   bonusAmount: string | null;
+  bonusRollover?: string | null;
+  couponCode?: string | null;
   bonusApplied: boolean;
   bonusTransactionId: string | null;
   freespinCount: number | null;
+  freespinGameCode?: string | null;
+  freespinBetLevel?: number | null;
+  freespinMinCashout?: number | null;
+  freespinExpiresInDays?: number | null;
   freespinApplied: boolean;
   freespinTransactionId: string | null;
+  couponApplied?: boolean;
   apiResponse: unknown;
   apiError: string | null;
   retryCount: number;
